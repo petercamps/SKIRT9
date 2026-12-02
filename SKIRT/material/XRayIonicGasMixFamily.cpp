@@ -1,4 +1,3 @@
-
 /*//////////////////////////////////////////////////////////////////
 ////     The SKIRT project -- advanced radiative transfer       ////
 ////       © Astronomical Observatory, Ghent University         ////
@@ -13,7 +12,7 @@
 
 XRayIonicGasMixFamily::~XRayIonicGasMixFamily()
 {
-    for (XRayIonicGasMix* mix : _mixes) delete mix;
+    XRayIonicGasMix::destroySharedTables(_sharedTables);
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -39,9 +38,8 @@ void XRayIonicGasMixFamily::setupSelfBefore()
         case ElectronScattering::FreeBound: _boundElectrons = XRayIonicGasMix::ElectronScattering::FreeBound; break;
     }
 
-    // create a default empty mix, with zero temperature and abundances
-    Array parameters(0., _ionNames.size() + 1);
-    mix(parameters);
+    // initialize shared resources, cross-section tables, and the default empty mix
+    _sharedTables = XRayIonicGasMix::createSharedTables(this, _ionNames, _boundElectrons, resonantScattering());
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -72,20 +70,8 @@ vector<SnapshotParameter> XRayIonicGasMixFamily::parameterInfo() const
 
 const MaterialMix* XRayIonicGasMixFamily::mix(const Array& parameters)
 {
-    // split the parameters in the temperature and the abundances
-    double T = parameters[0];
-    vector<double> abundances(begin(parameters) + 1, end(parameters));
-
-    // look for duplicates
-    for (const XRayIonicGasMix* mix : _mixes)
-    {
-        if (mix->abundances() == abundances && mix->temperature() == T) return mix;
-    }
-
-    XRayIonicGasMix* mix = new XRayIonicGasMix(this, ions(), abundances, T, _boundElectrons, _resonantScattering, true);
-    _mixes.push_back(mix);
-
-    return mix;
+    if (!_sharedTables) throw FATALERROR("A mix of an XRayIonicGasMixFamily is requested before setup");
+    return XRayIonicGasMix::mixFromSharedTables(_sharedTables, parameters);
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -93,8 +79,8 @@ const MaterialMix* XRayIonicGasMixFamily::mix(const Array& parameters)
 const MaterialMix* XRayIonicGasMixFamily::mix()
 {
     // the default mix is created during setup; the capabilities() function does not need it
-    if (_mixes.empty()) throw FATALERROR("The default mix of an XRayIonicGasMixFamily is requested before setup");
-    return _mixes[0];
+    if (!_sharedTables) throw FATALERROR("The default mix of an XRayIonicGasMixFamily is requested before setup");
+    return XRayIonicGasMix::defaultMixFromSharedTables(_sharedTables);
 }
 
 ////////////////////////////////////////////////////////////////////
