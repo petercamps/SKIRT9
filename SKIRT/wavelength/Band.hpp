@@ -33,6 +33,13 @@
     \left<L_\lambda\right> = \frac{ \int L_\lambda(\lambda)T(\lambda) \,\mathrm{d}\lambda } { \int
     T(\lambda) \,\mathrm{d}\lambda }. \f]
 
+    The %SED is assumed to be interpolated logarithmically in both wavelength and specific
+    luminosity between consecutive wavelength points, whereas the transmission curve is
+    interpolated linearly in wavelength and transmission. %SED intervals with a nonpositive
+    specific luminosity at either endpoint contribute zero to the integral. The convolution is
+    calculated by analytically integrating the product of these interpolants over their
+    overlapping wavelength range.
+
     The pivot wavelength of the band is defined as the wavelength at which the mean specific
     luminosity can be properly converted between wavelength and frequency representations. It is
     given by \f[ \lambda_\mathrm{pivot} = \sqrt{ \frac{ \int T(\lambda) \,\mathrm{d}\lambda } {
