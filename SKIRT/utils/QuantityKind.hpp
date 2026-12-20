@@ -17,12 +17,12 @@
 
     - \c Intensive: a continuous quantity that does not depend on the amount of material, such as
       a temperature or an abundance ratio. The values of overlapping entities are averaged,
-      weighted by the kernel weight times the mass of each entity, and the values of the samples
-      in a cell are averaged, weighted by density.
+      weighted by the contribution of each entity to the density at the position, and the values
+      of the samples in a cell are averaged, weighted by density.
 
     - \c Categorical: a label or an index, for which an average has no meaning, such as the index
-      of a dust mix. The value is taken from the overlapping entity with the largest kernel
-      weight, and from the sample in a cell with the highest density.
+      of a dust mix. The value is taken from the overlapping entity with the largest contribution
+      to the density at the position, and from the sample in a cell with the highest density.
 
     - \c Extensive: a quantity that is proportional to the amount of material, such as a mass.
       Combining extensive quantities is not supported.

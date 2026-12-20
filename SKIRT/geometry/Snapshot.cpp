@@ -353,7 +353,7 @@ void Snapshot::calculateDensityAndMass(Array& rhov, Array& cumrhov, double& mass
 
 ////////////////////////////////////////////////////////////////////
 
-double Snapshot::massForAveraging(int /*m*/) const
+double Snapshot::densityForAveraging(int /*m*/) const
 {
     return 1.;
 }
@@ -414,7 +414,8 @@ Vec Snapshot::velocity(Position bfr) const
 {
     thread_local EntityCollection entities;  // can be reused for all queries in a given execution thread
     getEntities(entities, bfr);
-    return entities.averageValue([this](int m) { return velocity(m); }, [this](int m) { return massForAveraging(m); });
+    return entities.averageValue([this](int m) { return velocity(m); },
+                                 [this](int m) { return densityForAveraging(m); });
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -439,7 +440,7 @@ Vec Snapshot::magneticField(Position bfr) const
     thread_local EntityCollection entities;  // can be reused for all queries in a given execution thread
     getEntities(entities, bfr);
     return entities.averageValue([this](int m) { return magneticField(m); },
-                                 [this](int m) { return massForAveraging(m); });
+                                 [this](int m) { return densityForAveraging(m); });
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -481,27 +482,27 @@ void Snapshot::parameters(Position bfr, Array& params) const
     }
 
     // in a single pass over the entities, accumulate the weighted values of the intensive parameters,
-    // and locate the entity with the largest weight for the categorical parameters
+    // and locate the entity with the largest weight for the categorical parameters;
+    // the weight of an entity is its contribution to the density at the given position
     params.resize(n);
     double sumw = 0.;
     double wmax = 0.;
     int mmax = -1;
     for (const auto& [m, wm] : entities)
     {
-        double w = massForAveraging(m) * wm;
+        double w = densityForAveraging(m) * wm;
         const auto& propv = properties(m);
         for (int i = 0; i != n; ++i)
             if (_parameterKinds[i] == QuantityKind::Intensive) params[i] += propv[parametersIndex() + i] * w;
         sumw += w;
-        if (wm > wmax)
+        if (mmax < 0 || w > wmax)
         {
-            wmax = wm;
+            wmax = w;
             mmax = m;
         }
     }
 
-    // finalize the averages, guarding against weights that add up to zero, and copy the categorical values;
-    // an entity always has a positive weight in the collection, so that the entity with the largest weight exists
+    // finalize the averages, guarding against weights that add up to zero, and copy the categorical values
     const auto& propmax = properties(mmax);
     for (int i = 0; i != n; ++i)
     {

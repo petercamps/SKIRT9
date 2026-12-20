@@ -383,14 +383,18 @@ protected:
         range, the behavior is undefined. */
     virtual const Array& properties(int m) const = 0;
 
-    /** This function returns the mass to be used for weighing the entity with index \f$0\le m \le
-        N_\mathrm{ent}-1\f$ when averaging a quantity over a set of entities, as done by the
+    /** This function returns the density to be used for weighing the entity with index \f$0\le m
+        \le N_\mathrm{ent}-1\f$ when combining a quantity over a set of entities, as done by the
         Position-based property query functions implemented in this class (see for example
-        velocity(Position)). The implementation in this base class always returns 1, so that all
-        entities are weighed equally. A subclass can override this function to weigh entities by an
-        appropriate notion of mass, if one is available for that snapshot type. If the index is out
-        of range, the behavior is undefined. */
-    virtual double massForAveraging(int m) const;
+        velocity(Position)). These functions multiply the returned value by the weight of the
+        entity provided by the getEntities() function, so that each entity is weighed by its
+        contribution to the density at the given position.
+
+        The implementation in this base class always returns 1, which suffices for a snapshot with
+        cells, because at most one cell overlaps a given position. A subclass with entities that
+        can overlap must override this function to return the appropriate density, or a value
+        proportional to it. If the index is out of range, the behavior is undefined. */
+    virtual double densityForAveraging(int m) const;
 
 public:
     /** This function replaces the contents of the specified entity collection by the set of
@@ -527,11 +531,12 @@ public:
         If a single entity overlaps the point, as is always the case for a snapshot with cells,
         the function returns the parameters of that entity. If several entities overlap the point,
         as may be the case for smoothed particles, their values are combined according to the kind
-        of each parameter (see the QuantityKind enumeration). An intensive parameter is averaged
-        over the entities, weighted by the weight of each entity at the point (e.g., the smoothing
-        kernel value) times the mass returned by the massForAveraging() function, as for the
-        velocity() function. If these weights add up to zero, the value is zero. A categorical
-        parameter is taken from the entity with the largest weight at the point. */
+        of each parameter (see the QuantityKind enumeration). Each entity is weighted by its
+        contribution to the density at the point, i.e. the weight of the entity at the point (e.g.,
+        the smoothing kernel value) times the density returned by the densityForAveraging()
+        function, as for the velocity() function. An intensive parameter is averaged over the
+        entities with these weights. If the weights add up to zero, the value is zero. A
+        categorical parameter is taken from the entity with the largest weight. */
     void parameters(Position bfr, Array& params) const;
 
     /** This function returns the X-axis surface density of the density distribution represented by

@@ -116,12 +116,18 @@ protected:
         of range, the behavior is undefined. */
     const Array& properties(int m) const override;
 
-    /** This function returns the mass to be used for weighing the particle with index \f$0\le m
-        \le N_\mathrm{ent}-1\f$: the effective mass held by the compact particle representation if
-        a density policy has been set; otherwise the current mass if it is being imported;
-        otherwise the initial mass if it is being imported; otherwise 1. If the index is out of
-        range, the behavior is undefined. */
-    double massForAveraging(int m) const override;
+    /** This function returns the density to be used for weighing the particle with index \f$0\le m
+        \le N_\mathrm{ent}-1\f$, i.e. its mass \f$M\f$ divided by its effective volume
+        \f$h^3\f$, where \f$h\f$ is its smoothing length. Because the kernel value \f$W(r/h)\f$
+        provided by the getEntities() function does not include the normalization factor
+        \f$1/h^3\f$, the product of both is the contribution of the particle to the density at
+        the given position.
+
+        The mass used is the effective mass held by the compact particle representation if a
+        density policy has been set; otherwise the current mass if it is being imported; otherwise
+        the initial mass if it is being imported; otherwise 1. If the index is out of range, or if
+        the search data structures were not created, the behavior is undefined. */
+    double densityForAveraging(int m) const override;
 
 public:
     /** This function replaces the contents of the specified entity collection by the set of

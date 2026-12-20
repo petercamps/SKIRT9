@@ -316,12 +316,12 @@ const Array& ParticleSnapshot::properties(int m) const
 
 ////////////////////////////////////////////////////////////////////
 
-double ParticleSnapshot::massForAveraging(int m) const
+double ParticleSnapshot::densityForAveraging(int m) const
 {
-    if (hasMassDensityPolicy()) return _pv[m].mass();
-    if (hasCurrentMass()) return currentMass(m);
-    if (hasInitialMass()) return initialMass(m);
-    return 1.;
+    if (hasMassDensityPolicy()) return density(m);
+    if (hasCurrentMass()) return currentMass(m) / volume(m);
+    if (hasInitialMass()) return initialMass(m) / volume(m);
+    return 1. / volume(m);
 }
 
 ////////////////////////////////////////////////////////////////////
