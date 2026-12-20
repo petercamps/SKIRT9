@@ -49,7 +49,12 @@
 
     In that case, the input file is always read from the specified bundle, regardless of the HDF5
     file and suite that may be included in the input path. A relative path for the HDF5 file is
-    interpreted relative to the input directory.
+    interpreted relative to the input directory. The name of the bundle is mandatory: because an
+    HDF5 file can hold several bundles, a name that refers to just an HDF5 file is an error.
+
+    An HDF5 file is recognized by its <tt>.hdf5</tt> filename extension only. To avoid confusing
+    error messages, a name or path that refers to a file with the alternative <tt>.h5</tt>
+    extension is reported as an error as well.
 
     The input() function implements these rules by returning two candidate locations for an input
     file, a regular file and a bundle. It is up to the caller to try the regular file first, and to
@@ -188,9 +193,22 @@ public:
         that directory and by a suite in that file, in the form <tt>\<dir\>/\<hdf\>:\<suite\></tt>
         described in the class header. An empty string (the default value) means the current
         directory. The function throws a fatal error if the directory or the HDF5 file does not
-        exist, or if the argument refers to an HDF5 file while the code was built without HDF5
-        support. It does not verify that the HDF5 file can be opened or that the suite exists. */
+        exist, if the argument refers to a file with the <tt>.h5</tt> filename extension, or if it
+        refers to an HDF5 file while the code was built without HDF5 support. It does not verify
+        that the HDF5 file can be opened or that the suite exists. */
     void setInputPath(const string& value);
+
+    /** This function verifies that the specified name of an input file, if it refers to an HDF5
+        file, does so in the form <tt>\<hdf\>:\<suite\>/\<bundle\></tt> described in the class
+        header. It throws a fatal error if the name refers to an HDF5 file without specifying a
+        bundle, if it refers to a file with the <tt>.h5</tt> filename extension, or if it refers
+        to an HDF5 file while the code was built without HDF5 support. The function performs no
+        input/output operations.
+
+        The input() function calls this function for every name it receives. A client needs to call
+        it only if it adjusts the name provided by the user before passing it to the input()
+        function, so that an error message shows the original name. */
+    static void verifyInputName(const string& name);
 
     /** This function determines the candidate locations for the input file with the specified
         name, as described in the class header. It returns a pair of strings.
@@ -209,8 +227,10 @@ public:
         is an absolute path. If the specified name embeds a reference to a bundle in an HDF5 file,
         in the form <tt>\<hdf\>:\<suite\>/\<bundle\></tt>, the first string is empty and the
         second string is formed from that reference, with a relative HDF5 file path interpreted
-        relative to the input directory. In that case, the function throws a fatal error if the
-        code was built without HDF5 support.
+        relative to the input directory.
+
+        The function throws a fatal error if the specified name improperly refers to an HDF5 file,
+        as described for the verifyInputName() function.
 
         The function performs no input/output operations, so a nonempty string does not guarantee
         that the file or bundle exists. The caller is expected to try the regular file first, and
@@ -228,9 +248,10 @@ public:
         relative) path of the output directory, optionally followed by the name of an HDF5 file in
         that directory and by a suite in that file, in the form <tt>\<dir\>/\<hdf\>:\<suite\></tt>
         described in the class header. An empty string (the default value) means the current
-        directory. The function throws a fatal error if the directory does not exist, or if the
-        argument refers to an HDF5 file while the code was built without HDF5 support. The HDF5
-        file does not need to exist; it is created when the first bundle is written. */
+        directory. The function throws a fatal error if the directory does not exist, if the
+        argument refers to a file with the <tt>.h5</tt> filename extension, or if it refers to an
+        HDF5 file while the code was built without HDF5 support. The HDF5 file does not need to
+        exist; it is created when the first bundle is written. */
     void setOutputPath(const string& value);
 
     /** Sets the prefix for output file names; the default is empty (i.e. no prefix). */

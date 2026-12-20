@@ -280,6 +280,9 @@ void StoredTable_Impl::open(size_t numAxes, const SimulationItem* item, string f
                             const double** axBeg, const double** qtyBeg, size_t* axLen, size_t* qtyStep, bool* axLog,
                             bool* qtyLog)
 {
+    // verify a name provided by the user before adjusting it, so that an error message shows the original name
+    if (!resource) FilePaths::verifyInputName(filename);
+
     // add the mandatory filename extension if needed
     if (!StringUtils::endsWith(filename, ".stab")) filename += ".stab";
 

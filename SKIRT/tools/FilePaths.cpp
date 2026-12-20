@@ -188,8 +188,8 @@ namespace
     // If the specified path refers to an HDF5 file, this function returns the portion of the path up to and including
     // the name of the HDF5 file, and the portion that follows the colon after that name, with leading and trailing
     // slashes removed. Otherwise, it returns two empty strings. A path refers to an HDF5 file if it contains the HDF5
-    // filename extension followed by a colon or, if the second argument is true, if it ends with that extension.
-    std::pair<string, string> splitHdf5Reference(const string& path, bool allowAtEnd)
+    // filename extension followed by a colon, or if it ends with that extension.
+    std::pair<string, string> splitHdf5Reference(const string& path)
     {
         const string extension = ".hdf5";
         string filePath;
@@ -201,7 +201,7 @@ namespace
             while (StringUtils::startsWith(objectPath, "/")) objectPath.erase(0, 1);
             while (StringUtils::endsWith(objectPath, "/")) objectPath.pop_back();
         }
-        else if (allowAtEnd && StringUtils::endsWith(path, extension))
+        else if (StringUtils::endsWith(path, extension))
         {
             filePath = path;
         }
@@ -224,6 +224,19 @@ namespace
             throw FATALERROR(description + " '" + path + "' refers to an HDF5 file, but this version of the code was "
                              + "built without HDF5\n(enable the BUILD_HDF5 build option and rebuild the code)");
     }
+
+    // throws a fatal error if the specified path, which does not include the HDF5 filename extension, refers to an HDF5
+    // file with the alternative .h5 extension, at the end of the path or followed by a colon; the arguments describe
+    // and specify the path
+    void rejectAlternativeExtension(const string& description, const string& path)
+    {
+        if (StringUtils::endsWith(path, ".h5") || path.find(".h5:") != string::npos)
+        {
+            requireHdf5(description, path);
+            throw FATALERROR(description + " '" + path
+                             + "' refers to an HDF5 file, but does not have the required .hdf5 filename extension");
+        }
+    }
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -238,8 +251,12 @@ namespace
         // unless the value is an existing directory, it may include an HDF5 file and a suite after the directory
         if (System::isDir(value)) return {value, string(), string()};
 
-        auto [hdf5Path, suite] = splitHdf5Reference(value, true);
-        if (hdf5Path.empty()) throw FATALERROR(kind + " path does not exist or is not a directory: " + value);
+        auto [hdf5Path, suite] = splitHdf5Reference(value);
+        if (hdf5Path.empty())
+        {
+            rejectAlternativeExtension(kind + " path", value);
+            throw FATALERROR(kind + " path does not exist or is not a directory: " + value);
+        }
         requireHdf5(kind + " path", value);
 
         string dirPath = StringUtils::dirPath(hdf5Path);
@@ -263,12 +280,33 @@ void FilePaths::setInputPath(const string& value)
 
 ////////////////////////////////////////////////////////////////////
 
+void FilePaths::verifyInputName(const string& name)
+{
+    const string description = "Input file name";
+    auto [hdf5Path, bundlePath] = splitHdf5Reference(name);
+    if (hdf5Path.empty())
+    {
+        rejectAlternativeExtension(description, name);
+    }
+    else
+    {
+        requireHdf5(description, name);
+        if (bundlePath.empty())
+            throw FATALERROR(description + " '" + name
+                             + "' refers to an HDF5 file, but does not specify a bundle (use '" + hdf5Path
+                             + ":<bundle>')");
+    }
+}
+
+////////////////////////////////////////////////////////////////////
+
 std::pair<string, string> FilePaths::input(const string& name) const
 {
+    verifyInputName(name);
+
     // if the name embeds a reference to a bundle in an HDF5 file, there is no regular file candidate
-    if (auto [hdf5Path, bundlePath] = splitHdf5Reference(name, false); !hdf5Path.empty())
+    if (auto [hdf5Path, bundlePath] = splitHdf5Reference(name); !hdf5Path.empty())
     {
-        requireHdf5("Input file name", name);
         if (!StringUtils::isAbsolutePath(hdf5Path)) hdf5Path = _inputPath + hdf5Path;
         return {string(), hdf5Path + ":" + bundlePath};
     }
@@ -286,7 +324,7 @@ std::pair<string, string> FilePaths::input(const string& name) const
 
 bool FilePaths::isAbsolutePath(const string& path)
 {
-    string hdf5Path = splitHdf5Reference(path, true).first;
+    string hdf5Path = splitHdf5Reference(path).first;
     return StringUtils::isAbsolutePath(hdf5Path.empty() ? path : hdf5Path);
 }
 
@@ -384,7 +422,7 @@ std::pair<string, string> FilePaths::outputLocation(const string& name) const
 string FilePaths::directoryPath(const string& path)
 {
     if (System::isDir(path)) return path;
-    string hdf5Path = splitHdf5Reference(path, true).first;
+    string hdf5Path = splitHdf5Reference(path).first;
     return hdf5Path.empty() ? path : StringUtils::dirPath(hdf5Path);
 }
 
