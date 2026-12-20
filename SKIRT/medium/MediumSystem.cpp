@@ -144,14 +144,23 @@ namespace
             return nsum > 0. ? vsum / nsum : Vec();
         }
 
-        // Returns the central or average magnetic field in the cell for the given medium component.
-        // Note the magnetic field average is NOT weighed with density.
+        // Returns the central or density-averaged magnetic field in the cell for the given medium component.
+        // If the density is zero for all samples, returns the plain average instead, because a magnetic field
+        // can be defined at positions without material.
         Vec magneticField(int h)
         {
             if (_numPropertySamples == 1) return _media[h]->magneticField(_center);
+            double nsum = 0;
+            Vec nBsum;
             Vec Bsum;
-            for (int n = 0; n != _numPropertySamples; ++n) Bsum += _media[h]->magneticField(_positions[n]);
-            return Bsum / _numPropertySamples;
+            for (int n = 0; n != _numPropertySamples; ++n)
+            {
+                Vec B = _media[h]->magneticField(_positions[n]);
+                nsum += _densities(h, n);
+                nBsum += _densities(h, n) * B;
+                Bsum += B;
+            }
+            return nsum > 0. ? nBsum / nsum : Bsum / _numPropertySamples;
         }
 
         // Returns the central or sampled custom parameter values in the cell for the given medium component:

@@ -18,8 +18,11 @@
     samples is one, the property is sampled just at the central position of the cell. If the
     specified number is larger than one, the property is sampled at the given number of positions,
     randomly selected from a uniform distribution within the cell volume, and the average value of
-    these random samples is used. The average is density-weigthed except for the magnetic field
-    (and density itself).
+    these random samples is used. Except for the density itself, the average is weighted by the
+    density of the medium component that specifies the property. If this density is zero for all
+    samples, the magnetic field is averaged without weights, because it can be defined at positions
+    without material, and the average of any other property is set to zero. An imported label or
+    index is not averaged, but taken from the sample with the highest density.
 
     The medium system maintains at most a single bulk velocity value per spatial cell. If multiple
     medium components specify a bulk velocity, the values sampled from these components are
