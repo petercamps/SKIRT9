@@ -475,15 +475,18 @@ public:
         constructs both the normalized probability density function (pdf) and the corresponding
         normalized cumulative distribution function (cdf) within a given range. The incoming
         distribution is specified by the \em inxv and inpv arrays and does not need to be
-        normalized. The specified \em xrange must overlap the incoming grid, but it does not need
-        to coincide with it. The function constructs a new grid \em xv that matches the given range
-        and then constructs both the normalized pdf \em pv and the normalized cdf \em Pv
-        corresponding to this new grid. It returns the factor used to normalize the distributions.
+        normalized. The specified \em xrange does not need to coincide with the incoming grid. The
+        function constructs a new grid \em xv that matches the given range and then constructs both
+        the normalized pdf \em pv and the normalized cdf \em Pv corresponding to this new grid. It
+        returns the factor used to normalize the distributions.
 
         The outer grid points of the new grid match the specified range, and therefore usually do
         not occur in the incoming grid. The \em pv values for those new grid points are
-        interpolated using the function specified as template argument. The interpolation functions
-        provided by this namespace can be passed as a template argument for this purpose.
+        interpolated using the function specified as template argument, or set to zero if they lie
+        beyond the incoming grid. The interpolation functions provided by this namespace can be
+        passed as a template argument for this purpose. If the specified range does not overlap
+        the incoming grid, or touches it in a single point only, the function returns zero, and the
+        distributions in \em pv and \em Pv are zero as well.
 
         The interpolation function specified as a template argument also determines the integration
         mechanism used to calculate the cdf. If the NR::interpolateLogLog() function is specified,
@@ -503,15 +506,19 @@ public:
         for (size_t j = minRight; j < maxRight;) xv[i++] = inxv[j++];
         xv[i++] = xrange.max();
 
-        // interpolate or copy the corresponding probability density values
+        // interpolate or copy the corresponding probability density values;
+        // an outer point gets a zero value if it lies beyond the incoming grid, and both outer points get a zero value
+        // if the range lies beyond the grid apart from a single point (minRight == inxv.size() or maxRight == 0)
         pv.resize(n + 1);
-        pv[0] = minRight == 0 ? 0.
-                              : interpolateFunction(xv[0], inxv[minRight - 1], inxv[minRight], inpv[minRight - 1],
-                                                    inpv[minRight]);
+        pv[0] =
+            minRight == 0 || minRight == inxv.size()
+                ? 0.
+                : interpolateFunction(xv[0], inxv[minRight - 1], inxv[minRight], inpv[minRight - 1], inpv[minRight]);
         for (size_t i = 1; i < n; ++i) pv[i] = inpv[minRight + i - 1];
-        pv[n] = maxRight == inxv.size() ? 0.
-                                        : interpolateFunction(xv[n], inxv[maxRight - 1], inxv[maxRight],
-                                                              inpv[maxRight - 1], inpv[maxRight]);
+        pv[n] =
+            maxRight == 0 || maxRight == inxv.size()
+                ? 0.
+                : interpolateFunction(xv[n], inxv[maxRight - 1], inxv[maxRight], inpv[maxRight - 1], inpv[maxRight]);
 
         // perform the rest of the operation in a non-templated function
         // assume log-log behavior for the cdf integration if the template parameter is NR::interpolateLogLog
