@@ -53,6 +53,11 @@ void LyaSEDDecorator::specificLuminosityArray(Array& lambdav, Array& pv, Range w
     for (double w : lambdav) newlambdav.push_back(w);
     sedLymanAlpha()->specificLuminosityArray(lambdav, pv, wavelengthRange);
     for (double w : lambdav) newlambdav.push_back(w);
+
+    // add the ionization limit and a point just beyond it, if they lie inside the range, so that the discontinuity
+    // of the specific luminosity at the limit is confined to a negligibly narrow interval
+    for (double w : {Constants::lambdaIon(), Constants::lambdaIon() * (1. + 1e-10)})
+        if (w > wavelengthRange.min() && w < wavelengthRange.max()) newlambdav.push_back(w);
     NR::unique(newlambdav);
     NR::assign(lambdav, newlambdav);
 

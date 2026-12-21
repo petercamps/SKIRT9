@@ -64,7 +64,10 @@ public:
     /** This function returns the normalized specific luminosity \f$L_\lambda\f$ (i.e. radiative
         power per unit of wavelength) at a number of wavelength points within the specified
         wavelength range. It determines the appropriate values from the user-configured SEDs as
-        described in the class header. */
+        described in the class header. The wavelength points include the grid points of both SEDs
+        and, if they lie inside the range, the ionization limit and a point just beyond it, so that
+        the discontinuity of the specific luminosity at the limit is confined to a negligibly
+        narrow interval. */
     void specificLuminosityArray(Array& lambdav, Array& pv, Range wavelengthRange) const override;
 
     /** This function returns the normalized integrated luminosity \f$L\f$ (i.e. radiative power)

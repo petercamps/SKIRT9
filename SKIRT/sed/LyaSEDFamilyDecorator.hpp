@@ -78,7 +78,12 @@ public:
         the specified parameters over the specified wavelength range. The function returns the
         normalization factor. The number and type of parameters must match the information returned
         by the parameterInfo() function (which match those of the original %SED family); if not the
-        behavior is undefined. */
+        behavior is undefined.
+
+        The wavelength grid includes the grid points of the original %SED family and of the
+        Lyman-alpha %SED and, if they lie inside the range, the ionization limit and a point just
+        beyond it, so that the discontinuity of the specific luminosity at the limit is confined to
+        a negligibly narrow interval. */
     double cdf(Array& lambdav, Array& pv, Array& Pv, Range wavelengthRange, const Array& parameters) const override;
 
     //======================== Data Members ========================
