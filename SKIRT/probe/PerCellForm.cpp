@@ -63,7 +63,7 @@ void PerCellForm::writeQuantity(const ProbeFormBridge* bridge) const
             }
             log->infoIfElapsed(progress, numIndices);
         });
-        ProcessManager::sumToRoot(blockValues, true);
+        ProcessManager::sumToRoot(blockValues);
 
         // write a line for each cell in this block
         for (int i = 0; i != numBlockCells; ++i)

@@ -234,7 +234,7 @@ void ProcessManager::sumToAll(double* data, size_t size)
 
 //////////////////////////////////////////////////////////////////////
 
-void ProcessManager::sumToRoot(Array& arr, bool wait)
+void ProcessManager::sumToRoot(Array& arr)
 {
 #ifdef BUILD_WITH_MPI
     if (isMultiProc())
@@ -260,7 +260,6 @@ void ProcessManager::sumToRoot(Array& arr, bool wait)
             else
                 MPI_Reduce(data, data, remaining, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
         }
-        if (wait) MPI_Barrier(MPI_COMM_WORLD);
         if (_logger) _logger("MPI END: sum to root");
     }
 #else
