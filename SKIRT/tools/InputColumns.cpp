@@ -140,8 +140,8 @@ void InputColumns::verifyColumnOrder() const
             if (other != index && matchesDescription(title, _pendingv[other].description))
                 throw FATALERROR("Column " + std::to_string(index + 1) + " in " + _source + " is named '" + title
                                  + "', which matches expected column " + std::to_string(other + 1) + " ("
-                                 + _pendingv[other].description
-                                 + "); correct the order or the names of the columns, or set the useColumns option");
+                                 + _pendingv[other].description + "); correct the order or the names of the columns"
+                                 + (_hasOption ? ", or set the useColumns option" : ""));
         }
     }
 }
@@ -150,15 +150,9 @@ void InputColumns::verifyColumnOrder() const
 
 size_t InputColumns::waveIndexForSpecificQuantity() const
 {
-    for (size_t index = 0; index < _numLogCols; ++index)
+    for (size_t index = 0; index + 1 < _numLogCols; ++index)
     {
-        if (_colv[index].description == "wavelength")
-        {
-            if (_colv[index].physColIndex < _colv[_numLogCols - 1].physColIndex)
-                return index;
-            else
-                break;
-        }
+        if (_colv[index].description == "wavelength") return index;
     }
     return noIndex;
 }
@@ -170,10 +164,14 @@ void InputColumns::useColumns(string columns)
     // verify that program columns have not yet been added
     if (_hasProgInfo) throw FATALERROR("Program columns were declared before requesting column remapping");
 
-    // an empty columns string requests matching the columns by name if possible, which is decided in finishColumns()
+    // an empty columns string requests matching the columns by name if possible
+    _hasOption = true;
     columns = StringUtils::squeeze(columns);
-    _matchByName = columns.empty();
-    if (_matchByName) return;
+    if (columns.empty())
+    {
+        matchColumns();
+        return;
+    }
 
     // verify that file contains column info
     if (!_hasFileInfo) throw FATALERROR("Requesting logical columns but there is no column info in " + _source);
@@ -219,6 +217,17 @@ void InputColumns::useColumns(string columns)
 
 ////////////////////////////////////////////////////////////////////
 
+void InputColumns::matchColumns()
+{
+    // verify that program columns have not yet been added
+    if (_hasProgInfo) throw FATALERROR("Program columns were declared before requesting column matching");
+
+    // the decision requires all logical columns, so it is taken in finishColumns()
+    _matchByName = true;
+}
+
+////////////////////////////////////////////////////////////////////
+
 void InputColumns::addColumn(const string& description, const string& quantity, const string& defaultUnit)
 {
     if (_hasFinished) throw FATALERROR("Program columns were declared after reading from the input file");
@@ -245,10 +254,13 @@ void InputColumns::finishColumns(const string& filePath)
     // process the logical columns whose processing was postponed
     if (_matchByName)
     {
-        // without column information, the columns can only be taken in the order of the file
+        // without column information, the columns can only be taken in the order of the file;
+        // the warning would not be meaningful for a file that holds just dimensionless values
         if (!_hasFileInfo)
         {
-            if (_log)
+            bool hasUnits = std::any_of(_pendingv.begin(), _pendingv.end(),
+                                        [](const PendingColumn& pending) { return !pending.quantity.empty(); });
+            if (_log && hasUnits)
                 _log->warning("Input file " + filePath
                               + " has no column information; assuming the expected column order and the default units");
         }
@@ -356,33 +368,36 @@ void InputColumns::addColumnNow(const string& description, const string& quantit
     // if this is not a virtual zero column, verify units and add physical to logical column mapping
     if (col.physColIndex)
     {
-        // verify units and determine conversion factor for this column
+        // verify units and determine conversion factor for this column;
+        // error messages on the units refer to the column in the file, which may differ from the program column
         if (col.quantity.empty())  // dimensionless quantity
         {
             if (!col.unit.empty() && col.unit != "1")
                 throw FATALERROR("Invalid units (" + col.unit + ") for dimensionless quantity in column "
-                                 + std::to_string(_numLogCols));
+                                 + std::to_string(col.physColIndex));
             col.unit = "1";
         }
         else if (col.quantity == "specific")  // arbitrarily scaled value per wavelength or per frequency
         {
             col.waveExponent = waveExponentForSpecificQuantity(_units, col.unit);
             if (col.waveExponent == ERROR_NO_EXPON)
-                throw FATALERROR("Invalid units (" + col.unit + ") for specific quantity '" + col.quantity
-                                 + "' in column " + std::to_string(_numLogCols));
+                throw FATALERROR("Invalid units (" + col.unit + ") for quantity '" + col.description + "' in column "
+                                 + std::to_string(col.physColIndex));
             if (col.waveExponent)
             {
                 col.waveIndex = waveIndexForSpecificQuantity();
                 if (col.waveIndex == noIndex)
-                    throw FATALERROR("No preceding wavelength column for specific quantity '" + col.quantity
-                                     + "' in column " + std::to_string(_numLogCols));
+                    throw FATALERROR("Program requests no wavelength column before column "
+                                     + std::to_string(_numLogCols) + " (" + col.description
+                                     + "), which is needed to convert units " + col.unit);
+                _specificIndices.push_back(_numLogCols - 1);
             }
         }
         else
         {
             if (!_units->has(col.quantity, col.unit))
                 throw FATALERROR("Invalid units (" + col.unit + ") for quantity '" + col.quantity + "' in column "
-                                 + std::to_string(_numLogCols));
+                                 + std::to_string(col.physColIndex));
             double offset;  // all SKIRT units have a zero offset
             std::tie(col.convFactor, col.convPower, offset) = _units->def(col.quantity, col.unit);
         }
@@ -423,17 +438,22 @@ void InputColumns::addColumnNow(const string& description, const string& quantit
 
 ////////////////////////////////////////////////////////////////////
 
-void InputColumns::convertColumn(size_t logicalIndex, Array& values, const vector<Array>& columns) const
+void InputColumns::convertColumn(size_t logicalIndex, Array& values) const
 {
-    const ColumnInfo& col = _colv[logicalIndex];
-    const Array* wavelengths = col.waveExponent ? &columns[col.waveIndex] : nullptr;
+    for (double& value : values) value = converted(logicalIndex, value);
+}
 
-    size_t numRows = values.size();
-    for (size_t r = 0; r != numRows; ++r)
+////////////////////////////////////////////////////////////////////
+
+void InputColumns::convertSpecific(vector<Array>& columns) const
+{
+    for (size_t logicalIndex : _specificIndices)
     {
-        double value = values[r];
-        if (col.convPower != 1.) value = pow(value, col.convPower);
-        values[r] = value * (wavelengths ? pow((*wavelengths)[r], col.waveExponent) : col.convFactor);
+        const ColumnInfo& col = _colv[logicalIndex];
+        const Array& wavelengths = columns[col.waveIndex];
+        Array& values = columns[logicalIndex];
+        size_t numRows = values.size();
+        for (size_t r = 0; r != numRows; ++r) values[r] *= pow(wavelengths[r], col.waveExponent);
     }
 }
 

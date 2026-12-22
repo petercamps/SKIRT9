@@ -27,8 +27,8 @@ class Units;
     reading any data. For each logical column, this class determines the corresponding physical
     column, verifies the units, and determines the conversion from the input units to internal
     SKIRT units. Finally, when reading the data, the client uses the logicalIndices() function to
-    map physical to logical columns, and the converted() or convertColumn() functions to convert
-    the values to internal units. */
+    map physical to logical columns, and the converted() or convertColumn() functions, followed by
+    the convertSpecific() function, to convert the values to internal units. */
 class InputColumns
 {
     //================= Construction - Destruction =================
@@ -59,10 +59,15 @@ public:
         described for the TextInFile::useColumns() function. */
     void useColumns(string columns);
 
+    /** This function requests matching the columns by name if possible, as described for the
+        TextInFile::matchColumns() function. */
+    void matchColumns();
+
     /** This function adds the next logical column, as described for the TextInFile::addColumn()
         function. If the columns are to be matched by name if possible, as requested by calling
-        the useColumns() function with an empty string, the column is processed by the
-        finishColumns() function, because the decision requires all logical columns. */
+        the matchColumns() function or the useColumns() function with an empty string, the column
+        is processed by the finishColumns() function, because the decision requires all logical
+        columns. */
     void addColumn(const string& description, const string& quantity, const string& defaultUnit);
 
     /** This function completes the declaration of the logical columns; the client calls it after
@@ -70,8 +75,9 @@ public:
         no effect. If the columns are to be matched by name if possible, the function determines
         the mapping and processes the logical columns, as described for the TextInFile::useColumns()
         function; for a file without column information, it logs a warning that names the
-        specified file path. In all cases, the function then logs the physical columns that do not
-        correspond to any logical column, if column information is being logged. */
+        specified file path, unless all logical columns are dimensionless. In all cases, the
+        function then logs the physical columns that do not correspond to any logical column, if
+        column information is being logged. */
     void finishColumns(const string& filePath);
 
     //===================== Reading the columns ====================
@@ -96,25 +102,41 @@ public:
 
     /** This function converts the specified value, read from the physical column that corresponds
         to the logical column with the specified zero-based index, from input units to internal
-        units, and returns the result. The last argument provides the values for the logical
-        columns in the same row. It must already hold the converted value for each logical column
-        that corresponds to a physical column preceding the one being converted, because the
-        conversion of a "specific" quantity depends on the wavelength in the same row. */
-    double converted(size_t logicalIndex, double value, const Array& row) const
+        units, and returns the result. The conversion of a "specific" quantity may depend on the
+        wavelength in the same row, which possibly has not yet been read. The client must
+        therefore call the convertSpecific() function after converting all values in the row. */
+    double converted(size_t logicalIndex, double value) const
     {
         const ColumnInfo& col = _colv[logicalIndex];
         if (col.convPower != 1.) value = pow(value, col.convPower);
-        return value * (col.waveExponent ? pow(row[col.waveIndex], col.waveExponent) : col.convFactor);
+        return value * col.convFactor;
+    }
+
+    /** This function completes the conversion of the "specific" quantities in a row, if there are
+        any. The argument provides the values for the logical columns in the row, which must all
+        have been converted by the converted() function. */
+    void convertSpecific(Array& row) const
+    {
+        for (size_t logicalIndex : _specificIndices)
+        {
+            const ColumnInfo& col = _colv[logicalIndex];
+            row[logicalIndex] *= pow(row[col.waveIndex], col.waveExponent);
+        }
     }
 
     /** This function converts all values in the specified array, read from the physical column
         that corresponds to the logical column with the specified zero-based index, from input
-        units to internal units. The last argument provides the arrays with the values for each of
-        the logical columns. It must already hold the converted values for each logical column
-        that corresponds to a physical column preceding the one being converted. The function
-        performs exactly the same calculation as the converted() function does for a single
-        value. */
-    void convertColumn(size_t logicalIndex, Array& values, const vector<Array>& columns) const;
+        units to internal units. The function performs exactly the same calculation as the
+        converted() function does for a single value. The client must call the convertSpecific()
+        function after converting all columns. */
+    void convertColumn(size_t logicalIndex, Array& values) const;
+
+    /** This function completes the conversion of the "specific" quantities in a set of columns, if
+        there are any. The argument provides the arrays with the values for each of the logical
+        columns, which must all have been converted by the convertColumn() function. The function
+        performs exactly the same calculation as the function with the same name does for a single
+        row. */
+    void convertSpecific(vector<Array>& columns) const;
 
     //======================== Private helpers ========================
 
@@ -138,8 +160,8 @@ private:
     void verifyColumnOrder() const;
 
     /** This function returns the logical index of the first logical column that is described as
-        "wavelength" and that both logically and physically precedes the current column, or the
-        error value if there is no such column. */
+        "wavelength" and that logically precedes the current column, or the error value if there is
+        no such column. The order of the corresponding physical columns does not matter. */
     size_t waveIndexForSpecificQuantity() const;
 
     //======================== Data Members ========================
@@ -175,6 +197,7 @@ private:
 
     bool _hasFileInfo{false};    // becomes true if the file has column info
     bool _hasProgInfo{false};    // becomes true if the program has added at least one column
+    bool _hasOption{false};      // becomes true if the client calls useColumns(), i.e. offers the corresponding option
     bool _matchByName{false};    // becomes true if the columns are to be matched by name if possible
     bool _doAutoCols{false};     // becomes true if the columns are assigned automatically by name
     bool _allowZeroCols{false};  // becomes true if the automatic column assignment allows zero columns
@@ -187,7 +210,8 @@ private:
     vector<string> _fileColumnLabels;  // file name and unit of each physical column, for logging unused columns
     vector<PendingColumn> _pendingv;   // logical columns to be processed by finishColumns()
 
-    vector<size_t> _logColIndices;  // zero-based index into _colv for each physical column to be read
+    vector<size_t> _logColIndices;    // zero-based index into _colv for each physical column to be read
+    vector<size_t> _specificIndices;  // zero-based index into _colv for each column converted using the wavelength
 };
 
 ////////////////////////////////////////////////////////////////////

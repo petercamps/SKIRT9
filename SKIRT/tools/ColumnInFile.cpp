@@ -85,6 +85,7 @@ void ColumnInFile::open()
     if (bundlePath.empty() || (!filePath.empty() && System::isFile(filePath)))
     {
         _text = std::make_unique<TextInFile>(_item, filePath, _description);
+        if (!hasUseColumns()) _text->matchColumns();
         for (const Declaration& declaration : _declarations)
         {
             if (declaration.isUseColumns)
@@ -103,6 +104,14 @@ void ColumnInFile::open()
         _bundlePath = bundlePath;
         openBundle();
     }
+}
+
+////////////////////////////////////////////////////////////////////
+
+bool ColumnInFile::hasUseColumns() const
+{
+    return std::any_of(_declarations.begin(), _declarations.end(),
+                       [](const Declaration& declaration) { return declaration.isUseColumns; });
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -155,6 +164,7 @@ void ColumnInFile::openBundle()
     }
 
     // register the logical columns expected by the program, which determines the columns to be read
+    if (!hasUseColumns()) columns.matchColumns();
     for (const Declaration& declaration : _declarations)
     {
         if (declaration.isUseColumns)
@@ -168,8 +178,7 @@ void ColumnInFile::openBundle()
     }
     columns.finishColumns(_bundlePath);
 
-    // read the dataset for each physical column that is needed, in the order of these columns, and convert its values
-    // to internal units; the order matters because the conversion may depend on a preceding wavelength column
+    // read the dataset for each physical column that is needed, and convert its values to internal units
     _numLogCols = columns.numLogicalColumns();
     _columns.resize(_numLogCols);
     const vector<size_t>& logicalIndices = columns.logicalIndices();
@@ -196,7 +205,7 @@ void ColumnInFile::openBundle()
                                  + std::to_string(values.size()) + " rows rather than " + std::to_string(_numRows));
             }
 
-            columns.convertColumn(logicalIndex, values, _columns);
+            columns.convertColumn(logicalIndex, values);
             _columns[logicalIndex] = std::move(values);
         }
     }
@@ -216,6 +225,9 @@ void ColumnInFile::openBundle()
         if (std::find(logicalIndices.begin(), logicalIndices.end(), logicalIndex) == logicalIndices.end())
             _columns[logicalIndex].resize(_numRows);
     }
+
+    // complete the conversion of the quantities that depend on the wavelength in the same row
+    columns.convertSpecific(_columns);
 }
 
 ////////////////////////////////////////////////////////////////////

@@ -37,6 +37,10 @@ class TextInFile;
     If the input file is found at neither of two candidate locations, the fatal error that reports
     this mentions both the regular file and the bundle.
 
+    If the client does not call the useColumns() function, because it does not offer an option to
+    configure the order of the columns, the columns are matched by name if possible, and taken in
+    the order of the file otherwise, as described for the TextInFile::matchColumns() function.
+
     This class is intended for user input files only; a resource file is never provided as a bundle
     and must be read through the TextInFile class.
 
@@ -70,11 +74,11 @@ class TextInFile;
     "n_He|n_H".
 
     The columns in a bundle are matched to the columns expected by the program in exactly the same
-    way as the columns in a column text file: by default in the order given by the \em column
-    attribute, or by name as requested through the useColumns() function. Only the datasets for the
-    columns actually needed are read, each one as a whole. The values are converted to the 64-bit
-    floating point type from the type in which they are stored, and the data may be chunked or
-    compressed. */
+    way as the columns in a column text file: by name if possible or if requested through the
+    useColumns() function, and in the order given by the \em column attribute otherwise. Only the
+    datasets for the columns actually needed are read, each one as a whole. The values are
+    converted to the 64-bit floating point type from the type in which they are stored, and the
+    data may be chunked or compressed. */
 class ColumnInFile
 {
     //=============== Construction - Destruction  ==================
@@ -107,8 +111,9 @@ public:
 public:
     /** This function specifies a mapping between the "physical" columns in the file and the
         "logical" columns expected by the program, as described for the TextInFile::useColumns()
-        function. It must be called before the first invocation of the addColumn() function. For
-        a bundle, the name of a physical column is the name of the corresponding dataset, with any
+        function. It must be called before the first invocation of the addColumn() function. If
+        it is not called, the columns are matched as for an empty \em columns string. For a
+        bundle, the name of a physical column is the name of the corresponding dataset, with any
         vertical bar replaced by a forward slash. */
     void useColumns(const string& columns);
 
@@ -203,6 +208,9 @@ protected:
     //======================== Private helpers ========================
 
 private:
+    // returns true if the client called the useColumns() function
+    bool hasUseColumns() const;
+
     // opens the bundle with the specified location and loads the columns that were declared
     void openBundle();
 

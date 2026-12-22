@@ -511,7 +511,7 @@ void NonLTELineGasMix::setupSelfBefore()
     if (!initialLevelPopsFilename().empty())
     {
         ColumnInFile infile(this, initialLevelPopsFilename(), "initial level populations");
-        infile.addColumn("cell index");
+        infile.addColumn("spatial cell index");
         for (int p = 0; p != _model.numLevels(); ++p)
             infile.addColumn("population of level " + std::to_string(p), "numbervolumedensity", "1/cm3");
         _initLevelPops = infile.readAllRows();

@@ -331,14 +331,19 @@
     of the cells in the simulation's spatial grid (see below).
 
     This input format is designed such that the text file can easily be produced by a
-    CustomStateProbe instance in a previous simulation. For example, assuming 9 energy levels, one
-    could configure a probe as follows:
+    CustomStateProbe instance in a previous simulation. For example, one could configure a probe
+    that outputs the populations of all energy levels as follows:
 
-        <CustomStateProbe probeName="populations" indices="2-10" probeAfter="Run">
+        <CustomStateProbe probeName="populations" variables="pop" probeAfter="Run">
             <form type="Form">
                 <PerCellForm/>
             </form>
         </CustomStateProbe>
+
+    If the columns in the file have the names written by this probe ("spatial cell index",
+    "population of level 0", and so on), they are matched by name, so that the file can also hold
+    other custom state variables, such as those listed by a probe with an empty \em variables
+    string; the additional columns are ignored.
 
     The requirement to have an identical spatial grid in both simulations is easily met for 1D, 2D
     and 3D grids with a regular mesh in each spatial direction. For octree and binary tree grids

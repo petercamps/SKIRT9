@@ -122,6 +122,13 @@ void TextInFile::useColumns(string columns)
 
 ////////////////////////////////////////////////////////////////////
 
+void TextInFile::matchColumns()
+{
+    _columns.matchColumns();
+}
+
+////////////////////////////////////////////////////////////////////
+
 void TextInFile::addColumn(const string& description, const string& quantity, string defaultUnit)
 {
     _columns.addColumn(description, quantity, defaultUnit);
@@ -171,8 +178,11 @@ bool TextInFile::readRow(Array& values)
                     }
 
                     // if mapped to a logical column, convert from input units to internal units, and store the result
-                    if (i != InputColumns::noIndex) values[i] = _columns.converted(i, value, values);
+                    if (i != InputColumns::noIndex) values[i] = _columns.converted(i, value);
                 }
+
+                // complete the conversion of the quantities that depend on the wavelength in the same row
+                _columns.convertSpecific(values);
                 return true;
             }
         }

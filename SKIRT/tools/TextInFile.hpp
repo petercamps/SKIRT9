@@ -65,11 +65,14 @@ class SimulationItem;
     Column order
     ------------
 
-    By default, the columns in the file must be in the exact order as expected by the program (i.e.
-    the client class invoking TextInFile). However, some client classes offer a user-configurable
-    \em useColumns property, which matches the columns by name if possible when it is left empty,
-    and which allows explicit or automatic column reordering otherwise, as described in the
-    documentation for the TextInFile::useColumns() function.
+    The columns of a resource file must be in the exact order as expected by the program (i.e. the
+    client class invoking TextInFile). The columns of a user input file, which is read through the
+    ColumnInFile class, are matched by name if the header names each of the expected columns, and
+    must be in the expected order otherwise, as described in the documentation for the
+    TextInFile::matchColumns() function. The names of the expected columns are listed in the log.
+    Furthermore, some client classes offer a user-configurable \em useColumns property, which
+    allows explicit or automatic column reordering, as described in the documentation for the
+    TextInFile::useColumns() function.
 
     For a file other than a resource, the log lists the physical column from which each logical
     column is read, followed by the physical columns described in the file header that are not
@@ -119,8 +122,8 @@ public:
         The useColumns() function can be called at most once for each file, and such invocation
         should occur \em before the first invocation of the addColumn() function. A client that
         offers a user-configurable \em useColumns property calls this function with the value of
-        that property, even if it is empty. If the function is not called, the physical columns
-        are taken in the order of the file.
+        that property, even if it is empty. If neither this function nor the matchColumns()
+        function is called, the physical columns are taken in the order of the file.
 
         If the \em columns string is non-empty, the input file must contain valid column
         information in the file header, as described in the header of this class.
@@ -143,20 +146,7 @@ public:
         <b>Matching by name if possible</b>
 
         If the \em columns string is empty, the columns are matched by name if possible, and taken
-        in the order of the file otherwise:
-
-        - If the file contains column information, and the description of each logical column
-        matches exactly one file column name, without any physical column being matched more than
-        once, the columns are assigned as for automatic column re-ordering (see below). If the
-        resulting order differs from the order of the file, a message in the log says so.
-
-        - Otherwise, the physical columns are taken in the order of the file. If the file contains
-        column information, a fatal error is thrown if a file column name matches the description
-        of a logical column other than the one its column is taken for, because the columns of the
-        file are then most likely not in the expected order.
-
-        - If the file contains no column information, a warning is logged, because neither the
-        order nor the units of the columns can be verified.
+        in the order of the file otherwise, as described for the matchColumns() function.
 
         <b>Explicit column re-ordering</b>
 
@@ -198,6 +188,30 @@ public:
         */
     void useColumns(string columns);
 
+    /** This function requests that the "physical" columns in the file are matched by name to the
+        "logical" columns expected by the program if possible, and taken in the order of the file
+        otherwise. It is intended for a client that does not offer a user-configurable \em
+        useColumns property, and has the same effect as calling the useColumns() function with an
+        empty string, except that error messages do not refer to that property. It should be
+        called \em before the first invocation of the addColumn() function. The following rules
+        apply, where names match as described for the useColumns() function:
+
+        - If the file contains column information, and the description of each logical column
+        matches exactly one file column name, without any physical column being matched more than
+        once, the columns are assigned as for automatic column re-ordering (see the useColumns()
+        function). If the resulting order differs from the order of the file, a message in the
+        log says so.
+
+        - Otherwise, the physical columns are taken in the order of the file. If the file contains
+        column information, a fatal error is thrown if a file column name matches the description
+        of a logical column other than the one its column is taken for, because the columns of the
+        file are then most likely not in the expected order.
+
+        - If the file contains no column information, a warning is logged, because neither the
+        order nor the units of the columns can be verified. There is no warning if all columns
+        expected by the program are dimensionless. */
+    void matchColumns();
+
     /** This function (virtually) adds a new column to the text file, characterized by the given
         description and unit information. The \em description argument is used only for logging
         purposes. The \em quantity argument specifies the physical quantity represented by the
@@ -217,8 +231,10 @@ public:
         normalized by the client after being read. The function determines the unit style (per
         wavelength, frequency or energy) based on the units given in the file header or the default
         units. The values are always converted to "per wavelength" style assuming a wavelength
-        given by the value of the first preceding column described as "wavelength". However, the
-        values will remain scaled with some arbitary wavelength-independent constant.
+        given by the value of the first column described as "wavelength". The program must add
+        that column before the column with the specific quantity, but the two columns can occur in
+        any order in the file. The values will remain scaled with some arbitrary
+        wavelength-independent constant.
 
         The function looks for and, if present, reads the header information line corresponding to
         this column. The unit information from the header is stored with the information provided
