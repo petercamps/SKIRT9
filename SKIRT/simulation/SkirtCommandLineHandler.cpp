@@ -61,7 +61,6 @@ int SkirtCommandLineHandler::perform()
         if (_args.isPresent("-x")) return doSmileSchema();
         _console.error("Invalid command line arguments", false);
         printHelp();
-        return EXIT_FAILURE;
     }
     catch (FatalError& error)
     {
@@ -71,6 +70,8 @@ int SkirtCommandLineHandler::perform()
     {
         _console.error("Standard Library Exception: " + string(except.what()), false);
     }
+
+    // end any other processes as well, because they may have started a simulation and would then wait forever
     ProcessManager::abort(EXIT_FAILURE);
     return EXIT_FAILURE;
 }
@@ -176,6 +177,7 @@ int SkirtCommandLineHandler::doBatch()
     if (_hasError)
     {
         if (!_args.isPresent("-b")) printHelp();
+        ProcessManager::abort(EXIT_FAILURE);  // for the same reason as in the perform() function
         return EXIT_FAILURE;
     }
 

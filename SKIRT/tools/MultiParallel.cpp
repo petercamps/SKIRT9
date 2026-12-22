@@ -50,6 +50,7 @@ void MultiParallel::activateThreads()
     std::unique_lock<std::mutex> lock(_mutex);
     _active.assign(_numThreads, true);
     _exception = nullptr;
+    _failed = false;
     _conditionChildren.notify_all();
 }
 
@@ -86,23 +87,17 @@ void MultiParallel::run(int threadIndex)
             // Tell the main thread when all parallel threads are inactive
             if (!threadsActive()) _conditionParent.notify_all();
 
-            // Wait for new work
-            while (true)
-            {
-                _conditionChildren.wait(lock);
+            // Wait for new work or for a termination request
+            while (!_terminate && !_active[threadIndex]) _conditionChildren.wait(lock);
 
-                // Check for termination request (don't bother with _active; it's no longer used)
-                if (_terminate) return;
-
-                // Check that we actually have new work
-                if (_active[threadIndex]) break;
-            }
+            // Exit upon a termination request (don't bother with _active; it's no longer used)
+            if (_terminate) return;
         }
 
         // Do work as long as some is available for this cycle, and handle exceptions
         try
         {
-            while (!_terminate && doSomeWork())
+            while (!_terminate && !_failed && doSomeWork())
 
                 ;
         }
@@ -137,8 +132,9 @@ void MultiParallel::reportException(FatalError* exception)
     {
         _exception = exception;
 
-        // Make the other threads stop
-        _terminate = true;
+        // Make the other threads stop doing work; they must not exit, because the parent thread waits
+        // until each of them has become inactive
+        _failed = true;
     }
 }
 

@@ -42,6 +42,7 @@ void MultiHybridParallel::call(size_t maxIndex, std::function<void(size_t, size_
         while (true)
         {
             rank = ProcessManager::waitForChunkRequest();
+            if (hasException()) waitForThreads();  // throws the exception reported by the child thread
             size_t firstIndex, numIndices;
             if (!_chunkMaker.next(firstIndex, numIndices)) break;
             ProcessManager::serveChunkRequest(rank, firstIndex, numIndices);
@@ -65,6 +66,7 @@ void MultiHybridParallel::call(size_t maxIndex, std::function<void(size_t, size_
         // Initialize the variables used to synchronize chunk requests with the child threads
         _requests = 0;
         _ready = false;
+        _error = false;
         _done = false;
 
         // Activate child threads
@@ -74,10 +76,19 @@ void MultiHybridParallel::call(size_t maxIndex, std::function<void(size_t, size_
         bool success = true;
         while (success)
         {
-            // Wait for new chunk request
+            // Wait for new chunk request, or for an exception in one of the child threads
             {
                 std::unique_lock<std::mutex> lock(_mutex);
-                while (!_requests || _ready) _conditionParent.wait(lock);
+                while (!_error && (!_requests || _ready)) _conditionParent.wait(lock);
+
+                // After an exception, release any child threads that are waiting for a chunk;
+                // the exception is thrown when we wait for our child threads to finish below
+                if (_error)
+                {
+                    _done = true;
+                    _conditionChildren.notify_all();
+                    break;
+                }
             }
 
             // Request a new chunk from the root process
@@ -141,8 +152,21 @@ bool MultiHybridParallel::doSomeWork()
         }
         _conditionParent.notify_all();
 
-        // Invoke the target function
-        _target(firstIndex, numIndices);
+        // Invoke the target function; after an exception, this thread no longer requests chunks,
+        // so tell the parent thread to stop waiting for such a request
+        try
+        {
+            _target(firstIndex, numIndices);
+        }
+        catch (...)
+        {
+            {
+                std::unique_lock<std::mutex> lock(_mutex);
+                _error = true;
+            }
+            _conditionParent.notify_all();
+            throw;
+        }
         return true;
     }
 }

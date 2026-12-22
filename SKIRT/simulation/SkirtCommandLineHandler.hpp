@@ -102,7 +102,9 @@ public:
 
     /** This function processes the command line arguments and invokes the appropriate high-level
         functions to perform the actions requested by the user. The function returns an appropriate
-        application exit value. */
+        application exit value. If an error occurs while there are multiple processes, the function
+        instead ends all processes after reporting the error, even if the error occurs in only one
+        of them. */
     int perform();
 
 private:

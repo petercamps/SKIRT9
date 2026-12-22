@@ -24,10 +24,13 @@ class FatalError;
     consume very little resources, it is not counted towards the number of threads configured by
     the user.
 
-    When an exception is thrown by one of the child threads, all other threads are gracefully shut
-    down and a FatalError exception is thrown in the context of the parent thread. If the original
-    exception was a FatalError instance, the newly thrown exception is a copy thereof. Otherwise a
-    fresh FatalError instance is created with a generic error message.
+    When an exception is thrown by one of the child threads, the other child threads stop doing
+    work after completing the chunk they are working on, and a FatalError exception is thrown in
+    the context of the parent thread. If the original exception was a FatalError instance, the
+    newly thrown exception is a copy thereof. Otherwise a fresh FatalError instance is created with
+    a generic error message. The child threads remain available until the instance is destructed. A
+    child thread that would exit earlier might do so without becoming inactive, and the parent
+    thread would then wait for it forever.
 
     This class uses the standard low-level C++ multi-threading capabilities. It is designed to
     minimize the run-time overhead for handing out parallel tasks. Between invocations of the
@@ -51,8 +54,17 @@ protected:
     void activateThreads();
 
     /** This function blocks until all child threads have become inactive (i.e. the doSomeWork()
-        function has returned false for all threads). */
+        function has returned false for all threads, or one of the threads has thrown an
+        exception). In the latter case, the function throws the exception in the context of the
+        parent thread. */
     void waitForThreads();
+
+    /** This function returns true if one of the child threads has thrown an exception since the
+        most recent call to the activateThreads() function, and false if not. A subclass that
+        performs other tasks in the parent thread while the child threads are active can use this
+        function to find out that it should call waitForThreads() without completing these tasks.
+        */
+    bool hasException() const { return _failed; }
 
     /** This function returns the number of parallel child threads (not including the parent
         thread) specified to constructThreads(). */
@@ -94,6 +106,8 @@ private:
                                           // ... that indicates whether the thread is currently active
     FatalError* _exception{nullptr};      // a pointer to a heap-allocated copy of the exception thrown
                                           // ...  by a child thread or null if no exception was thrown
+    std::atomic<bool> _failed{false};     // becomes true when the child threads must stop doing work
+                                          // ... because one of them has thrown an exception
     std::atomic<bool> _terminate{false};  // becomes true when the child threads must exit
 };
 

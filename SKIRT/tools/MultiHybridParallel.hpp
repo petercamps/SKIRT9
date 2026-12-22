@@ -50,7 +50,12 @@ public:
         to issue a request for the next call while the root process is still serving the current
         one, it would receive the empty chunk intended for another process, and that process would
         then obtain a chunk of the next call. As a result, consecutive calls to this function, or
-        calls separated by some other form of communication, need no additional synchronization. */
+        calls separated by some other form of communication, need no additional synchronization.
+
+        If the target function throws an exception in one of the processes, this function throws the
+        exception in that process only, without informing the other processes. These would then wait
+        forever, so the program must call the ProcessManager::abort() function after reporting the
+        error. */
     void call(size_t maxIndex, std::function<void(size_t firstIndex, size_t numIndices)> target) override;
 
 private:
@@ -72,6 +77,7 @@ private:
     std::condition_variable _conditionParent;    // the wait condition used by the parent thread
     int _requests{0};                            // the number of outstanding chunk requests from child threads
     bool _ready{false};                          // true if firstIndex/numIndices represent a valid, unconsumed chunk
+    bool _error{false};                          // true if a child thread has thrown an exception
     bool _done{false};                           // true if there are no more chunks to be served
     size_t _firstIndex{0};                       // the first index of the new chunk being served
     size_t _numIndices{0};                       // the number of indices of the new chunk being served
