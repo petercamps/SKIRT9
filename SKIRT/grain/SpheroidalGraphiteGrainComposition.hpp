@@ -36,6 +36,10 @@
     SKIRT will use the alignment fraction to appropriately interpolate between the two tables, as
     in the builtin case.
 
+    A custom table must have three axes labeled a(m), lambda(m), and theta(rad), and quantities
+    labeled Qabs(1) and Qabspol(1), with units as listed between parentheses. The grid points for
+    each axis must be listed in increasing order. If this is not the case, a fatal error is issued.
+
     The choice between the 3 different scenarios (builtin table without interpolation, a single
     custom table without interpolation or two custom tables with interpolation) is configured
     through an enum. */

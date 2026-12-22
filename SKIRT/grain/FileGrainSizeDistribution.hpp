@@ -18,7 +18,8 @@
     values loaded from the file are interpolated logarithmically on both axes. Outside of the
     specified grain size range, the size distribution value is considered to be zero.
 
-    The grain sizes \f$a\f$ are by default given in micron and must be listed in increasing order.
+    The grain sizes \f$a\f$ are by default given in micron and must be listed in increasing or
+    decreasing order. If this is not the case, a fatal error is issued.
     The \f$\text{dnda}(a)\f$ values have untis of inverse length and are by default given in
     1/micron. These units can be overridden by column header info in the file. Any required
     normalization can and should be applied externally to this class in the configuration of the

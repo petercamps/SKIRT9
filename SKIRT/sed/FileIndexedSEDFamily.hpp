@@ -15,16 +15,19 @@
     imported source such as a CellSource or a ParticleSource. This can be useful, for example, to
     include emission from the interstellar medium in a simulation. The spectra should be provided
     in SKIRT stored table format as a 2-dimensional table with the wavelength as the first axis.
+    Specifically, the stored table must have two axes labeled lambda(m) and index(1), and a
+    quantity labeled Llambda(W/m), with units as listed between parentheses. The grid points for
+    both axes must be listed in increasing order. If this is not the case, a fatal error is issued.
 
     The implementation of this class has on purpose been kept very basic to allow for maximum
     flexibility: the spectra are parametrised using a single (positive) dimensionless index
-    parameter that identifies each spectrum. Apart from the positivity requirement, there are no
-    restrictions on the values of the index. Although originally conceived as an integer counter,
-    the use of a stored table by the implementation also allows for floating point indices. Care
-    has to be taken that the indices referenced by the imported source elements do in fact exist in
-    the stored table. If not, the implementation will interpolate from existing index values and
-    this interpolation will most likely be wrong because spectra with consecutive indices do not
-    necessarily have a physical relationship.
+    parameter that identifies each spectrum. Apart from the requirements that they are positive and
+    listed in increasing order, there are no restrictions on the values of the index. Although
+    originally conceived as an integer counter, the use of a stored table by the implementation
+    also allows for floating point indices. Care has to be taken that the indices referenced by the
+    imported source elements do in fact exist in the stored table. If not, the implementation will
+    interpolate from existing index values and this interpolation will most likely be wrong because
+    spectra with consecutive indices do not necessarily have a physical relationship.
 
     To allow for source elements without emission, a negative index is interpreted as "no
     emission". */

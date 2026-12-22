@@ -35,6 +35,10 @@
     "storedtable/do/fsps_with_lines_to_stored_table.py" script in the Python for SKIRT toolkit
     (PTS).
 
+    In both cases, the grid points for each axis in the stored table must be listed in increasing
+    order, including those for the metallicity, age, and ionization parameter. If this is not the
+    case, a fatal error is issued.
+
     When imported from a text column file, the parameters for this %SED family must appear in the
     following order in the specified default units (unless these units are overridden by column
     header info): \f[ M_\mathrm{init}\,(\mathrm{M}_\odot) \quad Z\,(\mathrm{dimensionless}) \quad

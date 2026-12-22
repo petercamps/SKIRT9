@@ -258,6 +258,20 @@ namespace
         }
     }
 
+    // verifies that the grid points for each axis of a stored table are in increasing order, which is required by the
+    // binary search used for interpolation; repeated grid points are allowed
+    void verifyAxesOrder(size_t numAxes, const string& axes, const string& label, const double* const* axBeg,
+                         const size_t* axLen)
+    {
+        auto axesSpecs = StringUtils::split(axes, ",");
+        for (size_t i = 0; i < numAxes; ++i)
+        {
+            if (!std::is_sorted(axBeg[i], axBeg[i] + axLen[i]))
+                throw FATALERROR("Grid points for axis " + axesSpecs[i]
+                                 + " are not in increasing order in stored table " + label);
+        }
+    }
+
     // logs that the given item opened the stored table identified by the given label, unless the same
     // thread already successfully opened the same label for the same item
     void logOpened(const SimulationItem* item, const string& label)
@@ -307,6 +321,7 @@ void StoredTable_Impl::open(size_t numAxes, const SimulationItem* item, string f
                                  + ": there is no regular file " + candidatePath + " and no bundle " + bundlePath);
 
             load(bundlePath, numAxes, axes, quantity, storage, axBeg, qtyBeg, axLen, qtyStep, axLog, qtyLog);
+            verifyAxesOrder(numAxes, axes, bundlePath, axBeg, axLen);
             logOpened(item, bundlePath);
             return;
         }
@@ -319,6 +334,7 @@ void StoredTable_Impl::open(size_t numAxes, const SimulationItem* item, string f
     filePath = mapPath;
 
     parse(start, numAxes, axes, quantity, filePath, axBeg, qtyBeg, axLen, qtyStep, axLog, qtyLog);
+    if (!resource) verifyAxesOrder(numAxes, axes, filePath, axBeg, axLen);
     logOpened(item, filePath);
 }
 

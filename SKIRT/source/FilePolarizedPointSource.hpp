@@ -83,6 +83,8 @@ class ContSED;
     - The wavelength axis specifies the wavelength grid points expressed in meter, in increasing
     order. For wavelengths outside of this grid, the emission is considered to be zero.
 
+    - If the grid points for either axis are not in increasing order, a fatal error is issued.
+
     - The Stokes vector components \f$I,Q,U,V\f$ are expressed in Watt per meter, with a scale
     factor that is abitrary but identical for the four components and across all Stokes vectors in
     the file. It is important to ensure that the quantities are expressed per unit of wavelength,

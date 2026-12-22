@@ -324,11 +324,13 @@
     \em initialLevelPopsCase="Custom". This option is particularly useful when restarting a SKIRT
     simulation from a previously converged solution.  If the \em initialLevelPopsFilename string is
     nonempty, it specifies the name of a text column file with a column for each energy level and
-    a row for each spatial cell in the simulation. Specifically, the first column lists a cell
-    index that is ignored, and remaining columns list the relative population for each energy level
-    in units of number density (the values are scaled to the total number density in the cell, so
-    the specific units don't really matter). The rows must exactly match the number and ordering
-    of the cells in the simulation's spatial grid (see below).
+    a row for each spatial cell in the simulation. Specifically, the first column lists the index
+    of the spatial cell, and the remaining columns list the relative population for each energy
+    level in units of number density (the values are scaled to the total number density in the
+    cell, so the specific units don't really matter). The rows must exactly match the number and
+    ordering of the cells in the simulation's spatial grid (see below). In other words, the values
+    in the first column must be 0, 1, 2, and so on; if this is not the case, a fatal error is
+    issued.
 
     This input format is designed such that the text file can easily be produced by a
     CustomStateProbe instance in a previous simulation. For example, one could configure a probe

@@ -21,6 +21,17 @@ void FileGrainSizeDistribution::setupSelfBefore()
 
     // verify the number of values
     if (_av.size() < 2) throw FATALERROR("Number of grain size values is less than 2");
+
+    // reverse the arrays if needed to get the grain sizes in increasing order
+    if (_av[0] > _av[_av.size() - 1])
+    {
+        std::reverse(begin(_av), end(_av));
+        std::reverse(begin(_dndav), end(_dndav));
+    }
+
+    // verify that the grain sizes now are in increasing order
+    if (!std::is_sorted(begin(_av), end(_av)))
+        throw FATALERROR(typeAndName() + " grain sizes are not sorted in increasing or decreasing order");
 }
 
 ////////////////////////////////////////////////////////////////////

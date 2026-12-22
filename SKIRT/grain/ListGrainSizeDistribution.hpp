@@ -14,11 +14,12 @@
 /** ListGrainSizeDistribution represents a grain size distribution that is fully specified inside
     the configuration file (i.e. without referring to an input file). It is intended for use in
     cases where there are just a few data points in the size distribution, but nothing keeps the
-    user from specifying a long list. The grain sizes \f$a\f$ must listed be in increasing order,
-    and the size distribution values \f$\text{dnda} \propto \frac{\text{d}n_\text{D}}{\text{d}a}\f$
-    must be specified corresponding to each grain size. Where needed, the tabulated values are
-    interpolated logarithmically on both axes. Outside of the specified grain size range, the
-    number of dust grains is considered to be zero.
+    user from specifying a long list. The grain sizes \f$a\f$ must be listed in increasing or
+    decreasing order, and the size distribution values
+    \f$\text{dnda} \propto \frac{\text{d}n_\text{D}}{\text{d}a}\f$ must be specified
+    corresponding to each grain size. If the sizes are not properly ordered, a fatal error is
+    issued. Where needed, the tabulated values are interpolated logarithmically on both axes.
+    Outside of the specified grain size range, the number of dust grains is considered to be zero.
 
     Any required normalization can and should be applied externally to this class in the
     configuration of the grain population (see GrainSizeDistribution and GrainPopulation). */

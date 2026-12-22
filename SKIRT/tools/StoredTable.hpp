@@ -23,11 +23,12 @@
 
     A stored table includes the names of the quantities on the axes (e.g. wavelength and grain
     size) and those being tabulated (e.g. absorption and scattering efficiencies), in addition to
-    the grid points for each axis and the tabulated data values. All grid points and values are
-    stored as binary data in the form of 64-bit floating-point numbers, and are always given in SI
-    units. The format is designed so that it is easy to calculate the offset, relative to the start
-    of the file, to any particular data value. More specifically, a stored table file is
-    essentially a sequence of 8-byte data items. A data item can have one of three types:
+    the grid points for each axis and the tabulated data values. The grid points for each axis must
+    be listed in increasing order. All grid points and values are stored as binary data in the form
+    of 64-bit floating-point numbers, and are always given in SI units. The format is designed so
+    that it is easy to calculate the offset, relative to the start of the file, to any particular
+    data value. More specifically, a stored table file is essentially a sequence of 8-byte data
+    items. A data item can have one of three types:
         - string: 1 to 8 printable and non-whitespace 7-bit ASCII characters, padded with spaces
           to fill 8 bytes if needed;
         - unsigned integer: 64-bit integer in little-endian byte order;
@@ -221,6 +222,8 @@ public:
         match the information specified in the \em quantity argument. For a stored table resource
         file with multiple tabulated quantities, the \em quantity argument at the same time
         determines which of these quantities will be associated with the stored table instance.
+        For a table provided by the user, the function also verifies that the grid points for each
+        axis are in increasing order.
 
         The string passed to the \em axes argument must have the syntax
         "name1(unit1),...,nameN(unitN)". In other words, a unit string between parenthesis follows

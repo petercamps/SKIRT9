@@ -515,6 +515,17 @@ void NonLTELineGasMix::setupSelfBefore()
         for (int p = 0; p != _model.numLevels(); ++p)
             infile.addColumn("population of level " + std::to_string(p), "numbervolumedensity", "1/cm3");
         _initLevelPops = infile.readAllRows();
+
+        // verify that the rows are in the order of the spatial cells, because the populations are located by row
+        size_t numRows = _initLevelPops.size();
+        for (size_t m = 0; m != numRows; ++m)
+        {
+            if (_initLevelPops[m][0] != m)
+                throw FATALERROR("Row " + std::to_string(m + 1)
+                                 + " of the file with initial level populations has cell index "
+                                 + StringUtils::toString(_initLevelPops[m][0]) + " rather than " + std::to_string(m)
+                                 + "; there must be a row for each spatial cell, in the order of the cells");
+        }
     }
 
     // assemble the specific state variables: the effective gas temperature (including kinetic temperature and
