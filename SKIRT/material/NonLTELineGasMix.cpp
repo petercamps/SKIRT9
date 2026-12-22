@@ -910,7 +910,7 @@ bool NonLTELineGasMix::isSpecificStateConverged(int numCells, int /*numUpdated*/
                   + StringUtils::toString(maxFractionNotConvergedCells() * 100., 'f', 2) + "%)");
         log->info("  Global level populations changed by "
                   + StringUtils::toString(changeInGlobalLevelPops * 100., 'f', 2)
-                  + "% compared to previous iteration (convergence criterion is "
+                  + "% relative to the current values (convergence criterion is "
                   + StringUtils::toString(maxChangeInGlobalLevelPopulations() * 100., 'f', 2) + "%)");
 
         // convergence is reached when both criteria are satisfied
