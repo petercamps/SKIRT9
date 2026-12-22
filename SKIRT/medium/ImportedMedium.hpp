@@ -18,7 +18,17 @@ class Snapshot;
     density distribution (and, optionally, related properties such as the bulk velocity) is
     imported from an input file. The input data is usually derived from a hydrodynamical simulation
     snapshot. Various types of snapshots are supported by subclasses of this class. Refer to the
-    subclass documentation for information on the file format. */
+    subclass documentation for information on the file format.
+
+    For all types of snapshots, the columns specifying the geometry and the mass or density of each
+    entity are followed by the velocity and the magnetic field, if the corresponding options are
+    enabled, and then by the quantities requested by the configured material mix or material mix
+    family through its parameterInfo() function, in the order in which they are requested. These
+    include the temperature and the metallicity, if the material mix needs them. The input file
+    must provide all of these quantities: the default values configured for a material mix, such as
+    a default temperature, apply only if it is part of a geometric medium. The imported mass or
+    density is that of the medium itself. Specifically, the mass of a dust medium is not derived
+    from an imported gas mass, metallicity, and maximum temperature. */
 class ImportedMedium : public Medium, public SiteListInterface
 {
     ITEM_ABSTRACT(ImportedMedium, Medium, "a transfer medium imported from snapshot data")

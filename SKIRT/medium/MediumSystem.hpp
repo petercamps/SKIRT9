@@ -117,12 +117,23 @@ class WavelengthGrid;
     per-cell data structure therefore only needs to grow, with each new cell copying its parent's
     values. A single function grows all of them, and then verifies that the size of each matches the
     new number of cells: the medium state (intensive and categorical variables copied, extensive
-    variables divided in proportion to the volume of the children), the radiation field tables and
-    the dust-absorbed luminosities (divided in proportion to the volume of the children, so that
-    each child starts with its parent's mean intensity), the material mixes per cell, if
-    applicable, and the cell windows of the iteration history. If a cap on the number of cells is
-    configured, these data structures reserve capacity for that number of cells at the end of
-    setup, so that a refinement round extends them in place. */
+    variables divided in proportion to the volume of the children), the radiation field tables,
+    their noise batches, and the dust-absorbed luminosities (divided in proportion to the volume of
+    the children, so that each child starts with its parent's mean intensity), the material mixes
+    per cell, if applicable, and the cell windows of the iteration history. If a cap on the number
+    of cells is configured, these data structures reserve capacity for that number of cells at the
+    end of setup, so that a refinement round extends them in place.
+
+    When adding a new data structure that holds values per cell, include it in each of the
+    functions that handle these data structures: growCellData(), which grows them and verifies
+    their size, bytesPerCell(), and setupDynamicRefinement(), which reserves the capacity. Base the
+    data structure on a standard vector, as in the CellTable class, because an Array or a Table can
+    neither reserve capacity nor grow while keeping its contents.
+
+    Code outside of this class must not keep the number of cells, or values per cell, from one
+    iteration to the next, because the grid may have been refined in the meantime. This includes
+    values cached for a given cell index; see the SecondarySource::beginPreparation() function for
+    the way in which the secondary sources invalidate their caches. */
 class MediumSystem : public SimulationItem
 {
     ITEM_CONCRETE(MediumSystem, SimulationItem, "a medium system")
@@ -225,7 +236,8 @@ public:
     int numMedia() const;
 
     /** This function returns the number of cells in the spatial grid held by the medium system.
-        The returned value is valid only after setup has been performed. */
+        The returned value is valid only after setup has been performed. With dynamic grid
+        refinement, the number of cells can increase at the end of each iteration. */
     int numCells() const;
 
     /** This function returns the material mix corresponding to the medium component with index
@@ -1033,7 +1045,8 @@ public:
         function must be called as the last step of each iteration in each iteration loop, after
         all updates of the medium state and the radiation field, and after the convergence checks.
         It assumes that the radiation field and the medium state have been synchronized between
-        processes, so that all processes make identical decisions without communication. */
+        processes. The function distributes the evaluation of the cells over the processes, and
+        sums the results over the processes, so that all processes make identical decisions. */
     bool updateDynamicRefinement(double numPackets);
 
 private:

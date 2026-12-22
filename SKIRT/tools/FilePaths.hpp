@@ -123,6 +123,43 @@
     another program is reported before the simulation runs, rather than when the first bundle is
     written.
 
+    <b>Classes for reading and writing files</b>
+
+    The following classes read and write the input and output files of a simulation. They handle
+    both regular files and bundles, relying on the functions of this class to locate them, so that
+    their clients don't need to know which of the two is being used.
+
+    | Type of file | Class for reading | Class for writing |
+    |--|--|--|
+    | Column text file | ColumnInFile | ColumnOutFile |
+    | Column text file with an adaptive mesh | AdaptiveMeshInFile | |
+    | FITS file | FITSInOutFile | FITSInOutFile |
+    | Stored table | StoredTable | |
+    | Plot of a spatial grid | | SpatialGridPlotFile |
+    | Unstructured text file | | TextOutFile |
+
+    Code that reads a user input file or that writes an output file should use one of these
+    classes. By itself, the TextInFile class reads only resource files and regular files.
+
+    A client must read every input file during setup, i.e. in its setupSelfBefore() or
+    setupSelfAfter() function or in a function called from there, even if the information is needed
+    only later on, for example when a probe is performed.
+
+    A class that adds support for another type of file must follow these rules:
+
+    - A class for reading files obtains the candidate locations from the input() function. It tries
+    the regular file first, and the bundle only if that file does not exist. It calls the
+    verifyBundleInput() function before it accesses a bundle. If the file is found at neither of
+    two candidate locations, it reports both of them in a single fatal error, using the
+    H5Lib::hasBundle() function to establish that the bundle does not exist.
+
+    - A class for writing files calls the output() function exactly once for each file, from serial
+    code. It writes the bundle if there is a candidate location for it, and the regular file
+    otherwise, and does so only in the root process. It calls the verifyBundleOutput() function
+    before it accesses a bundle. If it writes the bundle after collecting the contents in memory,
+    it offers a close() function that reports a failure as a fatal error, because a destructor
+    cannot do so.
+
     <b>Resource files</b>
 
     The FilePaths class also offers static functions for locating the resource files used by the

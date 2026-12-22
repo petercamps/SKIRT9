@@ -22,7 +22,7 @@ simulations in the ski files specified on the command line according to the foll
 \verbatim
  skirt [-t <threads>] [-s <simulations>]
        [-b] [-v] [-m] [-e]
-       [-k] [-i <dirpath>[/<hdf5file>[:<suite>]]] [-o <dirpath>]
+       [-k] [-i <dirpath>[/<hdf5file>[:<suite>]]] [-o <dirpath>[/<hdf5file>[:<suite>]]]
        [-r] {<filepath>}*
 \endverbatim
 
@@ -67,7 +67,12 @@ simulations in the ski files specified on the command line according to the foll
   single HDF5 file. Independently of this option, the name of an input file configured in a ski
   file can itself refer to a bundle in an HDF5 file. See the FilePaths class for more information.
 
-- The -o option specifies the absolute or relative path for simulation output files.
+- The -o option specifies the absolute or relative path of the directory for the simulation
+  output files, which must exist. If the code was built with HDF5 support, the directory path can
+  be followed by the name of an HDF5 file and optionally by a suite, in the same form as for the -i
+  option. The output files that support it are then written as bundles in that HDF5 file, which is
+  created if needed, while all other output files, including the log file, are still written to the
+  directory. See the FilePaths class for more information.
 
 - The -r option causes recursive directory descent for all specified \<filepath\> arguments, in other words
   all directories inside the specified base paths are searched for the specified filename (or filename pattern).

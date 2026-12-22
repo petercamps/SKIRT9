@@ -4,12 +4,15 @@
 # //////////////////////////////////////////////////////////////////
 
 # ------------------------------------------------------------------
-# Builds a library with MediumSystem and its SelfHeatingRebalancer,
-# the Medium component hierarchy,
-# the material normalization classes, the spatial cell library classes,
-# the dynamic state recipe classes, the SpatialGrid hierarchy with
-# its tree-node and tree-policy helpers, the 1D Mesh hierarchy, the
-# SecondarySourceSystem, and the secondary source classes.
+# Builds a library with MediumSystem, the classes holding its options
+# (for photon packets, sampling, the radiation field, iterations,
+# dust emission, ...), and its SelfHeatingRebalancer; the Medium
+# component hierarchy and the material normalization classes; the
+# SpatialGrid hierarchy with its tree policies and the 1D Mesh
+# hierarchy; the criteria and conditions for dynamic grid refinement
+# (RefinementCriterion, RefinementCondition); the dynamic state recipe
+# classes; the spatial cell library classes; and SecondarySourceSystem
+# with the secondary source classes.
 # ------------------------------------------------------------------
 
 # set the target name

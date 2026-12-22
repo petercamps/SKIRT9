@@ -148,7 +148,9 @@ class DisjointWavelengthGrid;
     the data. The lifetime of such data is limited to a single update; anything that must survive
     an update belongs in the medium state. Stage 2 may itself perform a parallel calculation
     through the ParallelFactory, and communicate the results between processes through the
-    ProcessManager. The TrivialStagedGasMix class illustrates the protocol.
+    ProcessManager. It must then make sure that all processes arrive at the same results, because a
+    difference between processes is not detected. The TrivialStagedGasMix class illustrates the
+    protocol.
 
     <b>Low-level material properties functions</b>
 

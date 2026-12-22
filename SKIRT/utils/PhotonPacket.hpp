@@ -346,7 +346,13 @@ public:
         may be invalidated by a subsequent call to this function (for example, one made after
         changing the current medium component through setScatteringComponent()). Client code should
         therefore not retain the pointer across such a call; instead, call this function again to
-        obtain a fresh, valid pointer whenever the information record is needed. */
+        obtain a fresh, valid pointer whenever the information record is needed.
+
+        For the same reason, a helper class to which a material mix delegates part of a scattering
+        event, such as DipolePhaseFunction or ComptonPhaseFunction, should not receive the photon
+        packet, not even a constant one, because it could then call this function while its caller
+        still holds a pointer. Instead, these classes receive the polarization state of the photon
+        packet, as a pointer to a StokesVector. */
     ScatteringInfo* getScatteringInfo() const;
 
     // ------- Data members -------

@@ -5,6 +5,7 @@
 
 # ------------------------------------------------------------------
 # Builds a library with wavelength discretizations (WavelengthGrid),
+# the pool of named wavelength grids (WavelengthGridPool),
 # wavelength-weighting distributions (WavelengthDistribution), and
 # photometric bands (Band) used to define or sample them
 # ------------------------------------------------------------------

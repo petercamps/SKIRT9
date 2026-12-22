@@ -5,9 +5,12 @@
 
 # ------------------------------------------------------------------
 # Builds a library with tool classes that depend on SimulationItem:
-# SimulationItem itself, configuration, logging, random numbers,
-# unit systems, cosmology, parallel execution, input output
-# (file paths, stored-table/columns, text, FITS).
+# SimulationItem itself, the configuration interface, logging, random
+# numbers, unit systems, cosmology, parallel execution, the history
+# kept by the iteration loops (IterationHistory and its series), and
+# the classes that locate, read, and write input and output files,
+# both as regular files and as bundles in an HDF5 file (file paths,
+# column text, other text, FITS, stored tables, grid plots).
 # ------------------------------------------------------------------
 
 # set the target name

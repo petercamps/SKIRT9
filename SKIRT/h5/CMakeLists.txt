@@ -9,6 +9,10 @@
 # when attempting to open an HDF5 file if not. Concentrating all
 # HDF5 calls in this library allows all other code to be compiled
 # without any dependency on HDF5.
+#
+# The conditional compilation is confined to H5Core.cpp; the headers
+# are the same with and without HDF5. After a change to this library or
+# to the code that uses it, build both with and without HDF5 support.
 # ------------------------------------------------------------------
 
 # set the target name; it must differ from "hdf5", which is the name of a target exported by the HDF5 library itself
@@ -25,8 +29,11 @@ add_library(${TARGET} STATIC ${SOURCES} ${HEADERS})
 target_link_libraries(${TARGET} fundamentals)
 include_directories(../../SMILE/fundamentals)
 
-# define a user-configurable option to build with HDF5 support,
-# which requires the HDF5 C library to be installed on the system
+# define a user-configurable option to build with HDF5 support, which requires the HDF5 C library to be installed on
+# the system, for example with "brew install hdf5" (macOS) or "apt install libhdf5-dev" (Ubuntu); the C++ layer offered
+# by HDF5 is not used; on Windows, where the library is typically installed with vcpkg, CMake also needs the vcpkg
+# toolchain file and target triplet, which also causes the HDF5 DLLs to be copied next to the executables:
+#   -DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=<triplet>
 option(BUILD_HDF5 "build with HDF5 support - requires the HDF5 C library")
 
 # if requested, find the HDF5 C library and configure accordingly

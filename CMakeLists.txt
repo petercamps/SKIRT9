@@ -28,6 +28,8 @@ option (WARNINGS_AS_ERRORS "handle warnings as errors")
 
 # define a user-configurable option to build with link-time optimization (LTO), which allows the compiler to optimize
 # across source file and library boundaries at the cost of a longer link step; it applies to the Release build type only
+# (turn the option off in a build tree meant for quick edit-build cycles, because the optimization is repeated each time
+# an executable is linked, and compare the performance of two builds only if they have the same setting for this option)
 option(BUILD_WITH_LTO "build with link-time optimization, if supported by the compiler" ON)
 
 # enable link-time optimization for the Release build type of all targets, if requested and supported; this must be
@@ -45,6 +47,7 @@ if (BUILD_WITH_LTO)
         set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
         message(STATUS "Link-time optimization enabled for Release builds")
     else()
+        # this happens, for example, with Clang on Linux if the llvm-ar tool is not installed
         message(STATUS "Link-time optimization is not supported with this compiler and platform; building without it")
         message(VERBOSE "${LTO_OUTPUT}")
     endif()
