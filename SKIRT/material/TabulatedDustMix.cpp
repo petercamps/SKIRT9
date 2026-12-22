@@ -30,6 +30,10 @@ double TabulatedDustMix::getOpticalProperties(const Array& lambdav, const Array&
         std::reverse(begin(inasymmparv), end(inasymmparv));
     }
 
+    // verify that the wavelengths now are in increasing order
+    if (!std::is_sorted(begin(inlambdav), end(inlambdav)))
+        throw FATALERROR(typeAndName() + " wavelengths are not sorted in increasing or decreasing order");
+
     // convert to properties required by caller
     Array insigmaabsv = mu * inkappaextv * (1. - inalbedov);
     Array insigmascav = mu * inkappaextv * inalbedov;

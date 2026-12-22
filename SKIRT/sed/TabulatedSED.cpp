@@ -27,6 +27,10 @@ void TabulatedSED::setupSelfBefore()
         std::reverse(begin(_inpv), end(_inpv));
     }
 
+    // verify that the wavelengths now are in increasing order
+    if (!std::is_sorted(begin(_inlambdav), end(_inlambdav)))
+        throw FATALERROR(typeAndName() + " wavelengths are not sorted in increasing or decreasing order");
+
     // construct the regular and cumulative distributions
     double norm = NR::cdf<NR::interpolateLogLog>(_lambdav, _pv, _Pv, _inlambdav, _inpv, normalizationWavelengthRange());
 

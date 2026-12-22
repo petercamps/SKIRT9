@@ -26,6 +26,10 @@ void TabulatedWavelengthDistribution::setupSelfBefore()
         std::reverse(begin(inpv), end(inpv));
     }
 
+    // verify that the wavelengths now are in increasing order
+    if (!std::is_sorted(begin(inlambdav), end(inlambdav)))
+        throw FATALERROR(typeAndName() + " wavelengths are not sorted in increasing or decreasing order");
+
     // determine the intersected wavelength range
     Range range(inlambdav[0], inlambdav[inlambdav.size() - 1]);
     range.intersect(interface<SourceWavelengthRangeInterface>(99, 0, true)->wavelengthRange());
