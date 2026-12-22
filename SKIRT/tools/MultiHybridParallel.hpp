@@ -47,10 +47,10 @@ public:
 
         The function returns only after all processes have completed their part of the work. This is
         essential because a chunk request does not specify the call it belongs to. If a process were
-        to issue a request for the next call while the root process is still serving the current one,
-        it would receive the empty chunk intended for another process, and that process would then
-        obtain a chunk of the next call. As a result, consecutive calls to this function, or calls
-        separated by some other form of communication, need no additional synchronization. */
+        to issue a request for the next call while the root process is still serving the current
+        one, it would receive the empty chunk intended for another process, and that process would
+        then obtain a chunk of the next call. As a result, consecutive calls to this function, or
+        calls separated by some other form of communication, need no additional synchronization. */
     void call(size_t maxIndex, std::function<void(size_t firstIndex, size_t numIndices)> target) override;
 
 private:
