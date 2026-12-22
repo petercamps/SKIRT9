@@ -105,8 +105,8 @@ public:
 private:
     vector<string> _ionNames;  // parsed ion names
     XRayIonicGasMix::ElectronScattering _boundElectrons{
-        XRayIonicGasMix::ElectronScattering::None};  // converted electronScattering property
-    vector<XRayIonicGasMix*> _mixes;                 // all stored mixes
+        XRayIonicGasMix::ElectronScattering::None};         // converted electronScattering property
+    XRayIonicGasMix::SharedTables* _sharedTables{nullptr};  // shared cross-section tables and cached member mixes
 };
 
 ////////////////////////////////////////////////////////////////////

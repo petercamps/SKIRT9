@@ -27,6 +27,7 @@
 #include <map>
 #include <set>
 #include <tuple>
+#include <unordered_map>
 #include <unordered_set>
 
 ////////////////////////////////////////////////////////////////////
@@ -242,6 +243,655 @@ namespace
     {
         return "Ionic_RR_N" + std::to_string(N) + ".stab";
     }
+
+    // logarithmic spacing (dex) of shared temperature slices (~1.15% max half-bin thermal velocity difference)
+    constexpr double dLogT = 0.02;
+
+    // combine a 64-bit hash seed with a new hash value
+    size_t combineHash(size_t seed, size_t value)
+    {
+        return seed ^ (value + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2));
+    }
+}
+
+////////////////////////////////////////////////////////////////////
+
+class XRayIonicGasMix::SharedTables
+{
+public:
+    enum class ChannelKind { Compton, FluorescenceSubshell, ResonantLine };
+
+    struct FluoEmissionLine
+    {
+        double lambda{0.};  // central rest wavelength (m)
+        double width{0.};   // Lorentzian HWHM (eV), or zero
+    };
+
+    struct IonChannel
+    {
+        ChannelKind kind{ChannelKind::Compton};
+        size_t index{0};  // subshell index (for FluorescenceSubshell) or resonant line index in ion (for ResonantLine)
+        double totalFluoYield{0.};
+        vector<FluoEmissionLine> fluoLines;
+        vector<double> fluoInteriorCdf;  // size = max(0, fluoLines.size() - 1)
+
+        const FluoEmissionLine& sampleFluoLine(double u) const
+        {
+            if (fluoInteriorCdf.empty()) return fluoLines[0];
+            size_t k = static_cast<size_t>(std::upper_bound(fluoInteriorCdf.cbegin(), fluoInteriorCdf.cend(), u)
+                                           - fluoInteriorCdf.cbegin());
+            return fluoLines[k];
+        }
+    };
+
+    struct ResonantLineInfo
+    {
+        int Z{0};
+        int N{0};
+        int lineIndex{0};
+        double lowerJ{0.};
+        double upperJ{0.};
+        double lambda{0.};
+        double A{0.};
+        double lamGamma{0.};
+        double scatterProb{0.};
+        double dipoleFraction{0.};
+        Array cumBranchingv;
+
+        double calculateSection(double wl, double vth) const
+        {
+            double a = voigtA(lamGamma, vth);
+            double g = (2.0 * upperJ + 1.0) / (2.0 * lowerJ + 1.0);
+            return LyUtils::section(wl, lambda, vth * M_SQRT2, A, a, g);
+        }
+    };
+
+private:
+    struct StaticFluoLine
+    {
+        double omega{0.};
+        double lambda{0.};
+        double width{0.};
+    };
+
+    struct DynamicRrLine
+    {
+        int Z{0};
+        int N{0};
+        int lineIndex{0};
+        double lambda{0.};
+    };
+
+    struct SubshellInfo
+    {
+        PhotoAbsorbResource pa;
+        vector<StaticFluoLine> staticFluo;
+        vector<DynamicRrLine> rrLines;
+    };
+
+    struct IonData
+    {
+        vector<SubshellInfo> subshells;
+        vector<ResonantLineInfo> resonantLines;
+    };
+
+    struct TemperatureSlice
+    {
+        Array lookupLambdav;
+        vector<double> sigmaExt;  // [ell * numIons + u]
+        vector<double> sigmaSca;  // [ell * numIons + u]
+        vector<vector<IonChannel>> ionChannels;
+        vector<size_t> cdfColOffset;
+        vector<size_t> cdfWidth;
+        size_t totalInteriorCols{0};
+        vector<double> channelInteriorCdf;  // [ell * totalInteriorCols + cdfColOffset[u] + c]
+    };
+
+    Configuration* _config{nullptr};
+    Random* _random{nullptr};
+    ElectronScattering _electronScattering{ElectronScattering::None};
+    bool _resonantScattering{false};
+    bool _hasElec{false};
+    bool _hasDuplicateColumns{false};
+
+    size_t _numIons{0};
+    vector<IonParam> _ions;
+    vector<size_t> _columnToIon;
+    vector<IonData> _ionData;
+    std::map<int, StoredTable<3>> _recoResources;
+
+    std::unique_ptr<ElectronScatteringHelper::Helper> _com;
+    std::unique_ptr<DipolePhaseFunction> _dpf;
+
+    Range _wavelengthRange;
+    vector<double> _baseLambdav;
+
+    vector<TemperatureSlice> _slices;
+    std::unordered_map<int, int> _tempBinToSlice;
+
+    vector<std::unique_ptr<XRayIonicGasMix>> _mixes;
+    std::unordered_map<size_t, vector<size_t>> _mixLookup;
+    const XRayIonicGasMix* _defaultMix{nullptr};
+
+public:
+    SharedTables(SimulationItem* owner, const vector<string>& ionNames, ElectronScattering electronScattering,
+                 bool resonantScattering)
+        : _config(owner->find<Configuration>()), _random(owner->find<Random>()),
+          _electronScattering(electronScattering), _resonantScattering(resonantScattering),
+          _hasElec(electronScattering != ElectronScattering::None)
+    {
+        // parse and deduplicate configured ions in first-appearance order
+        std::unordered_map<int, size_t> ionIndexMap;
+        std::set<int> usedN;
+        std::unordered_set<int> ionSet;
+        _columnToIon.reserve(ionNames.size());
+        for (const string& name : ionNames)
+        {
+            auto [Z, N] = AtomUtils::parseIon(name);
+            int key = AtomUtils::ionIndex(Z, N);
+            auto [it, inserted] = ionIndexMap.emplace(key, _ions.size());
+            if (inserted)
+            {
+                _ions.push_back({Z, N});
+                usedN.insert(N);
+                ionSet.insert(key);
+            }
+            else
+            {
+                _hasDuplicateColumns = true;
+            }
+            _columnToIon.push_back(it->second);
+        }
+        _numIons = _ions.size();
+        _ionData.resize(_numIons);
+
+        // create shared scattering helpers once per family
+        using namespace ElectronScatteringHelper;
+        switch (_electronScattering)
+        {
+            case ElectronScattering::None: _com = std::make_unique<NoScatteringHelper>(owner); break;
+            case ElectronScattering::Free: _com = std::make_unique<FreeComptonHelper>(owner); break;
+            case ElectronScattering::FreeWithPolarization:
+                _com = std::make_unique<FreeComptonWithPolarizationHelper>(owner);
+                break;
+            case ElectronScattering::FreeBound: _com = std::make_unique<FreeBoundComptonHelper>(owner); break;
+        }
+        if (_resonantScattering)
+        {
+            _dpf = std::make_unique<DipolePhaseFunction>();
+            _dpf->initialize(_random, true);
+        }
+
+        // load required atomic/ionic resources once for all configured ions
+        auto paResources = loadPresent<PhotoAbsorbResource, 10>(owner, "Ionic_PA.txt", "photo-absorption data", ionSet);
+        auto fluoResources = loadPresent<FluorescenceResource, 7>(owner, "Ionic_FL.txt", "fluorescence data", ionSet);
+        auto lineResources = loadPresent<LineResource, 8>(owner, "Ionic_LN.txt", "resonant line data", ionSet);
+
+        vector<BranchResource> branchResources;
+        if (_resonantScattering)
+            branchResources =
+                loadPresent<BranchResource, 5>(owner, "Ionic_BR.txt", "resonant branching probabilities", ionSet);
+
+        for (int N : usedN)
+        {
+            string rrFilename = branchRrFilename(N);
+            if (FilePaths::hasResource(rrFilename))
+                _recoResources.emplace(N, StoredTable<3>(owner, rrFilename, "Z(1),Index(1),T(K)", "Y(1)"));
+        }
+        if (_recoResources.empty()) owner->find<Log>()->warning("No recombination resources found");
+
+        // precalculate temperature-independent base wavelength grid points
+        _wavelengthRange = _config->simulationWavelengthRange();
+        _wavelengthRange.intersect(nonZeroRange);
+
+        _baseLambdav.reserve(5 * numWavelengthsPerDex);
+        constexpr double numPerDex = numWavelengthsPerDex;
+        int minLambdaSerial = std::floor(numPerDex * log10(_wavelengthRange.min()));
+        int maxLambdaSerial = std::ceil(numPerDex * log10(_wavelengthRange.max()));
+        for (int k = minLambdaSerial; k <= maxLambdaSerial; ++k) _baseLambdav.push_back(pow(10., k / numPerDex));
+
+        for (double lambda : _config->simulationWavelengths())
+            if (_wavelengthRange.contains(lambda)) _baseLambdav.push_back(lambda);
+
+        for (const auto& fluoRes : fluoResources)
+        {
+            double lambda = wavelengthToFromEnergy(fluoRes.E);
+            if (_wavelengthRange.contains(lambda)) _baseLambdav.push_back(lambda);
+        }
+        for (const auto& lineRes : lineResources)
+        {
+            if (lineRes.N == 3 && lineRes.lineIndex == 0 && _wavelengthRange.contains(lineRes.lam))
+                _baseLambdav.push_back(lineRes.lam);
+        }
+
+        _baseLambdav.push_back(nonZeroRange.min());
+        _baseLambdav.push_back(nonZeroRange.max());
+        _baseLambdav.push_back(nonZeroRange.max() * 1.000001);
+        NR::unique(_baseLambdav);
+
+        // organize subshells, fluorescence/recombination lines, and resonant lines per ion
+        for (const auto& paRes : paResources)
+        {
+            size_t u = ionIndexMap.at(AtomUtils::ionIndex(paRes.Z, paRes.N));
+            SubshellInfo sub{paRes, {}, {}};
+
+            for (const auto& fluoRes : fluoResources)
+            {
+                if (fluoRes.Z == paRes.Z && fluoRes.N == paRes.N && fluoRes.n == paRes.n && fluoRes.l == paRes.l
+                    && fluoRes.omega > 0.)
+                {
+                    sub.staticFluo.push_back({fluoRes.omega, wavelengthToFromEnergy(fluoRes.E), fluoRes.W / 2.});
+                }
+            }
+
+            if (paRes.n == 1 && paRes.l == 0)
+            {
+                for (const auto& lineRes : lineResources)
+                {
+                    if (lineRes.Z != paRes.Z || lineRes.N != paRes.N) continue;
+
+                    if (_recoResources.find(lineRes.N) == _recoResources.end())
+                        throw FATALERROR("No recombination resource loaded for N=" + std::to_string(lineRes.N));
+                    sub.rrLines.push_back({lineRes.Z, lineRes.N, lineRes.lineIndex, lineRes.lam});
+
+                    // Li-like II -> He-like z
+                    if (lineRes.N == 3 && lineRes.lineIndex == 0) sub.staticFluo.push_back({0.75, lineRes.lam, 0.});
+                }
+            }
+
+            _ionData[u].subshells.emplace_back(std::move(sub));
+        }
+
+        if (_resonantScattering)
+        {
+            for (const auto& lineRes : lineResources)
+            {
+                size_t u = ionIndexMap.at(AtomUtils::ionIndex(lineRes.Z, lineRes.N));
+                ResonantLineInfo res{lineRes.Z,
+                                     lineRes.N,
+                                     lineRes.lineIndex,
+                                     lineRes.lowerJ,
+                                     lineRes.upperJ,
+                                     lineRes.lam,
+                                     lineRes.A,
+                                     lineRes.lamGamma,
+                                     0.,
+                                     dipoleFractionFromJ(lineRes.lowerJ, lineRes.upperJ),
+                                     Array()};
+
+                int upper = res.lineIndex;
+                Array scatProb(0., upper + 1);
+                for (const auto& braRes : branchResources)
+                {
+                    if (braRes.Z == res.Z && braRes.N == res.N && braRes.upperIndex == upper)
+                    {
+                        scatProb[braRes.lowerIndex] = braRes.prob;
+                        res.scatterProb += braRes.prob;
+                    }
+                }
+                if (res.scatterProb > 0.) NR::cdf(res.cumBranchingv, scatProb);
+
+                _ionData[u].resonantLines.emplace_back(std::move(res));
+            }
+        }
+
+        // create the default zero-parameter mix
+        Array zeroParams(0., ionNames.size() + 1);
+        _defaultMix = findOrCreateMix(zeroParams);
+    }
+
+    SharedTables(const SharedTables&) = delete;
+    SharedTables& operator=(const SharedTables&) = delete;
+
+    Configuration* config() const { return _config; }
+    Random* random() const { return _random; }
+    ElectronScatteringHelper::Helper* com() const { return _com.get(); }
+    DipolePhaseFunction* dpf() const { return _dpf.get(); }
+    const IonParam& ion(size_t u) const { return _ions[u]; }
+    const XRayIonicGasMix* defaultMix() const { return _defaultMix; }
+
+    const ResonantLineInfo& resonantLine(size_t u, size_t r) const { return _ionData[u].resonantLines[r]; }
+
+    const ResonantLineInfo& findResonantLine(size_t u, int targetLineIndex) const
+    {
+        const auto& lines = _ionData[u].resonantLines;
+        if (targetLineIndex >= 0 && static_cast<size_t>(targetLineIndex) < lines.size()
+            && lines[targetLineIndex].lineIndex == targetLineIndex)
+        {
+            return lines[targetLineIndex];
+        }
+        for (const auto& line : lines)
+        {
+            if (line.lineIndex == targetLineIndex) return line;
+        }
+        throw FATALERROR("upper/lower index out of range");
+    }
+
+    int findIndexForLambda(int sliceIndex, double lambda) const
+    {
+        return NR::locateFail(_slices[sliceIndex].lookupLambdav, lambda);
+    }
+
+    const double* sigmaExtRow(int sliceIndex, int ell) const
+    {
+        return &_slices[sliceIndex].sigmaExt[static_cast<size_t>(ell) * _numIons];
+    }
+
+    const double* sigmaScaRow(int sliceIndex, int ell) const
+    {
+        return &_slices[sliceIndex].sigmaSca[static_cast<size_t>(ell) * _numIons];
+    }
+
+    const IonChannel& sampleIonChannel(int sliceIndex, int ell, size_t u, double uniformDeviate) const
+    {
+        const auto& slice = _slices[sliceIndex];
+        size_t width = slice.cdfWidth[u];
+        if (width == 0) return slice.ionChannels[u][0];
+        const double* cdfBeg =
+            &slice.channelInteriorCdf[static_cast<size_t>(ell) * slice.totalInteriorCols + slice.cdfColOffset[u]];
+        size_t c = static_cast<size_t>(std::upper_bound(cdfBeg, cdfBeg + width, uniformDeviate) - cdfBeg);
+        return slice.ionChannels[u][c];
+    }
+
+    const XRayIonicGasMix* findOrCreateMix(const Array& parameters)
+    {
+        double T = parameters[0] == 0. ? 0. : parameters[0];
+        size_t numCols = _columnToIon.size();
+
+        vector<ActiveIon> activeIons;
+        if (!_hasDuplicateColumns)
+        {
+            for (size_t col = 0; col != numCols; ++col)
+            {
+                double a = parameters[col + 1];
+                if (a > 0.) activeIons.push_back({col, a});
+            }
+        }
+        else
+        {
+            vector<double> merged(_numIons, 0.);
+            for (size_t col = 0; col != numCols; ++col)
+            {
+                double a = parameters[col + 1];
+                if (a > 0.) merged[_columnToIon[col]] += a;
+            }
+            for (size_t u = 0; u != _numIons; ++u)
+            {
+                if (merged[u] > 0.) activeIons.push_back({u, merged[u]});
+            }
+        }
+
+        if (_defaultMix && T == 0. && activeIons.empty()) return _defaultMix;
+
+        // check for an existing mix with identical temperature and active abundances
+        size_t hash = std::hash<double>{}(T);
+        for (const auto& active : activeIons)
+        {
+            hash = combineHash(hash, std::hash<size_t>{}(active.ionIndex));
+            hash = combineHash(hash, std::hash<double>{}(active.abundance));
+        }
+        if (auto it = _mixLookup.find(hash); it != _mixLookup.end())
+        {
+            for (size_t idx : it->second)
+            {
+                const XRayIonicGasMix* candidate = _mixes[idx].get();
+                if (candidate->matches(T, activeIons)) return candidate;
+            }
+        }
+
+        double effectiveT = (T >= 3.) ? min(T, 1e9) : 3.;
+        int sliceIndex = activeIons.empty() ? -1 : getOrCreateTemperatureSlice(effectiveT);
+
+        std::unique_ptr<XRayIonicGasMix> created(new XRayIonicGasMix(
+            this, std::move(activeIons), T, effectiveT, sliceIndex, _electronScattering, _resonantScattering));
+        const XRayIonicGasMix* result = created.get();
+        size_t mixIndex = _mixes.size();
+        _mixes.push_back(std::move(created));
+        _mixLookup[hash].push_back(mixIndex);
+        return result;
+    }
+
+private:
+    int getOrCreateTemperatureSlice(double T)
+    {
+        int binKey = static_cast<int>(std::llround(std::log10(T) / dLogT));
+        if (auto it = _tempBinToSlice.find(binKey); it != _tempBinToSlice.end()) return it->second;
+
+        int sliceIndex = static_cast<int>(_slices.size());
+        _tempBinToSlice.emplace(binKey, sliceIndex);
+        _slices.emplace_back(buildTemperatureSlice(T));
+        return sliceIndex;
+    }
+
+    TemperatureSlice buildTemperatureSlice(double T) const
+    {
+        TemperatureSlice slice;
+        slice.ionChannels.resize(_numIons);
+
+        vector<double> vthermv(numAtoms, 0.);
+        for (int Z = 1; Z <= numAtoms; ++Z) vthermv[Z - 1] = std::sqrt(Constants::k() * T / AtomUtils::mass(Z));
+
+        vector<double> lambdav = _baseLambdav;
+        vector<vector<PhotoAbsorbResource>> subshellPa(_numIons);
+        size_t maxSubshells = 0;
+        size_t maxResLines = 0;
+        size_t maxChannels = 0;
+
+        for (size_t u = 0; u != _numIons; ++u)
+        {
+            const auto& ion = _ions[u];
+            const auto& data = _ionData[u];
+            double vth = vthermv[ion.Z - 1];
+
+            size_t numSub = data.subshells.size();
+            maxSubshells = max(maxSubshells, numSub);
+            maxResLines = max(maxResLines, data.resonantLines.size());
+            subshellPa[u].reserve(numSub);
+
+            auto& channels = slice.ionChannels[u];
+            if (_hasElec) channels.push_back({ChannelKind::Compton, 0, 0., {}, {}});
+
+            for (size_t s = 0; s != numSub; ++s)
+            {
+                const auto& subInfo = data.subshells[s];
+                PhotoAbsorbResource pa = subInfo.pa;
+                pa.Es = pa.Eth * vth / Constants::c();
+                pa.sigmamax = pa.photoAbsorbSection(pa.Eth + 2. * pa.Es);
+                subshellPa[u].push_back(pa);
+
+                for (double delta : {-2., -4. / 3., -2. / 3., 0., 2. / 3., 4. / 3., 2.})
+                {
+                    double wl = wavelengthToFromEnergy(pa.Eth + delta * pa.Es);
+                    if (_wavelengthRange.contains(wl)) lambdav.push_back(wl);
+                }
+
+                vector<FluoEmissionLine> fluoLines;
+                vector<double> omegas;
+                double totalOmega = 0.;
+
+                for (const auto& sf : subInfo.staticFluo)
+                {
+                    fluoLines.push_back({sf.lambda, sf.width});
+                    omegas.push_back(sf.omega);
+                    totalOmega += sf.omega;
+                }
+                for (const auto& rr : subInfo.rrLines)
+                {
+                    double omega =
+                        _recoResources.at(rr.N)(static_cast<double>(rr.Z), static_cast<double>(rr.lineIndex), T);
+                    if (omega > 0.)
+                    {
+                        fluoLines.push_back({rr.lambda, 0.});
+                        omegas.push_back(omega);
+                        totalOmega += omega;
+                        if (_wavelengthRange.contains(rr.lambda)) lambdav.push_back(rr.lambda);
+                    }
+                }
+
+                if (totalOmega > 0.)
+                {
+                    vector<double> interiorCdf;
+                    if (omegas.size() > 1)
+                    {
+                        interiorCdf.resize(omegas.size() - 1);
+                        double cum = 0.;
+                        for (size_t k = 0; k + 1 != omegas.size(); ++k)
+                        {
+                            cum += omegas[k];
+                            interiorCdf[k] = cum / totalOmega;
+                        }
+                    }
+                    channels.push_back({ChannelKind::FluorescenceSubshell, s, totalOmega, std::move(fluoLines),
+                                        std::move(interiorCdf)});
+                }
+            }
+
+            if (_resonantScattering)
+            {
+                for (size_t r = 0; r != data.resonantLines.size(); ++r)
+                {
+                    if (data.resonantLines[r].scatterProb > 0.)
+                        channels.push_back({ChannelKind::ResonantLine, r, 0., {}, {}});
+                }
+            }
+
+            maxChannels = max(maxChannels, channels.size());
+        }
+
+        NR::unique(lambdav);
+        size_t numLambda = lambdav.size();
+
+        slice.lookupLambdav.resize(numLambda);
+        slice.lookupLambdav[0] = lambdav[0];
+        for (size_t ell = 1; ell != numLambda; ++ell)
+            slice.lookupLambdav[ell] = std::sqrt(lambdav[ell] * lambdav[ell - 1]);
+
+        slice.cdfColOffset.resize(_numIons, 0);
+        slice.cdfWidth.resize(_numIons, 0);
+        size_t totalCols = 0;
+        for (size_t u = 0; u != _numIons; ++u)
+        {
+            size_t cu = slice.ionChannels[u].size();
+            size_t width = cu > 1 ? cu - 1 : 0;
+            slice.cdfColOffset[u] = totalCols;
+            slice.cdfWidth[u] = width;
+            totalCols += width;
+        }
+        slice.totalInteriorCols = totalCols;
+
+        slice.sigmaExt.assign(numLambda * _numIons, 0.);
+        slice.sigmaSca.assign(numLambda * _numIons, 0.);
+        slice.channelInteriorCdf.assign(numLambda * totalCols, 0.);
+
+        vector<double> sigPa(maxSubshells, 0.);
+        vector<double> sigRes(maxResLines, 0.);
+        vector<double> chanWeights(maxChannels, 0.);
+
+        for (size_t ell = 1; ell + 2 < numLambda; ++ell)
+        {
+            double lambda = lambdav[ell];
+            double E = wavelengthToFromEnergy(lambda);
+            double* extRow = &slice.sigmaExt[ell * _numIons];
+            double* scaRow = &slice.sigmaSca[ell * _numIons];
+            double* cdfBase = totalCols ? &slice.channelInteriorCdf[ell * totalCols] : nullptr;
+
+            for (size_t u = 0; u != _numIons; ++u)
+            {
+                const auto& ion = _ions[u];
+                const auto& data = _ionData[u];
+                const auto& paVec = subshellPa[u];
+                double vth = vthermv[ion.Z - 1];
+
+                double sigComp = _hasElec ? _com->sectionSca(lambda, ion.Z, ion.N) : 0.;
+
+                double sigPaSum = 0.;
+                for (size_t s = 0; s != paVec.size(); ++s)
+                {
+                    double val = paVec[s].photoAbsorbThermalSection(E);
+                    sigPa[s] = val;
+                    sigPaSum += val;
+                }
+
+                double sigResExtSum = 0.;
+                if (_resonantScattering)
+                {
+                    for (size_t r = 0; r != data.resonantLines.size(); ++r)
+                    {
+                        double val = data.resonantLines[r].calculateSection(lambda, vth);
+                        sigRes[r] = val;
+                        sigResExtSum += val;
+                    }
+                }
+
+                extRow[u] = sigComp + sigPaSum + sigResExtSum;
+
+                const auto& channels = slice.ionChannels[u];
+                double sigScaIon = 0.;
+                for (size_t c = 0; c != channels.size(); ++c)
+                {
+                    double w = 0.;
+                    switch (channels[c].kind)
+                    {
+                        case ChannelKind::Compton: w = sigComp; break;
+                        case ChannelKind::FluorescenceSubshell:
+                            w = sigPa[channels[c].index] * channels[c].totalFluoYield;
+                            break;
+                        case ChannelKind::ResonantLine:
+                            w = sigRes[channels[c].index] * data.resonantLines[channels[c].index].scatterProb;
+                            break;
+                    }
+                    chanWeights[c] = w;
+                    sigScaIon += w;
+                }
+                scaRow[u] = sigScaIon;
+
+                size_t width = slice.cdfWidth[u];
+                if (width > 0 && sigScaIon > 0.)
+                {
+                    double* ionCdf = cdfBase + slice.cdfColOffset[u];
+                    double cum = 0.;
+                    for (size_t c = 0; c != width; ++c)
+                    {
+                        cum += chanWeights[c];
+                        ionCdf[c] = cum / sigScaIon;
+                    }
+                }
+            }
+        }
+
+        return slice;
+    }
+};
+
+////////////////////////////////////////////////////////////////////
+
+XRayIonicGasMix::SharedTables* XRayIonicGasMix::createSharedTables(SimulationItem* owner,
+                                                                   const vector<string>& ionNames,
+                                                                   ElectronScattering electronScattering,
+                                                                   bool resonantScattering)
+{
+    return new SharedTables(owner, ionNames, electronScattering, resonantScattering);
+}
+
+////////////////////////////////////////////////////////////////////
+
+void XRayIonicGasMix::destroySharedTables(SharedTables* tables)
+{
+    delete tables;
+}
+
+////////////////////////////////////////////////////////////////////
+
+const MaterialMix* XRayIonicGasMix::mixFromSharedTables(SharedTables* tables, const Array& parameters)
+{
+    return tables->findOrCreateMix(parameters);
+}
+
+////////////////////////////////////////////////////////////////////
+
+const MaterialMix* XRayIonicGasMix::defaultMixFromSharedTables(const SharedTables* tables)
+{
+    return tables->defaultMix();
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -263,9 +913,30 @@ XRayIonicGasMix::XRayIonicGasMix(SimulationItem* parent, string ions, vector<dou
 
 ////////////////////////////////////////////////////////////////////
 
+XRayIonicGasMix::XRayIonicGasMix(const SharedTables* sharedTables, vector<ActiveIon> activeIons, double temperature,
+                                 double effectiveTemperature, int tempSliceIndex, ElectronScattering electronScattering,
+                                 bool resonantScattering)
+    : _sharedTables(sharedTables), _tempSliceIndex(tempSliceIndex), _effectiveTemperature(effectiveTemperature),
+      _activeIons(std::move(activeIons))
+{
+    _temperature = temperature;
+    _electronScattering = electronScattering;
+    _resonantScattering = resonantScattering;
+}
+
+////////////////////////////////////////////////////////////////////
+
+bool XRayIonicGasMix::matches(double temperature, const vector<ActiveIon>& activeIons) const
+{
+    return _temperature == temperature && _activeIons == activeIons;
+}
+
+////////////////////////////////////////////////////////////////////
+
 void XRayIonicGasMix::setupSelfBefore()
 {
     MaterialMix::setupSelfBefore();
+    if (_sharedTables) return;
 
     auto config = find<Configuration>();
 
@@ -742,6 +1413,19 @@ double XRayIonicGasMix::mass() const
 
 double XRayIonicGasMix::sectionAbs(double lambda) const
 {
+    if (_sharedTables)
+    {
+        if (_tempSliceIndex < 0) return 0.;
+        int ell = _sharedTables->findIndexForLambda(_tempSliceIndex, lambda);
+        if (ell < 0) return 0.;
+        const double* extRow = _sharedTables->sigmaExtRow(_tempSliceIndex, ell);
+        const double* scaRow = _sharedTables->sigmaScaRow(_tempSliceIndex, ell);
+        double sigma = 0.;
+        for (const auto& active : _activeIons)
+            sigma += (extRow[active.ionIndex] - scaRow[active.ionIndex]) * active.abundance;
+        return sigma;
+    }
+
     int index = indexForLambda(lambda);
     if (index < 0) return 0.;
     return _sigmaextv[index] - _sigmascav[index];
@@ -751,6 +1435,17 @@ double XRayIonicGasMix::sectionAbs(double lambda) const
 
 double XRayIonicGasMix::sectionSca(double lambda) const
 {
+    if (_sharedTables)
+    {
+        if (_tempSliceIndex < 0) return 0.;
+        int ell = _sharedTables->findIndexForLambda(_tempSliceIndex, lambda);
+        if (ell < 0) return 0.;
+        const double* scaRow = _sharedTables->sigmaScaRow(_tempSliceIndex, ell);
+        double sigma = 0.;
+        for (const auto& active : _activeIons) sigma += scaRow[active.ionIndex] * active.abundance;
+        return sigma;
+    }
+
     int index = indexForLambda(lambda);
     if (index < 0) return 0.;
     return _sigmascav[index];
@@ -760,6 +1455,17 @@ double XRayIonicGasMix::sectionSca(double lambda) const
 
 double XRayIonicGasMix::sectionExt(double lambda) const
 {
+    if (_sharedTables)
+    {
+        if (_tempSliceIndex < 0) return 0.;
+        int ell = _sharedTables->findIndexForLambda(_tempSliceIndex, lambda);
+        if (ell < 0) return 0.;
+        const double* extRow = _sharedTables->sigmaExtRow(_tempSliceIndex, ell);
+        double sigma = 0.;
+        for (const auto& active : _activeIons) sigma += extRow[active.ionIndex] * active.abundance;
+        return sigma;
+    }
+
     int index = indexForLambda(lambda);
     if (index < 0) return 0.;
     return _sigmaextv[index];
@@ -799,6 +1505,115 @@ void XRayIonicGasMix::setScatteringInfoIfNeeded(const PhotonPacket* pp, const Ma
     if (!scatinfo->valid)
     {
         scatinfo->valid = true;
+
+        if (_sharedTables)
+        {
+            int ell = _tempSliceIndex >= 0 ? _sharedTables->findIndexForLambda(_tempSliceIndex, lambda) : -1;
+            const double* scaRow = ell >= 0 ? _sharedTables->sigmaScaRow(_tempSliceIndex, ell) : nullptr;
+
+            double totalSca = 0.;
+            if (scaRow)
+            {
+                for (const auto& active : _activeIons) totalSca += scaRow[active.ionIndex] * active.abundance;
+            }
+
+            if (totalSca <= 0.)
+            {
+                scatinfo->species = -2;
+                scatinfo->dipole = false;
+                scatinfo->lambda = 0.;
+                scatinfo->velocity = Vec();
+                return;
+            }
+
+            // stage 1: select the interacting ion weighted by abundance * per-ion scattering cross section
+            Random* rng = _sharedTables->random();
+            double target = rng->uniform() * totalSca;
+            size_t chosenIon = _activeIons[0].ionIndex;
+            double cum = 0.;
+            for (const auto& active : _activeIons)
+            {
+                double w = scaRow[active.ionIndex] * active.abundance;
+                if (w > 0.)
+                {
+                    chosenIon = active.ionIndex;
+                    cum += w;
+                    if (target < cum) break;
+                }
+            }
+
+            // stage 2: select the channel within the interacting ion (independent of abundances)
+            const auto& channel = _sharedTables->sampleIonChannel(_tempSliceIndex, ell, chosenIon, rng->uniform());
+            const auto& ion = _sharedTables->ion(chosenIon);
+            double vth = std::sqrt(Constants::k() * _effectiveTemperature / AtomUtils::mass(ion.Z));
+
+            switch (channel.kind)
+            {
+                case SharedTables::ChannelKind::Compton:
+                {
+                    scatinfo->species = static_cast<int>(chosenIon);
+                    scatinfo->velocity = vth * rng->maxwell();
+                    break;
+                }
+                case SharedTables::ChannelKind::FluorescenceSubshell:
+                {
+                    scatinfo->species = -1;
+                    scatinfo->velocity = vth * rng->maxwell();
+
+                    const auto& fluoLine = channel.sampleFluoLine(rng->uniform());
+                    if (fluoLine.width == 0.)
+                    {
+                        scatinfo->lambda = fluoLine.lambda;
+                    }
+                    else
+                    {
+                        double center = wavelengthToFromEnergy(fluoLine.lambda);
+                        while (true)
+                        {
+                            scatinfo->lambda = wavelengthToFromEnergy(center + fluoLine.width * rng->lorentz());
+                            if (nonZeroRange.contains(scatinfo->lambda)) break;
+                        }
+                    }
+                    break;
+                }
+                case SharedTables::ChannelKind::ResonantLine:
+                {
+                    scatinfo->species = -2;
+                    const auto& resLine = _sharedTables->resonantLine(chosenIon, channel.index);
+                    int upper = resLine.lineIndex;
+                    int lower = NR::locateFail(resLine.cumBranchingv, rng->uniform());
+                    if (lower == -1) throw FATALERROR("Sampling from resonant branching probability has failed");
+
+                    double a = voigtA(resLine.lamGamma, vth);
+
+                    if (lower == upper)
+                    {
+                        scatinfo->lambda = 0.;
+                        scatinfo->dipole = rng->uniform() < resLine.dipoleFraction;
+                        scatinfo->velocity = LyUtils::sampleAtomVelocity(lambda, resLine.lambda, M_SQRT2 * vth, a,
+                                                                         _effectiveTemperature, state->numberDensity(),
+                                                                         pp->direction(), _sharedTables->config(), rng)
+                                                 .first;
+                    }
+                    else
+                    {
+                        const auto& lowerLine = _sharedTables->findResonantLine(chosenIon, lower);
+                        Direction kin = pp->direction();
+                        double vD = M_SQRT2 * vth;
+                        double x = (resLine.lambda - lambda) / lambda * Constants::c() / vD;
+                        double upar = VoigtProfile::sample(a, x, rng);
+                        Vec velocity = vth * rng->maxwell();
+                        velocity += (upar * vD - Vec::dot(velocity, kin)) * kin;
+
+                        scatinfo->lambda = lowerLine.lambda;
+                        scatinfo->dipole = false;
+                        scatinfo->velocity = velocity;
+                    }
+                    break;
+                }
+            }
+            return;
+        }
 
         // indexForLambda should never be able to fail here, check needed anyway?
         scatinfo->species = NR::locateClip(_cumsigmascavv[indexForLambda(lambda)], random()->uniform());
@@ -904,20 +1719,24 @@ bool XRayIonicGasMix::peeloffScattering(double& I, double& Q, double& U, double&
     setScatteringInfoIfNeeded(pp, state, lambda);
     auto scatinfo = pp->getScatteringInfo();
 
+    bool isCompton = _sharedTables ? (scatinfo->species >= 0) : (scatinfo->species < _numElec);
+    bool isFluo = _sharedTables ? (scatinfo->species == -1) : (scatinfo->species < _numElec + _numFluo);
+
     // Compton scattering in electron rest frame; with support for polarization if enabled
-    if (scatinfo->species < _numElec)
+    if (isCompton)
     {
-        int i = scatinfo->species;
-        const auto& ion = _ionParamv[i];
+        const auto& ion =
+            _sharedTables ? _sharedTables->ion(static_cast<size_t>(scatinfo->species)) : _ionParamv[scatinfo->species];
+        auto* com = _sharedTables ? _sharedTables->com() : _com;
         // transform the wavelength into the rest frame of the electron
         lambda = PhotonPacket::shiftedReceptionWavelength(lambda, pp->direction(), scatinfo->velocity);
-        _com->peeloffScattering(I, Q, U, V, lambda, ion.Z, ion.N, pp->direction(), bfkobs, bfky, pp);
+        com->peeloffScattering(I, Q, U, V, lambda, ion.Z, ion.N, pp->direction(), bfkobs, bfky, pp);
         lambda = PhotonPacket::shiftedEmissionWavelength(lambda, bfkobs, scatinfo->velocity);
         return false;
     }
 
     // fluorescence
-    else if (scatinfo->species < _numElec + _numFluo)
+    else if (isFluo)
     {
         // unpolarized isotropic emission; the bias weight is trivially 1 and there is no contribution to Q, U, V
         I = 1.;
@@ -931,8 +1750,9 @@ bool XRayIonicGasMix::peeloffScattering(double& I, double& Q, double& U, double&
     // resonant scattering
     else
     {
+        auto* dpf = _sharedTables ? _sharedTables->dpf() : _dpf;
         if (scatinfo->dipole)
-            _dpf->peeloffScattering(I, Q, U, V, pp->direction(), bfkobs, bfky, pp);
+            dpf->peeloffScattering(I, Q, U, V, pp->direction(), bfkobs, bfky, pp);
         else
             // isotropic scattering removes polarization, so the contribution is trivially 1
             I = 1.;
@@ -959,26 +1779,31 @@ void XRayIonicGasMix::performScattering(double lambda, const MaterialState* stat
     // room for the outgoing direction
     Direction bfknew;
 
+    bool isCompton = _sharedTables ? (scatinfo->species >= 0) : (scatinfo->species < _numElec);
+    bool isFluo = _sharedTables ? (scatinfo->species == -1) : (scatinfo->species < _numElec + _numFluo);
+    Random* rng = _sharedTables ? _sharedTables->random() : random();
+
     // Compton scattering, with support for polarization if enabled:
     // determine the new propagation direction and wavelength, and if polarized, update the stokes vector
-    if (scatinfo->species < _numElec)
+    if (isCompton)
     {
-        int i = scatinfo->species;
-        const auto& ion = _ionParamv[i];
+        const auto& ion =
+            _sharedTables ? _sharedTables->ion(static_cast<size_t>(scatinfo->species)) : _ionParamv[scatinfo->species];
+        auto* com = _sharedTables ? _sharedTables->com() : _com;
         lambda = PhotonPacket::shiftedReceptionWavelength(lambda, pp->direction(), scatinfo->velocity);
-        bfknew = _com->performScattering(lambda, ion.Z, ion.N, pp->direction(), pp);
+        bfknew = com->performScattering(lambda, ion.Z, ion.N, pp->direction(), pp);
         lambda = PhotonPacket::shiftedEmissionWavelength(lambda, bfknew, scatinfo->velocity);
     }
 
     // fluorescence, always unpolarized and isotropic
-    else if (scatinfo->species < _numElec + _numFluo)
+    else if (isFluo)
     {
         // clear the stokes vector (only relevant if polarization support is enabled)
         pp->setUnpolarized();
 
         // update the photon packet wavelength to the (possibly sampled) wavelength of this fluorescence transition
         lambda = scatinfo->lambda;
-        bfknew = random()->direction();
+        bfknew = rng->direction();
         lambda = PhotonPacket::shiftedEmissionWavelength(lambda, bfknew, scatinfo->velocity);
 
         // indicate that this packet emulates secondary emission;
@@ -988,13 +1813,14 @@ void XRayIonicGasMix::performScattering(double lambda, const MaterialState* stat
     // resonant scattering
     else
     {
+        auto* dpf = _sharedTables ? _sharedTables->dpf() : _dpf;
         if (scatinfo->dipole)
         {
-            bfknew = _dpf->performScattering(pp->direction(), pp);
+            bfknew = dpf->performScattering(pp->direction(), pp);
         }
         else
         {
-            bfknew = random()->direction();
+            bfknew = rng->direction();
             pp->setUnpolarized();
         }
 

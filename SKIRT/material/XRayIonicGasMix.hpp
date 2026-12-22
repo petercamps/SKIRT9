@@ -651,6 +651,37 @@ private:
     ElectronScatteringHelper::Helper* _com{nullptr};  // Compton scattering helper
     // dipole phase function for resonant scattering
     DipolePhaseFunction* _dpf{nullptr};
+
+    // lightweight family-member state referencing shared per-ion temperature-slice tables
+    friend class XRayIonicGasMixFamily;
+    class SharedTables;
+    friend class SharedTables;
+
+    struct ActiveIon
+    {
+        size_t ionIndex{0};
+        double abundance{0.};
+        bool operator==(const ActiveIon& other) const
+        {
+            return ionIndex == other.ionIndex && abundance == other.abundance;
+        }
+    };
+
+    static SharedTables* createSharedTables(SimulationItem* owner, const vector<string>& ionNames,
+                                            ElectronScattering electronScattering, bool resonantScattering);
+    static void destroySharedTables(SharedTables* tables);
+    static const MaterialMix* mixFromSharedTables(SharedTables* tables, const Array& parameters);
+    static const MaterialMix* defaultMixFromSharedTables(const SharedTables* tables);
+
+    explicit XRayIonicGasMix(const SharedTables* sharedTables, vector<ActiveIon> activeIons, double temperature,
+                             double effectiveTemperature, int tempSliceIndex, ElectronScattering electronScattering,
+                             bool resonantScattering);
+    bool matches(double temperature, const vector<ActiveIon>& activeIons) const;
+
+    const SharedTables* _sharedTables{nullptr};
+    int _tempSliceIndex{-1};
+    double _effectiveTemperature{0.};
+    vector<ActiveIon> _activeIons;
 };
 
 #endif
