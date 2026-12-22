@@ -9,9 +9,9 @@
 #include "Parallel.hpp"
 #include <atomic>
 #include <condition_variable>
+#include <exception>
 #include <mutex>
 #include <thread>
-class FatalError;
 
 ////////////////////////////////////////////////////////////////////
 
@@ -25,12 +25,13 @@ class FatalError;
     the user.
 
     When an exception is thrown by one of the child threads, the other child threads stop doing
-    work after completing the chunk they are working on, and a FatalError exception is thrown in
-    the context of the parent thread. If the original exception was a FatalError instance, the
-    newly thrown exception is a copy thereof. Otherwise a fresh FatalError instance is created with
-    a generic error message. The child threads remain available until the instance is destructed. A
-    child thread that would exit earlier might do so without becoming inactive, and the parent
-    thread would then wait for it forever.
+    work after completing the chunk they are working on, and the exception is thrown again in the
+    context of the parent thread. If multiple child threads throw an exception, only the first one
+    is retained. A FatalError instance or a standard library exception is passed on unchanged. An
+    exception of any other type is replaced by a FatalError instance with a generic error message,
+    because it would not be caught at the top level of the program. The child threads remain
+    available until the instance is destructed. A child thread that would exit earlier might do so
+    without becoming inactive, and the parent thread would then wait for it forever.
 
     This class uses the standard low-level C++ multi-threading capabilities. It is designed to
     minimize the run-time overhead for handing out parallel tasks. Between invocations of the
@@ -80,7 +81,7 @@ private:
     bool threadsActive();
 
     /** This function reports an exception from within any thread. */
-    void reportException(FatalError* exception);
+    void reportException(std::exception_ptr exception);
 
     //========= Functions to be implemented by subclasses ==========
 
@@ -104,8 +105,8 @@ private:
     // data members shared by all threads; changes are protected by a mutex
     std::vector<bool> _active;            // flag for each child thread
                                           // ... that indicates whether the thread is currently active
-    FatalError* _exception{nullptr};      // a pointer to a heap-allocated copy of the exception thrown
-                                          // ...  by a child thread or null if no exception was thrown
+    std::exception_ptr _exception;        // the first exception thrown by a child thread,
+                                          // ... or null if no exception was thrown
     std::atomic<bool> _failed{false};     // becomes true when the child threads must stop doing work
                                           // ... because one of them has thrown an exception
     std::atomic<bool> _terminate{false};  // becomes true when the child threads must exit

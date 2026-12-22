@@ -81,7 +81,7 @@ void OpenWizardPane::open()
         {
             root = XmlHierarchyCreator::readFile(_schema, filepath.toStdString());
         }
-        catch (FatalError error)
+        catch (const FatalError& error)
         {
             messageLines = error.message();
         }

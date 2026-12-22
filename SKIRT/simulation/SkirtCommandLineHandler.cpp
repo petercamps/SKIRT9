@@ -416,13 +416,13 @@ void SkirtCommandLineHandler::doSimulation(size_t index)
         {
             for (const string& line : error.message()) log->error(line, false);
             storeTextFilesAfterError();
-            throw error;
+            throw;
         }
         catch (const std::exception& except)
         {
             log->error("Standard Library Exception: " + string(except.what()), false);
             storeTextFilesAfterError();
-            throw except;
+            throw;
         }
 
         // clear verbose MPI logging
@@ -437,12 +437,12 @@ void SkirtCommandLineHandler::doSimulation(size_t index)
     catch (FatalError& error)
     {
         if (!running) logErrorToFile(error.message(), skipath);
-        throw error;
+        throw;
     }
     catch (const std::exception& except)
     {
         if (!running) logErrorToFile(vector<string>({"Standard Library Exception: " + string(except.what())}), skipath);
-        throw except;
+        throw;
     }
 }
 

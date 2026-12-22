@@ -64,11 +64,8 @@ void MultiParallel::waitForThreads()
         while (threadsActive()) _conditionParent.wait(lock);
     }
 
-    // Check for and process the exception, if any
-    if (_exception)
-    {
-        throw *_exception;  // throw by value (the memory for the heap-allocated exception is leaked)
-    }
+    // Pass on the exception, if any
+    if (_exception) std::rethrow_exception(_exception);
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -101,15 +98,18 @@ void MultiParallel::run(int threadIndex)
 
                 ;
         }
-        catch (FatalError& error)
+        catch (const FatalError&)
         {
-            // Make a copy of the exception
-            reportException(new FatalError(error));
+            reportException(std::current_exception());
+        }
+        catch (const std::exception&)
+        {
+            reportException(std::current_exception());
         }
         catch (...)
         {
-            // Create a fresh exception
-            reportException(new FATALERROR("Unhandled exception (not of type FatalError) in a parallel thread"));
+            // Replace an exception of any other type, because it would not be caught at the top level
+            reportException(std::make_exception_ptr(FATALERROR("Exception of unknown type in a parallel thread")));
         }
     }
 }
@@ -124,13 +124,13 @@ bool MultiParallel::threadsActive()
 
 ////////////////////////////////////////////////////////////////////
 
-void MultiParallel::reportException(FatalError* exception)
+void MultiParallel::reportException(std::exception_ptr exception)
 {
     // Need to lock, in case multiple threads throw simultaneously
     std::unique_lock<std::mutex> lock(_mutex);
     if (!_exception)  // only store the first exception thrown
     {
-        _exception = exception;
+        _exception = std::move(exception);
 
         // Make the other threads stop doing work; they must not exit, because the parent thread waits
         // until each of them has become inactive

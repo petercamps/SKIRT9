@@ -48,6 +48,26 @@ namespace
         if (face % 2 == 0) std::swap(cv[0], cv[2]);
         return cv;
     }
+
+    // invoke TetGen, replacing the integer error code thrown by TetGen as an exception by a fatal error
+    void invokeTetGen(tetgenbehavior& behavior, tetgenio& in, tetgenio& out)
+    {
+        try
+        {
+            tetrahedralize(&behavior, &in, &out);
+        }
+        catch (const int& code)
+        {
+            string reason;
+            switch (code)
+            {
+                case 1: reason = "out of memory"; break;
+                case 10: reason = "the vertices are nearly identical, collinear, or coplanar"; break;
+                default: reason = "internal error with code " + std::to_string(code); break;
+            }
+            throw FATALERROR("TetGen could not construct the tetrahedral mesh: " + reason);
+        }
+    }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -440,7 +460,7 @@ void TetraMeshSpatialGrid::buildDelaunay(tetgenio& out)
 
     _log->info("Building Delaunay triangulation using " + StringUtils::toString(_numVertices, 'd')
                + " input vertices...");
-    tetrahedralize(&behavior, &in, &out);
+    invokeTetGen(behavior, in, out);
     _log->info("Built Delaunay triangulation");
 }
 
@@ -460,7 +480,7 @@ void TetraMeshSpatialGrid::refineDelaunay(tetgenio& in, tetgenio& out)
     behavior.zeroindex = 1;  // -z
 
     _log->info("Refining triangulation...");
-    tetrahedralize(&behavior, &in, &out);
+    invokeTetGen(behavior, in, out);
     _log->info("Built refined triangulation");
 }
 
