@@ -121,10 +121,10 @@ public:
         functions). For information on the syntax and semantics of the \em columns string contents,
         refer to the description of the TextInFile::useColumns() function.
 
-        This function can be called with a non-empty \em columns string at most once for each
-        snapshot, and such invocation should occur \em before the first invocation of any other
-        configuration function. Calling this function with an empty \em columns string is
-        equivalent to not calling it at all. */
+        This function can be called at most once for each snapshot, and such invocation should
+        occur \em before the first invocation of any other configuration function. With an empty
+        \em columns string, the columns are matched by name if possible, and taken in the order of
+        the file otherwise. */
     void useColumns(const string& columns);
 
     /** This enum has a constant for each of the supported coordinate systems. */

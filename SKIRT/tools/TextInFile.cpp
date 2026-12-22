@@ -131,6 +131,9 @@ void TextInFile::addColumn(const string& description, const string& quantity, st
 
 bool TextInFile::readRow(Array& values)
 {
+    // complete the declaration of the columns before reading the first row
+    _columns.finishColumns(_filepath);
+
     // read next row
     if (_hasTextOpen)
     {
@@ -183,6 +186,9 @@ bool TextInFile::readRow(Array& values)
 
 bool TextInFile::readNonLeaf(int& nx, int& ny, int& nz)
 {
+    // complete the declaration of the columns before reading the first line
+    _columns.finishColumns(_filepath);
+
     // read next non-leaf row
     if (_hasTextOpen)
     {

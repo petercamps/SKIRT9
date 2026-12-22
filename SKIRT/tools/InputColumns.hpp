@@ -23,11 +23,12 @@ class Units;
     registers the physical columns, in the order in which they occur in the file, by calling the
     addFileColumn() function. It then calls the useColumns() function (optionally) and the
     addColumn() function for each logical column, in the same way as described for the functions
-    with the same name in the TextInFile class. For each logical column, this class determines the
-    corresponding physical column, verifies the units, and determines the conversion from the
-    input units to internal SKIRT units. Finally, when reading the data, the client uses the
-    logicalIndices() function to map physical to logical columns, and the converted() or
-    convertColumn() functions to convert the values to internal units. */
+    with the same name in the TextInFile class, and it calls the finishColumns() function before
+    reading any data. For each logical column, this class determines the corresponding physical
+    column, verifies the units, and determines the conversion from the input units to internal
+    SKIRT units. Finally, when reading the data, the client uses the logicalIndices() function to
+    map physical to logical columns, and the converted() or convertColumn() functions to convert
+    the values to internal units. */
 class InputColumns
 {
     //================= Construction - Destruction =================
@@ -59,8 +60,19 @@ public:
     void useColumns(string columns);
 
     /** This function adds the next logical column, as described for the TextInFile::addColumn()
-        function. */
+        function. If the columns are to be matched by name if possible, as requested by calling
+        the useColumns() function with an empty string, the column is processed by the
+        finishColumns() function, because the decision requires all logical columns. */
     void addColumn(const string& description, const string& quantity, const string& defaultUnit);
+
+    /** This function completes the declaration of the logical columns; the client calls it after
+        the last call to the addColumn() function and before reading any data. Further calls have
+        no effect. If the columns are to be matched by name if possible, the function determines
+        the mapping and processes the logical columns, as described for the TextInFile::useColumns()
+        function; for a file without column information, it logs a warning that names the
+        specified file path. In all cases, the function then logs the physical columns that do not
+        correspond to any logical column, if column information is being logged. */
+    void finishColumns(const string& filePath);
 
     //===================== Reading the columns ====================
 
@@ -107,10 +119,23 @@ public:
     //======================== Private helpers ========================
 
 private:
-    /** This function returns the zero-based index in the column info list of the column that has
-        a file name equal to the given name, or an error value if there is no such column or if
-        there are multiple such columns. */
-    size_t indexForName(const string& name) const;
+    /** This function processes the next logical column: it determines the corresponding physical
+        column, verifies the units, and logs the column information if requested. */
+    void addColumnNow(const string& description, const string& quantity, const string& defaultUnit);
+
+    /** This function returns the zero-based index in the column info list of the column with a
+        file name that matches the given name, or an error value if there is no such column or if
+        there are multiple such columns. A file name matches if it equals the given name or, if no
+        file name does, if it equals the given name when case is ignored and underscores and
+        hyphens are treated as spaces. If \em aliases is true and no file name matches in either
+        way, a file name also matches if it is an alias for the given name, as described for the
+        TextInFile::useColumns() function. */
+    size_t indexForName(const string& name, bool aliases) const;
+
+    /** This function verifies, before the logical columns are processed in the order of the file,
+        that no physical column has a file name that matches the description of another logical
+        column than the one it corresponds to, and throws a fatal error if one does. */
+    void verifyColumnOrder() const;
 
     /** This function returns the logical index of the first logical column that is described as
         "wavelength" and that both logically and physically precedes the current column, or the
@@ -140,14 +165,27 @@ private:
         size_t waveIndex{0};     // zero-based logical index of wavelength column for converting "specific" quantities
     };
 
+    // private type to store a logical column whose processing is postponed until finishColumns() is called
+    struct PendingColumn
+    {
+        string description;
+        string quantity;
+        string defaultUnit;
+    };
+
     bool _hasFileInfo{false};    // becomes true if the file has column info
     bool _hasProgInfo{false};    // becomes true if the program has added at least one column
-    bool _doAutoCols{false};     // becomes true if the user requested automatic column assignment
+    bool _matchByName{false};    // becomes true if the columns are to be matched by name if possible
+    bool _doAutoCols{false};     // becomes true if the columns are assigned automatically by name
     bool _allowZeroCols{false};  // becomes true if the automatic column assignment allows zero columns
     bool _haveZeroCols{false};   // becomes true if there is at least one (explicit or automatic) virtual zero column
+    bool _hasFinished{false};    // becomes true when finishColumns() has been called
 
     vector<ColumnInfo> _colv;  // info for each column, derived from file info and/or program info
     size_t _numLogCols{0};     // number of logical columns, or number of program columns added so far
+
+    vector<string> _fileColumnLabels;  // file name and unit of each physical column, for logging unused columns
+    vector<PendingColumn> _pendingv;   // logical columns to be processed by finishColumns()
 
     vector<size_t> _logColIndices;  // zero-based index into _colv for each physical column to be read
 };

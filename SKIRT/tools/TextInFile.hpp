@@ -67,8 +67,13 @@ class SimulationItem;
 
     By default, the columns in the file must be in the exact order as expected by the program (i.e.
     the client class invoking TextInFile). However, some client classes offer a user-configurable
-    \em useColumns property that allows column reordering, as described in the documentation for
-    the TextInFile::useColumns() function.
+    \em useColumns property, which matches the columns by name if possible when it is left empty,
+    and which allows explicit or automatic column reordering otherwise, as described in the
+    documentation for the TextInFile::useColumns() function.
+
+    For a file other than a resource, the log lists the physical column from which each logical
+    column is read, followed by the physical columns described in the file header that are not
+    read.
 */
 class TextInFile
 {
@@ -103,21 +108,55 @@ public:
 
     //====================== Other functions =======================
 
-    /** The \em columns string argument of this function specifies a mapping between the "physical"
-        columns in the file (defined by the column information in the file header) and the
+    /** The \em columns string argument of this function specifies how the "physical" columns in
+        the file (defined by the column information in the file header) are mapped to the
         "logical" columns expected by the program (defined by the TextInFile client through
         repeated calls to the addColumn() function). Once this mapping has been established, the
         program only sees the logical ordering. In other words, the subsequent calls to the
         addColumn() function are matched to the corresponding logical columns, and the readXxx()
         functions retrieve logical columns only.
 
-        The useColumns() function can be called with a non-empty \em columns string at most once
-        for each file, and such invocation should occur \em before the first invocation of the
-        addColumn() function. Calling this function with an empty \em columns string is equivalent
-        to not calling it at all.
+        The useColumns() function can be called at most once for each file, and such invocation
+        should occur \em before the first invocation of the addColumn() function. A client that
+        offers a user-configurable \em useColumns property calls this function with the value of
+        that property, even if it is empty. If the function is not called, the physical columns
+        are taken in the order of the file.
 
         If the \em columns string is non-empty, the input file must contain valid column
         information in the file header, as described in the header of this class.
+
+        <b>Matching names</b>
+
+        The modes described below identify a physical column by the name given to it in the file
+        header. A name given in the \em columns string matches a file column name if both are
+        equal or, if no file column name is equal, if both are equal when case is ignored and
+        underscores and hyphens are treated as spaces. The description of a logical column
+        expected by the program matches a file column name in the same way or, if no file column
+        name matches in either way, if the file column name is one of the following aliases, which
+        must match exactly, including case: \c x, \c y, and \c z for "position x", "position y",
+        and "position z"; \c vx, \c vy, and \c vz for "velocity x", "velocity y", and "velocity
+        z"; \c Bx, \c By, and \c Bz for "magnetic field x", "magnetic field y", and "magnetic field
+        z"; \c h for "size h"; \c T for "temperature"; and \c Z for "metallicity". A name or
+        description that matches more than one file column name, in the first way in which it
+        matches any, is ambiguous.
+
+        <b>Matching by name if possible</b>
+
+        If the \em columns string is empty, the columns are matched by name if possible, and taken
+        in the order of the file otherwise:
+
+        - If the file contains column information, and the description of each logical column
+        matches exactly one file column name, without any physical column being matched more than
+        once, the columns are assigned as for automatic column re-ordering (see below). If the
+        resulting order differs from the order of the file, a message in the log says so.
+
+        - Otherwise, the physical columns are taken in the order of the file. If the file contains
+        column information, a fatal error is thrown if a file column name matches the description
+        of a logical column other than the one its column is taken for, because the columns of the
+        file are then most likely not in the expected order.
+
+        - If the file contains no column information, a warning is logged, because neither the
+        order nor the units of the columns can be verified.
 
         <b>Explicit column re-ordering</b>
 
@@ -126,8 +165,8 @@ public:
         space, and white space at the start and at the end is removed. The following rules then
         apply:
 
-        - Each physical column name in the string must be equal to exactly one of the file column
-        descriptions, unambiguously identifying a particular physical column.
+        - Each physical column name in the string must match exactly one of the file column
+        names, as described above, unambiguously identifying a particular physical column.
 
         - The order and number of the physical column names in the string must correspond to the
         order and number of logical columns expected by the program, defining a mapping between the
@@ -146,12 +185,12 @@ public:
 
         If the \em columns string is equal to "*" or "*0", automatic column re-ordering is
         activated. In this mode, the names provided in the file header for physical columns must
-        match logical column names. The following rules apply:
+        match logical column descriptions, as described above. The following rules apply:
 
         - For each logical column expected by the program, the file should include a physical
-        column with the same name, in any position (allowing arbitrary physical ordering). If there
-        is no such column, a fatal error is thrown if the \em columns string is "*", or a virtual
-        zero column is introduced if the \em columns string is "*0".
+        column with a matching name, in any position (allowing arbitrary physical ordering). If
+        there is no such column, a fatal error is thrown if the \em columns string is "*", or a
+        virtual zero column is introduced if the \em columns string is "*0".
 
         - It is allowed for the file to contain physical columns that do no match an expected
         logical name.

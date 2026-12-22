@@ -39,6 +39,36 @@ namespace
         }
         return ERROR_NO_EXPON;
     }
+
+    // This function returns the given column name in lower case, with underscores and hyphens replaced by spaces,
+    // with consecutive spaces replaced by a single space, and without spaces at the start and at the end.
+    string normalizedName(const string& name)
+    {
+        string result = StringUtils::toLower(name);
+        for (char& c : result)
+            if (c == '_' || c == '-') c = ' ';
+        return StringUtils::squeeze(result);
+    }
+
+    // This function returns true if the given file column name is an alias for the given program column description.
+    // An alias must match exactly, including case.
+    bool isAlias(const string& name, const string& description)
+    {
+        static const std::pair<const char*, const char*> aliases[] = {
+            {"x", "position x"},        {"y", "position y"},  {"z", "position z"},        {"vx", "velocity x"},
+            {"vy", "velocity y"},       {"vz", "velocity z"}, {"Bx", "magnetic field x"}, {"By", "magnetic field y"},
+            {"Bz", "magnetic field z"}, {"h", "size h"},      {"T", "temperature"},       {"Z", "metallicity"}};
+        for (const auto& [alias, aliased] : aliases)
+            if (name == alias && description == aliased) return true;
+        return false;
+    }
+
+    // This function returns true if the given file column name matches the given program column description
+    // in any of the ways allowed for automatic column assignment.
+    bool matchesDescription(const string& name, const string& description)
+    {
+        return name == description || normalizedName(name) == normalizedName(description) || isAlias(name, description);
+    }
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -57,6 +87,7 @@ void InputColumns::addFileColumn(const string& name, const string& unit)
     _colv.back().physColIndex = _colv.size();  // one-based column index
     _colv.back().unit = unit;
     _colv.back().title = name;
+    _fileColumnLabels.push_back(name + " (" + unit + ")");
     _hasFileInfo = true;
 }
 
@@ -66,24 +97,53 @@ void InputColumns::addFileColumn(const string& name)
 {
     addFileColumn(name, string());
     _colv.back().hasFileUnit = false;
+    _fileColumnLabels.back() = name;
 }
 
 ////////////////////////////////////////////////////////////////////
 
-size_t InputColumns::indexForName(const std::string& name) const
+size_t InputColumns::indexForName(const std::string& name, bool aliases) const
 {
-    size_t result = noIndex;
-    size_t index = 0;
-    for (const ColumnInfo& col : _colv)
+    // try the ways of matching in order of decreasing strictness, and stop at the first one that finds a column
+    string normalized = normalizedName(name);
+    for (int level = 0; level != (aliases ? 3 : 2); ++level)
     {
-        if (col.title == name)
+        size_t result = noIndex;
+        size_t index = 0;
+        for (const ColumnInfo& col : _colv)
         {
-            if (result != noIndex) return ERROR_AM_INDEX;
-            result = index;
+            bool matches = level == 0   ? col.title == name
+                           : level == 1 ? normalizedName(col.title) == normalized
+                                        : isAlias(col.title, name);
+            if (matches)
+            {
+                if (result != noIndex) return ERROR_AM_INDEX;
+                result = index;
+            }
+            index++;
         }
-        index++;
+        if (result != noIndex) return result;
     }
-    return result;
+    return noIndex;
+}
+
+////////////////////////////////////////////////////////////////////
+
+void InputColumns::verifyColumnOrder() const
+{
+    for (size_t index = 0; index != _colv.size(); ++index)
+    {
+        const string& title = _colv[index].title;
+        if (index < _pendingv.size() && matchesDescription(title, _pendingv[index].description)) continue;
+        for (size_t other = 0; other != _pendingv.size(); ++other)
+        {
+            if (other != index && matchesDescription(title, _pendingv[other].description))
+                throw FATALERROR("Column " + std::to_string(index + 1) + " in " + _source + " is named '" + title
+                                 + "', which matches expected column " + std::to_string(other + 1) + " ("
+                                 + _pendingv[other].description
+                                 + "); correct the order or the names of the columns, or set the useColumns option");
+        }
+    }
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -107,12 +167,13 @@ size_t InputColumns::waveIndexForSpecificQuantity() const
 
 void InputColumns::useColumns(string columns)
 {
-    // empty columns string behaves as if we were never called at all
-    columns = StringUtils::squeeze(columns);
-    if (columns.empty()) return;
-
     // verify that program columns have not yet been added
     if (_hasProgInfo) throw FATALERROR("Program columns were declared before requesting column remapping");
+
+    // an empty columns string requests matching the columns by name if possible, which is decided in finishColumns()
+    columns = StringUtils::squeeze(columns);
+    _matchByName = columns.empty();
+    if (_matchByName) return;
 
     // verify that file contains column info
     if (!_hasFileInfo) throw FATALERROR("Requesting logical columns but there is no column info in " + _source);
@@ -141,7 +202,7 @@ void InputColumns::useColumns(string columns)
         // handle regular physical column
         else
         {
-            size_t index = indexForName(sname);
+            size_t index = indexForName(sname, false);
             if (index == noIndex)
                 throw FATALERROR("No column description in " + _source + " matches logical name '" + sname + "'");
             if (index == ERROR_AM_INDEX)
@@ -160,13 +221,97 @@ void InputColumns::useColumns(string columns)
 
 void InputColumns::addColumn(const string& description, const string& quantity, const string& defaultUnit)
 {
+    if (_hasFinished) throw FATALERROR("Program columns were declared after reading from the input file");
+
+    // when matching the columns by name if possible, postpone the decision until all logical columns are known
+    if (_matchByName)
+    {
+        _hasProgInfo = true;
+        _pendingv.push_back({description, quantity, defaultUnit});
+    }
+    else
+    {
+        addColumnNow(description, quantity, defaultUnit);
+    }
+}
+
+////////////////////////////////////////////////////////////////////
+
+void InputColumns::finishColumns(const string& filePath)
+{
+    if (_hasFinished) return;
+    _hasFinished = true;
+
+    // process the logical columns whose processing was postponed
+    if (_matchByName)
+    {
+        // without column information, the columns can only be taken in the order of the file
+        if (!_hasFileInfo)
+        {
+            if (_log)
+                _log->warning("Input file " + filePath
+                              + " has no column information; assuming the expected column order and the default units");
+        }
+        // otherwise, determine whether each logical column matches a different physical column by name
+        else if (!_pendingv.empty())
+        {
+            vector<size_t> indices;
+            for (const PendingColumn& pending : _pendingv)
+            {
+                size_t index = indexForName(StringUtils::squeeze(pending.description), true);
+                if (index == noIndex || index == ERROR_AM_INDEX
+                    || std::find(indices.begin(), indices.end(), index) != indices.end())
+                    break;
+                indices.push_back(index);
+            }
+
+            // if so, assign the columns automatically by name, and mention it if the order differs from the file
+            if (indices.size() == _pendingv.size())
+            {
+                _doAutoCols = true;
+                for (size_t logicalIndex = 0; logicalIndex != indices.size(); ++logicalIndex)
+                {
+                    if (indices[logicalIndex] != logicalIndex)
+                    {
+                        if (_log) _log->info("  Matching the columns by name");
+                        break;
+                    }
+                }
+            }
+            // if not, the columns are taken in the order of the file, so verify that no names contradict this order
+            else
+            {
+                verifyColumnOrder();
+            }
+        }
+
+        for (const PendingColumn& pending : _pendingv)
+            addColumnNow(pending.description, pending.quantity, pending.defaultUnit);
+        _pendingv.clear();
+    }
+
+    // log the physical columns that do not correspond to a logical column
+    if (_log)
+    {
+        for (size_t physIndex = 0; physIndex != _fileColumnLabels.size(); ++physIndex)
+        {
+            if (physIndex >= _logColIndices.size() || _logColIndices[physIndex] == noIndex)
+                _log->info("  Ignored column " + std::to_string(physIndex + 1) + ": " + _fileColumnLabels[physIndex]);
+        }
+    }
+}
+
+////////////////////////////////////////////////////////////////////
+
+void InputColumns::addColumnNow(const string& description, const string& quantity, const string& defaultUnit)
+{
     _hasProgInfo = true;
 
     // in case of automatic column assignment, find the intended column and move it to the correct place
     if (_doAutoCols)
     {
         string sdescription = StringUtils::squeeze(description);
-        size_t index = indexForName(sdescription);
+        size_t index = indexForName(sdescription, true);
         if (index == noIndex)
         {
             if (_allowZeroCols)

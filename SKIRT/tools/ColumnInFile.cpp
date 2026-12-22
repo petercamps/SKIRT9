@@ -166,6 +166,7 @@ void ColumnInFile::openBundle()
             columns.addColumn(declaration.first, declaration.quantity, declaration.unit);
         }
     }
+    columns.finishColumns(_bundlePath);
 
     // read the dataset for each physical column that is needed, in the order of these columns, and convert its values
     // to internal units; the order matters because the conversion may depend on a preceding wavelength column
