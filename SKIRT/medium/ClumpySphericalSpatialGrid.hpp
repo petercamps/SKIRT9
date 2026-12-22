@@ -54,7 +54,10 @@ class Random;
     The first four columns of the ParticleMedium import file specify the center position and radius
     of each clump. The same file can be read by this specialty grid class to define the spheres;
     the additional columns in the file are ignored. (If there are multiple ParticleMedium
-    instances, the import files should be concatenated to define all spheres).
+    instances, the import files should be concatenated to define all spheres). If the header of the
+    file names the columns, this class uses the same names as the ParticleMedium, i.e. "position
+    x", "position y", "position z", and "size h" for the radius, so that both match the columns by
+    name in the same way, even if the columns occur in another order.
 
     This specialty grid class removes spheres from the imported list that (1) do not fully lie
     inside the spherical shell domain or (2) overlap any of the previously read spheres. Obviously,

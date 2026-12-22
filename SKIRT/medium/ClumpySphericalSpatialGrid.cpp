@@ -46,7 +46,7 @@ void ClumpySphericalSpatialGrid::setupSelfAfter()
         infile.addColumn("position x", "length", "pc");
         infile.addColumn("position y", "length", "pc");
         infile.addColumn("position z", "length", "pc");
-        infile.addColumn("radius r", "length", "pc");
+        infile.addColumn("size h", "length", "pc");  // same name as for a particle medium reading the same file
         double x, y, z, r;
         while (infile.readRow(x, y, z, r))
         {
