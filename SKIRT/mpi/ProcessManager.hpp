@@ -106,9 +106,10 @@ public:
 
     /** This function is part of the mechanism for dynamically allocating chunks of parallel
         tasks across multiple processes. It waits for a chunk request from any of the processes in
-        the MPI group and returns the rank of the requesting process. If there is only one process,
-        or if the function is invoked from any process other than the root process, a fatal error
-        is thrown. */
+        the MPI group and returns the rank of the requesting process. While waiting, the function
+        checks for a request every millisecond, so that it consumes hardly any CPU time. If there
+        is only one process, or if the function is invoked from any process other than the root
+        process, a fatal error is thrown. */
     static int waitForChunkRequest();
 
     /** This function is part of the mechanism for dynamically allocating chunks of parallel

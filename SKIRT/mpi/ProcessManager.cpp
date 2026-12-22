@@ -139,12 +139,14 @@ int ProcessManager::waitForChunkRequest()
     if (!isMultiProc() || !isRoot()) throwInvalidChunkInvocation();
 
     if (_logger) _logger("MPI BEGIN: wait for chunk request");
-    while (true)  // avoid using CPU while waiting for a message
+    // avoid using CPU while waiting for a message; the interval between checks must be short because each request
+    // waits for the next check, which would otherwise dominate the run time of parallel loops with little work
+    while (true)
     {
         int flag;
         MPI_Iprobe(MPI_ANY_SOURCE, 1, MPI_COMM_WORLD, &flag, MPI_STATUS_IGNORE);
         if (flag) break;
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     std::array<int, 1> recvbuf{{0}};
     MPI_Recv(recvbuf.begin(), recvbuf.size(), MPI_INT, MPI_ANY_SOURCE, 1, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
