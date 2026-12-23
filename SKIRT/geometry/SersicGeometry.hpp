@@ -39,7 +39,7 @@ class SersicGeometry : public SpheGeometry
 
 public:
     /** The destructor; it deallocates the sersic function object created during setup. */
-    ~SersicGeometry();
+    ~SersicGeometry() override;
 
 protected:
     /** This function creates a SersicFunction class object. The central density \f$\rho_0\f$ is

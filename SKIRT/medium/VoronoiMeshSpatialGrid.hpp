@@ -62,7 +62,7 @@ class VoronoiMeshSpatialGrid : public BoxSpatialGrid, public DensityInCellInterf
 
 public:
     /** The destructor releases the Voronoi mesh if this object owns it. */
-    ~VoronoiMeshSpatialGrid();
+    ~VoronoiMeshSpatialGrid() override;
 
 protected:
     /** This function verifies that the attributes have been appropriately set, generates or

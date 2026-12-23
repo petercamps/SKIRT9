@@ -26,7 +26,7 @@ private:
 
 public:
     /** Destructs the instance and its parallel threads. */
-    ~MultiThreadParallel();
+    ~MultiThreadParallel() override;
 
     //======================== Other Functions =======================
 

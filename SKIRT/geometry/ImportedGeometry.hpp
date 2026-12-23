@@ -48,7 +48,7 @@ protected:
     virtual Snapshot* createAndOpenSnapshot() = 0;
 
     /** The destructor deletes the snapshot object, if present. */
-    ~ImportedGeometry();
+    ~ImportedGeometry() override;
 
     //======================== Other Functions =======================
 

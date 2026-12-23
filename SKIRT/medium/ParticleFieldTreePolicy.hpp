@@ -55,7 +55,7 @@ class ParticleFieldTreePolicy : public TreePolicy
 
 public:
     /** The destructor deletes the particle snapshot. */
-    ~ParticleFieldTreePolicy();
+    ~ParticleFieldTreePolicy() override;
 
 protected:
     /** This function imports the smoothed particles. It is performed after the smoothing kernel

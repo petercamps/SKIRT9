@@ -139,7 +139,7 @@ protected:
     virtual Snapshot* createAndOpenSnapshot() = 0;
 
     /** The destructor deletes the snapshot object, if present. */
-    ~ImportedSource();
+    ~ImportedSource() override;
 
     //======================== Other Functions =======================
 

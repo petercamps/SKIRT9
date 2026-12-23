@@ -342,7 +342,7 @@ protected:
     void setupSelfBefore() override;
 
     /** The destructor destructs the phase function helpers that were created during setup. */
-    ~XRayAtomicGasMix();
+    ~XRayAtomicGasMix() override;
 
     //======== Private support functions =======
 

@@ -52,7 +52,7 @@ class HistoryProbe : public Probe
 
 public:
     /** The destructor closes the file of the current loop, if any. */
-    ~HistoryProbe();
+    ~HistoryProbe() override;
 
 protected:
     /** This function locates the iteration history. */

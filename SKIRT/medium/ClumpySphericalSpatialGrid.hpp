@@ -85,7 +85,7 @@ public:
     void setupSelfAfter() override;
 
     /** The destructor destroys the BVH data structure. */
-    ~ClumpySphericalSpatialGrid();
+    ~ClumpySphericalSpatialGrid() override;
 
     //======================== Other Functions =======================
 

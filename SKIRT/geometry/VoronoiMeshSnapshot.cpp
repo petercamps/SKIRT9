@@ -723,7 +723,7 @@ void VoronoiMeshSnapshot::buildMesh(bool relax)
         minNeighbors = min(minNeighbors, ns);
         maxNeighbors = max(maxNeighbors, ns);
     }
-    double avgNeighbors = double(totNeighbors) / numCells;
+    double avgNeighbors = static_cast<double>(totNeighbors) / numCells;
 
     // log neighbor statistics
     log()->info("Done computing Voronoi tessellation with " + std::to_string(numCells) + " cells");
@@ -800,7 +800,7 @@ void VoronoiMeshSnapshot::buildSearchPerBlock()
         minRefsPerBlock = min(minRefsPerBlock, refs);
         maxRefsPerBlock = max(maxRefsPerBlock, refs);
     }
-    double avgRefsPerBlock = double(totalBlockRefs) / _nb3;
+    double avgRefsPerBlock = static_cast<double>(totalBlockRefs) / _nb3;
 
     // log block list statistics
     log()->info("  Number of blocks in search grid: " + std::to_string(_nb3) + " (" + std::to_string(_nb) + "^3)");

@@ -75,7 +75,7 @@ protected:
     void setupSelfAfter() override;
 
     /** The destructor releases the FluxRecorder instance for this instrument. */
-    ~Instrument();
+    ~Instrument() override;
 
     /** This function configures the flux recorder of a distant instrument with the specified
         distance, intended for use in the setup of subclasses. If the distance is nonzero, the

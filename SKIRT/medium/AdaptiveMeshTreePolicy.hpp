@@ -42,7 +42,7 @@ class AdaptiveMeshTreePolicy : public TreePolicy
 
 public:
     /** The destructor deletes the imported adaptive mesh, if any. */
-    ~AdaptiveMeshTreePolicy();
+    ~AdaptiveMeshTreePolicy() override;
 
 protected:
     /** This function imports the adaptive mesh, or locates the adaptive mesh imported by a medium

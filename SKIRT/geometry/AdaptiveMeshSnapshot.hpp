@@ -132,7 +132,7 @@ public:
     AdaptiveMeshSnapshot();
 
     /** The destructor releases any data structures allocated by this class. */
-    ~AdaptiveMeshSnapshot();
+    ~AdaptiveMeshSnapshot() override;
 
     //========== Reading ==========
 

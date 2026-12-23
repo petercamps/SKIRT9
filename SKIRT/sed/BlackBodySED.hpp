@@ -38,7 +38,7 @@ protected:
     void setupSelfBefore() override;
 
     /** This function destructs the Planck function object. */
-    ~BlackBodySED();
+    ~BlackBodySED() override;
 
     //======================== Other Functions =======================
 

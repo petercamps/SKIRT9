@@ -37,7 +37,7 @@ private:
 
 public:
     /** Destructs the instance and its parallel child threads. */
-    ~MultiHybridParallel();
+    ~MultiHybridParallel() override;
 
     //======================== Other Functions =======================
 

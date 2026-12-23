@@ -19,13 +19,13 @@ class HammerAitoffProjection : public AllSkyProjection
 
 public:
     /** Performs the forward transformation from geographical to rectangular coordinates. */
-    virtual void fromGlobeToRectangle(double longitude, double latitude, double& x, double& y) const override;
+    void fromGlobeToRectangle(double longitude, double latitude, double& x, double& y) const override;
 
     /** Performs the backward transformation from rectangular to geographical coordinates. If the
         specified rectangular coordinate values are outside of the possible range for this
         transform, the function returns false and the value of the output variables is undefined.
         */
-    virtual bool fromRectangleToGlobe(double x, double y, double& longitude, double& latitude) const override;
+    bool fromRectangleToGlobe(double x, double y, double& longitude, double& latitude) const override;
 };
 
 ////////////////////////////////////////////////////////////////////

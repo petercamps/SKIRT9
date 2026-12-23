@@ -34,7 +34,7 @@ public:
 
     /** The destructor is provided and implemented in the .cpp file so that we don't need to expose
         the declaration of the private Particle class. */
-    ~ParticleSnapshot();
+    ~ParticleSnapshot() override;
 
     //========== Reading ==========
 

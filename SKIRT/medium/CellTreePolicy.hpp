@@ -42,7 +42,7 @@ class CellTreePolicy : public TreePolicy
 
 public:
     /** The destructor deletes the imported cells, if any. */
-    ~CellTreePolicy();
+    ~CellTreePolicy() override;
 
 protected:
     /** This function imports the cells or locates the cells imported by a medium component. */

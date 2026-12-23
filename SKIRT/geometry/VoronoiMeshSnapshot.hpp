@@ -96,7 +96,7 @@ public:
     VoronoiMeshSnapshot();
 
     /** The destructor releases any data structures allocated by this class. */
-    ~VoronoiMeshSnapshot();
+    ~VoronoiMeshSnapshot() override;
 
     //========== Reading ==========
 

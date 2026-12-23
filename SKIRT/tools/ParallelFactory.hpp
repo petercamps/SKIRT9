@@ -75,7 +75,7 @@ public:
     explicit ParallelFactory(SimulationItem* parent);
 
     /** The destructor releases any resources held by the parallel factory. */
-    ~ParallelFactory();
+    ~ParallelFactory() override;
 
     //====================== Other Functions =======================
 
