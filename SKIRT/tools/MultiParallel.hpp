@@ -69,7 +69,7 @@ protected:
 
     /** This function returns the number of parallel child threads (not including the parent
         thread) specified to constructThreads(). */
-    int numThreads() { return _numThreads; }
+    int numThreads() const { return _numThreads; }
 
 private:
     /** This function gets executed inside each of the parallel threads. */

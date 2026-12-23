@@ -6,7 +6,6 @@
 #include "ElectronMix.hpp"
 #include "Configuration.hpp"
 #include "Constants.hpp"
-#include "Log.hpp"
 #include "MaterialState.hpp"
 #include "PhotonPacket.hpp"
 #include "Random.hpp"

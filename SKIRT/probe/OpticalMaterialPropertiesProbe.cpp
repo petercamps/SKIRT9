@@ -7,7 +7,6 @@
 #include "ColumnOutFile.hpp"
 #include "Configuration.hpp"
 #include "Indices.hpp"
-#include "InstrumentSystem.hpp"
 #include "MaterialMix.hpp"
 #include "Medium.hpp"
 #include "MediumSystem.hpp"

@@ -73,18 +73,18 @@ public:
     /** This function is called at the end of the setup phase, i.e. after all simulation items have
         performed setup. It invokes the function of the same name on all probes in the probe
         system. */
-    void probeSetup();
+    void probeSetup() const;
 
     /** This function is called at the end of the run phase, i.e. after all photon packets have
         been emitted and detected. It invokes the function of the same name on all probes in the
         probe system. */
-    void probeRun();
+    void probeRun() const;
 
     /** This function is called at the end of each iteration over primary emission, i.e. after all
         photon packets have been processed and the medium state and the radiation field have been
         updated if needed. The function argument specifies the one-based iteration index. This
         function invokes the function of the same name on all probes in the probe system. */
-    void probePrimary(int iter);
+    void probePrimary(int iter) const;
 
     /** This function is called at the end of each iteration over secondary emission, i.e. after
         all photon packets have been processed and the medium state and the radiation field have
@@ -92,7 +92,7 @@ public:
         and secondary emission segment. The function argument specifies the one-based iteration
         index. This function invokes the function of the same name on all probes in the probe
         system. */
-    void probeSecondary(int iter);
+    void probeSecondary(int iter) const;
 };
 
 ////////////////////////////////////////////////////////////////////

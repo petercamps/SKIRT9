@@ -4,7 +4,6 @@
 ///////////////////////////////////////////////////////////////// */
 
 #include "SersicGeometry.hpp"
-#include "FatalError.hpp"
 #include "Random.hpp"
 #include "SersicFunction.hpp"
 #include "SpecialFunctions.hpp"

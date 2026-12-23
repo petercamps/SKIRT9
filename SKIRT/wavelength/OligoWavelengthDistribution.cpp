@@ -4,7 +4,6 @@
 ///////////////////////////////////////////////////////////////// */
 
 #include "OligoWavelengthDistribution.hpp"
-#include "NR.hpp"
 #include "OligoWavelengthGrid.hpp"
 #include "Random.hpp"
 

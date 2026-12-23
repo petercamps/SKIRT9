@@ -320,7 +320,7 @@ void MediumSystem::setupSelfAfter()
 
     // ----- create the self-heating rebalancer -----
 
-    if (_config->rebalanceSecondaryEmission() && _labs2.size())
+    if (_config->rebalanceSecondaryEmission() && !_labs2.empty())
     {
         _rebalancer = std::make_unique<SelfHeatingRebalancer>(
             _config->numAbsorptionRatioBins(), _config->numHeatingRateBins(), _history, dustEmissionOptions(), log);
@@ -1596,8 +1596,8 @@ void MediumSystem::communicateRadiationField(bool primary)
     if (primary)
     {
         ProcessManager::sumToAll(_rf1.data());
-        if (_rfb1.size()) ProcessManager::sumToAll(_rfb1);
-        if (_labs1.size())
+        if (!_rfb1.empty()) ProcessManager::sumToAll(_rfb1);
+        if (!_labs1.empty())
         {
             ProcessManager::sumToAll(_labs1);
             _fractionOutside1 = fractionOfSum(_labsOutside1, _labs1);
@@ -1607,12 +1607,12 @@ void MediumSystem::communicateRadiationField(bool primary)
     {
         ProcessManager::sumToAll(_rf2c.data());
         _rf2 = _rf2c;
-        if (_rfb2c.size())
+        if (!_rfb2c.empty())
         {
             ProcessManager::sumToAll(_rfb2c);
             _rfb2 = _rfb2c;
         }
-        if (_labs2c.size())
+        if (!_labs2c.empty())
         {
             ProcessManager::sumToAll(_labs2c);
             _labs2 = _labs2c;
@@ -1710,7 +1710,7 @@ double MediumSystem::radiationFieldNoise(int m) const
     double sum = 0.;
     for (int b = 0; b != numNoiseBatches; ++b)
     {
-        batches[b] = _rfb1[first + b] + (_rfb2.size() ? _rfb2[first + b] : 0.);
+        batches[b] = _rfb1[first + b] + (!_rfb2.empty() ? _rfb2[first + b] : 0.);
         if (!(batches[b] > 0.)) return std::numeric_limits<double>::infinity();
         sum += batches[b];
     }
@@ -1796,8 +1796,8 @@ double MediumSystem::indicativeGasTemperature(int m) const
 double MediumSystem::dustLuminosity(int m) const
 {
     double Labs = 0.;
-    if (_labs1.size()) Labs += _labs1[m];
-    if (_labs2.size()) Labs += _labs2[m];
+    if (!_labs1.empty()) Labs += _labs1[m];
+    if (!_labs2.empty()) Labs += _labs2[m];
     return Labs;
 }
 
@@ -1805,7 +1805,7 @@ double MediumSystem::dustLuminosity(int m) const
 
 double MediumSystem::primaryDustLuminosity(int m) const
 {
-    return _labs1.size() ? _labs1[m] : 0.;
+    return !_labs1.empty() ? _labs1[m] : 0.;
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -2165,9 +2165,9 @@ void MediumSystem::setupDynamicRefinement()
     for (auto table : {&_rf1, &_rf2, &_rf2c})
         if (table->size()) table->reserveCells(maxCells);
     for (auto labs : {&_labs1, &_labs2, &_labs2c})
-        if (labs->size()) labs->reserve(maxCells);
+        if (!labs->empty()) labs->reserve(maxCells);
     for (auto rfb : {&_rfb1, &_rfb2, &_rfb2c})
-        if (rfb->size()) rfb->reserve(static_cast<size_t>(maxCells) * numNoiseBatches);
+        if (!rfb->empty()) rfb->reserve(static_cast<size_t>(maxCells) * numNoiseBatches);
     if (_mixPerCell) _mixv.reserve(static_cast<size_t>(maxCells) * _numMedia);
     _history->reserveCells(maxCells);
 
@@ -2206,9 +2206,9 @@ double MediumSystem::bytesPerCell() const
     double bytes = _state.bytesPerCell();
     bytes += _rf1.bytesPerCell() + _rf2.bytesPerCell() + _rf2c.bytesPerCell();
     for (auto labs : {&_labs1, &_labs2, &_labs2c})
-        if (labs->size()) bytes += sizeof(double);
+        if (!labs->empty()) bytes += sizeof(double);
     for (auto rfb : {&_rfb1, &_rfb2, &_rfb2c})
-        if (rfb->size()) bytes += numNoiseBatches * sizeof(double);
+        if (!rfb->empty()) bytes += numNoiseBatches * sizeof(double);
     if (_mixPerCell) bytes += _numMedia * sizeof(const MaterialMix*);
     bytes += _history->allCellWindows().size() * sizeof(double);
     if (_tree) bytes += _tree->bytesPerAddedCell();
@@ -2227,10 +2227,10 @@ void MediumSystem::growCellData(const vector<int>& subdividedCells, const vector
     for (auto table : {&_rf1, &_rf2, &_rf2c})
         if (table->size()) table->appendCells(parentCells);
     for (auto labs : {&_labs1, &_labs2, &_labs2c})
-        if (labs->size())
+        if (!labs->empty())
             for (int parent : parentCells) labs->push_back((*labs)[parent]);
     for (auto rfb : {&_rfb1, &_rfb2, &_rfb2c})
-        if (rfb->size())
+        if (!rfb->empty())
             for (int parent : parentCells)
                 for (int b = 0; b != numNoiseBatches; ++b)
                     rfb->push_back((*rfb)[static_cast<size_t>(parent) * numNoiseBatches + b]);
@@ -2249,9 +2249,9 @@ void MediumSystem::growCellData(const vector<int>& subdividedCells, const vector
         for (auto table : {&_rf1, &_rf2, &_rf2c})
             if (table->size()) table->scaleCell(m, fraction);
         for (auto labs : {&_labs1, &_labs2, &_labs2c})
-            if (labs->size()) (*labs)[m] *= fraction;
+            if (!labs->empty()) (*labs)[m] *= fraction;
         for (auto rfb : {&_rfb1, &_rfb2, &_rfb2c})
-            if (rfb->size())
+            if (!rfb->empty())
                 for (int b = 0; b != numNoiseBatches; ++b)
                     (*rfb)[static_cast<size_t>(m) * numNoiseBatches + b] *= fraction;
         _state.resizeCell(m, volume);
@@ -2270,9 +2270,9 @@ void MediumSystem::growCellData(const vector<int>& subdividedCells, const vector
     for (auto table : {&_rf1, &_rf2, &_rf2c})
         if (table->size()) verify(table->numCells(), _numCells, "radiation field table");
     for (auto labs : {&_labs1, &_labs2, &_labs2c})
-        if (labs->size()) verify(labs->size(), _numCells, "dust-absorbed luminosity array");
+        if (!labs->empty()) verify(labs->size(), _numCells, "dust-absorbed luminosity array");
     for (auto rfb : {&_rfb1, &_rfb2, &_rfb2c})
-        if (rfb->size())
+        if (!rfb->empty())
             verify(rfb->size(), static_cast<size_t>(_numCells) * numNoiseBatches, "radiation field batch array");
     if (_mixPerCell) verify(_mixv.size(), static_cast<size_t>(_numCells) * _numMedia, "material mix array");
     for (auto window : _history->allCellWindows()) verify(window->numCells(), _numCells, "cell window");
@@ -2455,52 +2455,54 @@ bool MediumSystem::updateDynamicRefinement(double numPackets)
     for (auto criterion : criteria) needsNeighbors |= criterion->needsNeighbors();
     Array priorityv(_numCells);
     Array flagv(static_cast<size_t>(_numCells) * numCriteria);
-    find<ParallelFactory>()->parallelDistributed()->call(_numCells, [&](size_t firstIndex, size_t numIndices) {
-        vector<int> neighbors;
-        const vector<int> noNeighbors;
-        for (size_t m = firstIndex; m != firstIndex + numIndices; ++m)
-        {
-            if (needsNeighbors) _tree->faceNeighbors(m, neighbors);
-            int gainedLevels = _tree->cellLevel(m) - _tree->initialCellLevel(m);
-            double size = _tree->cellSize(m);
-            for (int c = 0; c != numCriteria; ++c)
+    find<ParallelFactory>()->parallelDistributed()->call(
+        _numCells, [this, needsNeighbors, numCriteria, &criteria, &conditionWindows, &fieldWindows, &noiseWindows,
+                    &priorityv, &flagv](size_t firstIndex, size_t numIndices) {
+            vector<int> neighbors;
+            const vector<int> noNeighbors;
+            for (size_t m = firstIndex; m != firstIndex + numIndices; ++m)
             {
-                auto criterion = criteria[c];
-
-                // skip the cell if one of the conditions of the criterion does not hold
-                bool holds = true;
-                for (const auto& entry : conditionWindows[c])
+                if (needsNeighbors) _tree->faceNeighbors(m, neighbors);
+                int gainedLevels = _tree->cellLevel(m) - _tree->initialCellLevel(m);
+                double size = _tree->cellSize(m);
+                for (int c = 0; c != numCriteria; ++c)
                 {
-                    if (!entry.first->holds(entry.second->mean(m)))
+                    auto criterion = criteria[c];
+
+                    // skip the cell if one of the conditions of the criterion does not hold
+                    bool holds = true;
+                    for (const auto& entry : conditionWindows[c])
                     {
-                        holds = false;
-                        break;
+                        if (!entry.first->holds(entry.second->mean(m)))
+                        {
+                            holds = false;
+                            break;
+                        }
                     }
-                }
-                if (!holds) continue;
+                    if (!holds) continue;
 
-                // skip the cell if the criterion does not flag it
-                double excess = criterion->excess(m, *fieldWindows[c], noiseWindows[c],
-                                                  criterion->needsNeighbors() ? neighbors : noNeighbors);
-                if (!(excess > 0.)) continue;
+                    // skip the cell if the criterion does not flag it
+                    double excess = criterion->excess(m, *fieldWindows[c], noiseWindows[c],
+                                                      criterion->needsNeighbors() ? neighbors : noNeighbors);
+                    if (!(excess > 0.)) continue;
 
-                // check the limits of the criterion; if none has been reached, the cell is a candidate
-                int flags = 0;
-                int maxExtraLevels = criterion->maxExtraLevels();
-                if (maxExtraLevels && gainedLevels >= maxExtraLevels) flags |= levelFlag;
-                double minColumnDensity = criterion->minColumnDensity();
-                double columnDensity = criterion->numberDensity(m) * size;
-                if (minColumnDensity && !(columnDensity >= minColumnDensity)) flags |= columnDensityFlag;
-                if (!flags)
-                {
-                    flags = candidateFlag;
-                    double priority = excess * (minColumnDensity ? columnDensity / minColumnDensity : 1.);
-                    priorityv[m] = max(priorityv[m], priority);
+                    // check the limits of the criterion; if none has been reached, the cell is a candidate
+                    int flags = 0;
+                    int maxExtraLevels = criterion->maxExtraLevels();
+                    if (maxExtraLevels && gainedLevels >= maxExtraLevels) flags |= levelFlag;
+                    double minColumnDensity = criterion->minColumnDensity();
+                    double columnDensity = criterion->numberDensity(m) * size;
+                    if (minColumnDensity && !(columnDensity >= minColumnDensity)) flags |= columnDensityFlag;
+                    if (!flags)
+                    {
+                        flags = candidateFlag;
+                        double priority = excess * (minColumnDensity ? columnDensity / minColumnDensity : 1.);
+                        priorityv[m] = max(priorityv[m], priority);
+                    }
+                    flagv[m * numCriteria + c] = flags;
                 }
-                flagv[m * numCriteria + c] = flags;
             }
-        }
-    });
+        });
     ProcessManager::sumToAll(priorityv);
     ProcessManager::sumToAll(flagv);
 

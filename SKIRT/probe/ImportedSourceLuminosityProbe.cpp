@@ -163,7 +163,7 @@ void ImportedSourceLuminosityProbe::probeImportedSources(const vector<const Impo
     auto valueAtPositionOrAlongPath = [&sources, &snapshots, numWaves, style, &wave, &cvol, &csrf,
                                        &storedLuminosities](bool path, Position bfr, Direction bfk) {
         // allocate an entity collection that can be reused for all queries in a given execution thread
-        thread_local EntityCollection entities;
+        thread_local EntityCollection t_entities;
 
         // allocate array to store the result
         Array result(numWaves);
@@ -174,12 +174,12 @@ void ImportedSourceLuminosityProbe::probeImportedSources(const vector<const Impo
         {
             // get the overlapping entities from the snapshot into the temporary collection
             if (path)
-                snapshots[h]->getEntities(entities, bfr, bfk);
+                snapshots[h]->getEntities(t_entities, bfr, bfk);
             else
-                snapshots[h]->getEntities(entities, bfr);
+                snapshots[h]->getEntities(t_entities, bfr);
 
             // loop over the entities
-            for (const auto& [m, w] : entities)
+            for (const auto& [m, w] : t_entities)
             {
                 // loop over the wavelength bins
                 for (int ell = 0; ell != numWaves; ++ell)

@@ -103,7 +103,7 @@ void ClumpySphericalSpatialGrid::setupSelfAfter()
     // draws numSamples additional samples uniformly inside the clump's sphere and tallies, for
     // each, which structured cell it lands in; typically only a handful of cells are touched, so
     // a linear-scan association list is lighter than a dense per-clump array of size _Ncells
-    auto sampleAndTally = [&](const Clump& clump, int numSamples, vector<std::pair<int, int>>& hits) {
+    auto sampleAndTally = [this, rnd](const Clump& clump, int numSamples, vector<std::pair<int, int>>& hits) {
         for (int n = 0; n != numSamples; ++n)
         {
             Position p = rnd->positionInSphere(clump.center(), clump.radius());

@@ -8,7 +8,6 @@
 #include "Log.hpp"
 #include "MediumSystem.hpp"
 #include "StringUtils.hpp"
-#include "WavelengthGrid.hpp"
 
 ////////////////////////////////////////////////////////////////////
 

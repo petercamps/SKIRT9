@@ -5,7 +5,6 @@
 
 #include "SourceSystem.hpp"
 #include "FatalError.hpp"
-#include "NR.hpp"
 #include "PhotonPacket.hpp"
 #include "ProbePhotonPacketInterface.hpp"
 

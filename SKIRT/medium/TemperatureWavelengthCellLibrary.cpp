@@ -13,7 +13,6 @@
 #include "ProcessManager.hpp"
 #include "StringUtils.hpp"
 #include "Units.hpp"
-#include "WavelengthGrid.hpp"
 
 ////////////////////////////////////////////////////////////////////
 
@@ -91,7 +90,9 @@ vector<int> TemperatureWavelengthCellLibrary::mapping(const Array& bv) const
     // process, and sum the results over the processes, so that they are identical on all processes
     Array Tv(numCells);
     Array lambdav(numCells);
-    find<ParallelFactory>()->parallelDistributed()->call(numCells, [&](size_t firstIndex, size_t numIndices) {
+    find<ParallelFactory>()->parallelDistributed()->call(numCells, [&bv, ms, &components, &kappadlambdav,
+                                                                    &kappadlambdalambdav, &Tv,
+                                                                    &lambdav](size_t firstIndex, size_t numIndices) {
         for (size_t m = firstIndex; m != firstIndex + numIndices; ++m)
         {
             // ignore cells that won't be used by the caller

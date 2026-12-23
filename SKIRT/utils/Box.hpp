@@ -143,7 +143,7 @@ public:
     inline Vec center() const { return Vec(0.5 * (_xmin + _xmax), 0.5 * (_ymin + _ymax), 0.5 * (_zmin + _zmax)); }
 
     /** This function returns the surface area of the box. */
-    inline double surfaceArea()
+    inline double surfaceArea() const
     {
         double dx = xwidth();
         double dy = ywidth();

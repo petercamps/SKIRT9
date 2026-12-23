@@ -6,7 +6,6 @@
 #include "NormalizedSource.hpp"
 #include "Configuration.hpp"
 #include "ContSED.hpp"
-#include "FatalError.hpp"
 #include "PhotonPacket.hpp"
 #include "Random.hpp"
 

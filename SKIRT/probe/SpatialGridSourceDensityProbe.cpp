@@ -32,7 +32,7 @@ void SpatialGridSourceDensityProbe::probe()
         h++;
     }
 
-    if (grid && hv.size())
+    if (grid && !hv.empty())
     {
         auto units = find<Units>();
 

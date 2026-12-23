@@ -285,24 +285,24 @@ void ProbeFormBridge::writeQuantity(const string& fileid, const string& projecte
 {
     // define the call-back function to retrieve an accumulated value at a given position
     auto valueAtPosition = [&snapshots, valueInEntity](Position bfr) {
-        thread_local EntityCollection entities;  // can be reused for all queries in a given execution thread
+        thread_local EntityCollection t_entities;  // can be reused for all queries in a given execution thread
         double value = 0.;
         for (auto snapshot : snapshots)
         {
-            snapshot->getEntities(entities, bfr);
-            value += entities.accumulate([snapshot, valueInEntity](int m) { return valueInEntity(snapshot, m); });
+            snapshot->getEntities(t_entities, bfr);
+            value += t_entities.accumulate([snapshot, valueInEntity](int m) { return valueInEntity(snapshot, m); });
         }
         return value;
     };
 
     // define the call-back function to retrieve an accumulated value along a given path
     auto valueAlongPath = [&snapshots, valueInEntity](Position bfr, Direction bfk) {
-        thread_local EntityCollection entities;  // can be reused for all queries in a given execution thread
+        thread_local EntityCollection t_entities;  // can be reused for all queries in a given execution thread
         double value = 0.;
         for (auto snapshot : snapshots)
         {
-            snapshot->getEntities(entities, bfr, bfk);
-            value += entities.accumulate([snapshot, valueInEntity](int m) { return valueInEntity(snapshot, m); });
+            snapshot->getEntities(t_entities, bfr, bfk);
+            value += t_entities.accumulate([snapshot, valueInEntity](int m) { return valueInEntity(snapshot, m); });
         }
         return value;
     };
@@ -319,15 +319,15 @@ void ProbeFormBridge::writeQuantity(const string& fileid, const string& quantity
 {
     // define the call-back function to retrieve an averaged value at a given position
     auto valueAtPosition = [&snapshots, valueInEntity, weightInEntity](Position bfr) {
-        thread_local EntityCollection entities;  // can be reused for all queries in a given execution thread
+        thread_local EntityCollection t_entities;  // can be reused for all queries in a given execution thread
         double sumvw = 0.;
         double sumw = 0.;
         for (auto snapshot : snapshots)
         {
-            snapshot->getEntities(entities, bfr);
+            snapshot->getEntities(t_entities, bfr);
             auto [svw, sw] =
-                entities.average([snapshot, valueInEntity](int m) { return valueInEntity(snapshot, m); },
-                                 [snapshot, weightInEntity](int m) { return weightInEntity(snapshot, m); });
+                t_entities.average([snapshot, valueInEntity](int m) { return valueInEntity(snapshot, m); },
+                                   [snapshot, weightInEntity](int m) { return weightInEntity(snapshot, m); });
             sumvw += svw;
             sumw += sw;
         }
@@ -336,15 +336,15 @@ void ProbeFormBridge::writeQuantity(const string& fileid, const string& quantity
 
     // define the call-back function to retrieve an averaged value along a given path
     auto valueAlongPath = [&snapshots, valueInEntity, weightInEntity](Position bfr, Direction bfk) {
-        thread_local EntityCollection entities;  // can be reused for all queries in a given execution thread
+        thread_local EntityCollection t_entities;  // can be reused for all queries in a given execution thread
         double sumvw = 0.;
         double sumw = 0.;
         for (auto snapshot : snapshots)
         {
-            snapshot->getEntities(entities, bfr, bfk);
+            snapshot->getEntities(t_entities, bfr, bfk);
             auto [svw, sw] =
-                entities.average([snapshot, valueInEntity](int m) { return valueInEntity(snapshot, m); },
-                                 [snapshot, weightInEntity](int m) { return weightInEntity(snapshot, m); });
+                t_entities.average([snapshot, valueInEntity](int m) { return valueInEntity(snapshot, m); },
+                                   [snapshot, weightInEntity](int m) { return weightInEntity(snapshot, m); });
             sumvw += svw;
             sumw += sw;
         }
@@ -363,15 +363,15 @@ void ProbeFormBridge::writeQuantity(const string& fileid, const string& quantity
 {
     // define the call-back function to retrieve an averaged value at a given position
     auto valueAtPosition = [&snapshots, valueInEntity, weightInEntity](Position bfr) {
-        thread_local EntityCollection entities;  // can be reused for all queries in a given execution thread
+        thread_local EntityCollection t_entities;  // can be reused for all queries in a given execution thread
         Vec sumvw;
         double sumw = 0.;
         for (auto snapshot : snapshots)
         {
-            snapshot->getEntities(entities, bfr);
+            snapshot->getEntities(t_entities, bfr);
             auto [svw, sw] =
-                entities.average([snapshot, valueInEntity](int m) { return valueInEntity(snapshot, m); },
-                                 [snapshot, weightInEntity](int m) { return weightInEntity(snapshot, m); });
+                t_entities.average([snapshot, valueInEntity](int m) { return valueInEntity(snapshot, m); },
+                                   [snapshot, weightInEntity](int m) { return weightInEntity(snapshot, m); });
             sumvw += svw;
             sumw += sw;
         }
@@ -380,15 +380,15 @@ void ProbeFormBridge::writeQuantity(const string& fileid, const string& quantity
 
     // define the call-back function to retrieve an averaged value along a given path
     auto valueAlongPath = [&snapshots, valueInEntity, weightInEntity](Position bfr, Direction bfk) {
-        thread_local EntityCollection entities;  // can be reused for all queries in a given execution thread
+        thread_local EntityCollection t_entities;  // can be reused for all queries in a given execution thread
         Vec sumvw;
         double sumw = 0.;
         for (auto snapshot : snapshots)
         {
-            snapshot->getEntities(entities, bfr, bfk);
+            snapshot->getEntities(t_entities, bfr, bfk);
             auto [svw, sw] =
-                entities.average([snapshot, valueInEntity](int m) { return valueInEntity(snapshot, m); },
-                                 [snapshot, weightInEntity](int m) { return weightInEntity(snapshot, m); });
+                t_entities.average([snapshot, valueInEntity](int m) { return valueInEntity(snapshot, m); },
+                                   [snapshot, weightInEntity](int m) { return weightInEntity(snapshot, m); });
             sumvw += svw;
             sumw += sw;
         }

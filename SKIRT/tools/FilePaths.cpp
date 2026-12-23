@@ -58,15 +58,9 @@ namespace
                 if (segments.size() > 1)
                 {
                     string packname = segments[segments.size() - 1];
-                    int packversion = 0;
-                    try
-                    {
-                        std::ifstream versionfile(StringUtils::joinPaths(directory, filename));
-                        versionfile >> packversion;
-                    }
-                    catch (...)
-                    {};
-
+                    int packversion = 0;  // remains zero if the version number cannot be read
+                    std::ifstream versionfile(StringUtils::joinPaths(directory, filename));
+                    versionfile >> packversion;
                     if (packversion > 0 && !_installedPackVersions.count(packname))
                         _installedPackVersions.emplace(packname, packversion);
                 }
@@ -86,23 +80,18 @@ namespace
     {
         if (_resourcePaths.count("ExpectedResources.txt"))
         {
-            try
+            std::ifstream expectedfile(_resourcePaths.at("ExpectedResources.txt"));
+            while (expectedfile.good())
             {
-                std::ifstream expectedfile(_resourcePaths.at("ExpectedResources.txt"));
-                while (expectedfile.good())
+                string packname;
+                int packversion = 0;
+                expectedfile >> packname >> packversion;
+                if (!packname.empty() && packversion > 0 && !_expectedPackVersions.count(packname))
                 {
-                    string packname;
-                    int packversion = 0;
-                    expectedfile >> packname >> packversion;
-                    if (!packname.empty() && packversion > 0 && !_expectedPackVersions.count(packname))
-                    {
-                        _expectedPacks.emplace_back(packname);
-                        _expectedPackVersions.emplace(packname, packversion);
-                    }
+                    _expectedPacks.emplace_back(packname);
+                    _expectedPackVersions.emplace(packname, packversion);
                 }
             }
-            catch (...)
-            {};
         }
     }
 

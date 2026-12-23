@@ -18,7 +18,7 @@ void TabulatedMesh::setupSelfBefore()
 
     // insert zero point if needed and check basic requirements
     NR::unique(points);
-    if (points.size() < 1) throw FATALERROR("The mesh data file has no points");
+    if (points.empty()) throw FATALERROR("The mesh data file has no points");
     if (points.front() < 0.) throw FATALERROR("The mesh data file has negative points");
     if (points.front() != 0.) points.insert(points.begin(), 0.);
     if (points.size() < 2 || points.back() == 0.) throw FATALERROR("The mesh data file has no positive points");

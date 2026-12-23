@@ -7,6 +7,7 @@
 #define PATHSEGMENTGENERATOR_HPP
 
 #include "SpatialGridPath.hpp"
+class Box;
 
 //////////////////////////////////////////////////////////////////////
 
@@ -87,12 +88,12 @@ public:
 
     /** This function returns the index of the spatial cell crossed by the current path segment.
         The value is defined only after a call to the next() function returned true. */
-    int m() { return _m; }
+    int m() const { return _m; }
 
     /** This function returns the length of the current path segment inside the spatial cell
         crossed by the segment. The value is defined only after a call to the next() function
         returned true. */
-    double ds() { return _ds; }
+    double ds() const { return _ds; }
 
     // ------- Accessing internal state - for use by subclasses -------
 
@@ -116,7 +117,7 @@ protected:
     /** This function returns the path's position. This value is initialized by the start()
         function and can be updated from a subclass through various functions offered by this base
         class. */
-    Position r() { return Position(_rx, _ry, _rz); }
+    Position r() const { return Position(_rx, _ry, _rz); }
 
     /** This function returns the x component of the path's position. This value is initialized by
         the start() function and can be updated from a subclass through various functions offered
@@ -135,7 +136,7 @@ protected:
 
     /** This function returns the path's direction. This value is initialized by the start()
         function and remains immutable during segment generation for the path. */
-    Direction k() { return Direction(_kx, _ky, _kz, false); }
+    Direction k() const { return Direction(_kx, _ky, _kz, false); }
 
     /** This function returns the x component of the path's direction. This value is initialized by
         the start() function and remains immutable during segment generation for the path. */

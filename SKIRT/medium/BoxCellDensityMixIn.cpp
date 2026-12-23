@@ -17,7 +17,7 @@ void BoxCellDensityMixIn::setup(SimulationItem* item)
 {
     // verify whether all medium components offer the MassInBoxInterface, without allocating any memory
     auto ms = item->find<MediumSystem>(false);
-    if (ms && ms->media().size())
+    if (ms && !ms->media().empty())
     {
         _enabled = true;
         for (auto medium : ms->media())

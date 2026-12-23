@@ -8,7 +8,6 @@
 #include "ContGasSecondarySource.hpp"
 #include "DustSecondarySource.hpp"
 #include "EmittingGasMix.hpp"
-#include "FatalError.hpp"
 #include "LineGasSecondarySource.hpp"
 #include "MediumSystem.hpp"
 #include "NR.hpp"

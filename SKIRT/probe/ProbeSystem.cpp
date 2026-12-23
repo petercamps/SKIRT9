@@ -7,28 +7,28 @@
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeSystem::probeSetup()
+void ProbeSystem::probeSetup() const
 {
     for (auto probe : probes()) probe->probeSetup();
 }
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeSystem::probeRun()
+void ProbeSystem::probeRun() const
 {
     for (auto probe : probes()) probe->probeRun();
 }
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeSystem::probePrimary(int iter)
+void ProbeSystem::probePrimary(int iter) const
 {
     for (auto probe : probes()) probe->probePrimary(iter);
 }
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeSystem::probeSecondary(int iter)
+void ProbeSystem::probeSecondary(int iter) const
 {
     for (auto probe : probes()) probe->probeSecondary(iter);
 }

@@ -4,7 +4,6 @@
 ///////////////////////////////////////////////////////////////// */
 
 #include "HyperboloidGeometry.hpp"
-#include "FatalError.hpp"
 #include "Quadrics.hpp"
 #include "Random.hpp"
 

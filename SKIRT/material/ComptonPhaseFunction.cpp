@@ -5,7 +5,6 @@
 
 #include "ComptonPhaseFunction.hpp"
 #include "Constants.hpp"
-#include "NR.hpp"
 #include "Random.hpp"
 #include "StokesVector.hpp"
 

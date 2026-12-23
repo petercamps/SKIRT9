@@ -4,7 +4,6 @@
 ///////////////////////////////////////////////////////////////// */
 
 #include "ImportedSourceAgeProbe.hpp"
-#include "EntityCollection.hpp"
 #include "ProbeFormBridge.hpp"
 #include "Snapshot.hpp"
 

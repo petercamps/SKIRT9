@@ -5,7 +5,6 @@
 
 #include "DustEmissionWavelengthGridProbe.hpp"
 #include "Configuration.hpp"
-#include "DisjointWavelengthGrid.hpp"
 #include "InstrumentWavelengthGridProbe.hpp"
 #include "MediumSystem.hpp"
 

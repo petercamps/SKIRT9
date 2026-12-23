@@ -412,10 +412,10 @@ Vec Snapshot::velocity(int m) const
 
 Vec Snapshot::velocity(Position bfr) const
 {
-    thread_local EntityCollection entities;  // can be reused for all queries in a given execution thread
-    getEntities(entities, bfr);
-    return entities.averageValue([this](int m) { return velocity(m); },
-                                 [this](int m) { return densityForAveraging(m); });
+    thread_local EntityCollection t_entities;  // can be reused for all queries in a given execution thread
+    getEntities(t_entities, bfr);
+    return t_entities.averageValue([this](int m) { return velocity(m); },
+                                   [this](int m) { return densityForAveraging(m); });
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -437,10 +437,10 @@ Vec Snapshot::magneticField(int m) const
 
 Vec Snapshot::magneticField(Position bfr) const
 {
-    thread_local EntityCollection entities;  // can be reused for all queries in a given execution thread
-    getEntities(entities, bfr);
-    return entities.averageValue([this](int m) { return magneticField(m); },
-                                 [this](int m) { return densityForAveraging(m); });
+    thread_local EntityCollection t_entities;  // can be reused for all queries in a given execution thread
+    getEntities(t_entities, bfr);
+    return t_entities.averageValue([this](int m) { return magneticField(m); },
+                                   [this](int m) { return densityForAveraging(m); });
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -464,18 +464,18 @@ void Snapshot::parameters(int m, Array& params) const
 
 void Snapshot::parameters(Position bfr, Array& params) const
 {
-    thread_local EntityCollection entities;  // can be reused for all queries in a given execution thread
-    getEntities(entities, bfr);
+    thread_local EntityCollection t_entities;  // can be reused for all queries in a given execution thread
+    getEntities(t_entities, bfr);
 
     // without entities, return zero values; for a single entity, return its values
     int n = numParameters();
-    auto first = entities.begin();
-    if (first == entities.end())
+    auto first = t_entities.begin();
+    if (first == t_entities.end())
     {
         params.resize(n);
         return;
     }
-    if (std::next(first) == entities.end())
+    if (std::next(first) == t_entities.end())
     {
         parameters(first->first, params);
         return;
@@ -488,7 +488,7 @@ void Snapshot::parameters(Position bfr, Array& params) const
     double sumw = 0.;
     double wmax = 0.;
     int mmax = -1;
-    for (const auto& [m, wm] : entities)
+    for (const auto& [m, wm] : t_entities)
     {
         double w = densityForAveraging(m) * wm;
         const auto& propv = properties(m);

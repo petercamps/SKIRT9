@@ -4,7 +4,6 @@
 ///////////////////////////////////////////////////////////////// */
 
 #include "BroadBand.hpp"
-#include "FatalError.hpp"
 #include "FilePaths.hpp"
 #include "StringUtils.hpp"
 

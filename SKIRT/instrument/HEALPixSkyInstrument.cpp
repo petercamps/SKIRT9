@@ -6,7 +6,6 @@
 #include "HEALPixSkyInstrument.hpp"
 #include "FatalError.hpp"
 #include "FluxRecorder.hpp"
-#include "Log.hpp"
 
 ////////////////////////////////////////////////////////////////////
 

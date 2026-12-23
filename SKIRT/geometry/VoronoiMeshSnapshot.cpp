@@ -249,7 +249,7 @@ private:
 
 public:
     // constructor stores the specified site index and child pointers (which may be null)
-    Node(int m, int depth, Node* left, Node* right) : _m(m), _axis(depth % 3), _up(0), _left(left), _right(right)
+    Node(int m, int depth, Node* left, Node* right) : _m(m), _axis(depth % 3), _up(nullptr), _left(left), _right(right)
     {
         if (_left) _left->setParent(this);
         if (_right) _right->setParent(this);
@@ -503,7 +503,7 @@ void VoronoiMeshSnapshot::buildMesh(bool relax)
         if (!_extent.contains(_cells[m]->position()))
         {
             delete _cells[m];
-            _cells[m] = 0;
+            _cells[m] = nullptr;
             numOutside++;
         }
     }
@@ -521,7 +521,7 @@ void VoronoiMeshSnapshot::buildMesh(bool relax)
             if ((_cells[j]->position() - _cells[m]->position()).norm2() < _eps * _eps)
             {
                 delete _cells[m];
-                _cells[m] = 0;
+                _cells[m] = nullptr;
                 numNearby++;
                 break;
             }

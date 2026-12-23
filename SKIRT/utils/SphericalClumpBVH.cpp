@@ -97,7 +97,7 @@ int SphericalClumpBVH::buildRecursive(int begin, int end, int depth)
     int numPrims = end - begin;
     int nodeIndex = static_cast<int>(_nodes.size());
 
-    auto makeLeaf = [&]() {
+    auto makeLeaf = [this, &box, begin, numPrims, depth, nodeIndex]() {
         _nodes.emplace_back(box, -1, -1, begin, numPrims);
         _maxDepth = max(_maxDepth, depth);
         return nodeIndex;
@@ -146,7 +146,7 @@ int SphericalClumpBVH::buildRecursive(int begin, int end, int depth)
     };
     vector<Bin> bins(NumBins);
     double lo = cmin[axis], hi = cmax[axis];
-    auto binIndexOf = [&](double v) {
+    auto binIndexOf = [lo, hi](double v) {
         int b = static_cast<int>(NumBins * (v - lo) / (hi - lo));
         return std::clamp(b, 0, NumBins - 1);
     };
@@ -238,8 +238,9 @@ int SphericalClumpBVH::buildRecursive(int begin, int end, int depth)
     if (bestSplit < 0 || bestCost >= leafCost) return makeLeaf();
 
     double splitPos = lo + (hi - lo) * (bestSplit + 1) / NumBins;
-    auto midIt = std::partition(_index.begin() + begin, _index.begin() + end,
-                                [&](int m) { return centroidAxis((*_clumps)[m].center()) < splitPos; });
+    auto midIt = std::partition(_index.begin() + begin, _index.begin() + end, [this, centroidAxis, splitPos](int m) {
+        return centroidAxis((*_clumps)[m].center()) < splitPos;
+    });
     int mid = static_cast<int>(midIt - _index.begin());
     if (mid == begin || mid == end) mid = (begin + end) / 2;  // guard against a degenerate partition
 
@@ -342,14 +343,14 @@ int SphericalClumpBVH::anyClumpContaining(Vec bfr) const
     if (_nodes.empty()) return -1;
 
     // use a thread_local stack to avoid allocations between consecutive queries
-    thread_local vector<int> stack;
-    stack.clear();
-    stack.push_back(0);
+    thread_local vector<int> t_stack;
+    t_stack.clear();
+    t_stack.push_back(0);
 
-    while (!stack.empty())
+    while (!t_stack.empty())
     {
-        int nodeIndex = stack.back();
-        stack.pop_back();
+        int nodeIndex = t_stack.back();
+        t_stack.pop_back();
         const Node& node = _nodes[nodeIndex];
         if (!node.box.contains(bfr)) continue;
 
@@ -364,8 +365,8 @@ int SphericalClumpBVH::anyClumpContaining(Vec bfr) const
         }
         else
         {
-            stack.push_back(node.left);
-            stack.push_back(node.right);
+            t_stack.push_back(node.left);
+            t_stack.push_back(node.right);
         }
     }
     return -1;

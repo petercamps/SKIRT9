@@ -4,11 +4,9 @@
 ///////////////////////////////////////////////////////////////// */
 
 #include "SpinFlipAbsorptionMix.hpp"
-#include "Configuration.hpp"
 #include "Constants.hpp"
-#include "DisjointWavelengthGrid.hpp"
-#include "FatalError.hpp"
 #include "MaterialState.hpp"
+#include "Range.hpp"
 
 ////////////////////////////////////////////////////////////////////
 

@@ -4,7 +4,6 @@
 ///////////////////////////////////////////////////////////////// */
 
 #include "CompositeWavelengthGrid.hpp"
-#include "FatalError.hpp"
 #include "NR.hpp"
 
 ////////////////////////////////////////////////////////////////////
@@ -40,7 +39,7 @@ namespace
         static constexpr double TOLMAX = 1. + 1e-9;
 
         // return the characteristic wavelength for given border wavelengths
-        double characteristic(double b1, double b2)
+        double characteristic(double b1, double b2) const
         {
             if (_logScale)
                 return sqrt(b1 * b2);

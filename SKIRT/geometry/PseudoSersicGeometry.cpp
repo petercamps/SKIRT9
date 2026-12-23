@@ -4,7 +4,6 @@
 ///////////////////////////////////////////////////////////////// */
 
 #include "PseudoSersicGeometry.hpp"
-#include "NR.hpp"
 #include "Random.hpp"
 #include "SpecialFunctions.hpp"
 

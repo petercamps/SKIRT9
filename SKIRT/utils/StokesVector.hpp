@@ -78,7 +78,7 @@ public:
     double stokesV() const { return _V; }
 
     /** This function returns the Stokes parameters in the provided arguments. */
-    void stokes(double& I, double& Q, double& U, double& V)
+    void stokes(double& I, double& Q, double& U, double& V) const
     {
         I = 1.;
         Q = _Q;

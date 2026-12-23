@@ -6,7 +6,6 @@
 #include "PlanarCutsForm.hpp"
 #include "Box.hpp"
 #include "FITSInOutFile.hpp"
-#include "FatalError.hpp"
 #include "Parallel.hpp"
 #include "ParallelFactory.hpp"
 #include "ProbeFormBridge.hpp"

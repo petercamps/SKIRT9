@@ -48,11 +48,11 @@ namespace
     };
 
     // allocate a random generator for each thread, constructed when the thread is created
-    thread_local Rand _rng;
+    thread_local Rand t_rng;
 
     // allocate a random generator stack for each thread, constructed when the thread is created;
     // this stack is used solely by the push() and pop() functions
-    thread_local std::stack<Rand> _stack;
+    thread_local std::stack<Rand> t_stack;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -62,14 +62,14 @@ void Random::setupSelfBefore()
     SimulationItem::setupSelfBefore();
 
     // initialize the generator for this thread
-    _rng.setState(seed());
+    t_rng.setState(seed());
 }
 
 //////////////////////////////////////////////////////////////////////
 
 double Random::uniform()
 {
-    return _rng.get();
+    return t_rng.get();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -219,16 +219,16 @@ double Random::cdfLogLog(const Array& xv, const Array& pv, const Array& Pv)
 
 void Random::push(int seed)
 {
-    _stack.push(_rng);
-    _rng.setState(seed);
+    t_stack.push(t_rng);
+    t_rng.setState(seed);
 }
 
 //////////////////////////////////////////////////////////////////////
 
 void Random::pop()
 {
-    _rng = _stack.top();
-    _stack.pop();
+    t_rng = t_stack.top();
+    t_stack.pop();
 }
 
 //////////////////////////////////////////////////////////////////////

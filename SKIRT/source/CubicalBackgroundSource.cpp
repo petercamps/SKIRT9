@@ -91,7 +91,7 @@ namespace
 
     // setup a local angular distribution instance for each parallel execution thread; this works even if
     // there are multiple sources of this type because each thread handles a single photon packet at a time
-    thread_local LocalAngularDistribution _lad;
+    thread_local LocalAngularDistribution t_lad;
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -112,10 +112,10 @@ void CubicalBackgroundSource::launchSpecialty(PhotonPacket* pp, size_t historyIn
     bfr += Vec(centerX(), centerY(), centerZ());
 
     // configure the local angular distribution object with the intrinsic launch position
-    _lad.setLaunchWall(bfu);
+    t_lad.setLaunchWall(bfu);
 
     // launch the photon packet with the appropriate angular distribution
-    pp->launch(historyIndex, lambda, Lw, bfr, bfk, bvi, &_lad);
+    pp->launch(historyIndex, lambda, Lw, bfr, bfk, bvi, &t_lad);
 }
 
 ////////////////////////////////////////////////////////////////////

@@ -758,7 +758,7 @@ public:
         in each spatial cell while photon packets are traced (see the storeRadiationField()
         function), and false otherwise. This is the case if the simulation includes dust emission
         and has at least one dust medium component. */
-    bool hasExactDustAbsorption() const { return _labs1.size() > 0; }
+    bool hasExactDustAbsorption() const { return !_labs1.empty(); }
 
     /** This function returns a pair of values specifying the bolometric luminosity absorbed by
         dust media across the complete domain of the spatial grid, respectively from primary
@@ -1096,7 +1096,7 @@ private:
     vector<int> _sdms_hv;  // a list of indices for media components with a secondary dynamic medium state
 
     // relevant for any simulation mode that stores the radiation field
-    WavelengthGrid* _wavelengthGrid{0};  // index ell
+    WavelengthGrid* _wavelengthGrid{nullptr};  // index ell
     // each radiation field table has an entry for each cell and each wavelength (indexed on m,ell)
     // - the sum of rf1 and rf2 represents the stable radiation field to be used as input for regular calculations
     // - rf2c serves as a target for storing the secondary radiation field so that rf1+rf2 remain available for
