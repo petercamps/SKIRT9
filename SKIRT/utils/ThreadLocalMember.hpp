@@ -7,89 +7,108 @@
 #define THREADLOCALMEMBER_HPP
 
 #include "Basics.hpp"
+#include <atomic>
+#include <memory>
 #include <mutex>
 #include <unordered_map>
-#include <unordered_set>
 
 ////////////////////////////////////////////////////////////////////
 
 /** An instance of the ThreadLocalMember<T> class template provides a thread-local data member of
-    type T. In other words, there is a seperate copy of the data member for each instance of the
-    embedding object, and for each thread referring to the data member. A reference to the
+    type T. In other words, there is a separate copy of the data member for each instance of the
+    embedding object, and for each thread referring to the data member. A pointer to the
     thread-local copy of the data member can be obtained at the cost of a single std::unordered_map
     look-up, which has constant-time performance on average.
 
     The type T must be default-constructable, because each copy is constructed automatically in the
-    background when a reference to it is requested for the first time. A copy is destructed when
-    the thread for which it was created (the \em associated thread) is destructed.
+    background when a pointer to it is requested for the first time. The copies are owned by the
+    ThreadLocalMember instance and are destructed along with it, regardless of the lifetime of the
+    threads for which they were created. As a result, a new instance never sees the copies of an
+    earlier instance, even if the threads survive the earlier instance and the new instance happens
+    to be allocated at the same address. This is important because a single process may perform
+    several simulations, one after the other or in parallel.
 
     The class also offers a function to obtain a list of pointers to the copies of the data member
-    for all threads that ever referred to it (and that are not yet destructed). For example, when a
-    data member is employed as a thread-local buffer, this capability allows a client to "flush"
-    the contents of the buffer after multi-threaded operation has ceased (but before the threads
-    are actually destroyed).
+    for all threads that ever referred to it. For example, when a data member is employed as a
+    thread-local buffer, this capability allows a client to "flush" the contents of the buffer
+    after multi-threaded operation has ceased.
 
     The mechanisms and functions of this class are fully thread-safe. However, the all() function
     breaks thread-locality; any access to data member copies associated with other threads should
-    be properly synchronized. Also, the pointers returned by the all() function become invalid when
-    the threads associated with the referenced data members are destructed.
+    be properly synchronized. The pointers returned by the functions of this class become invalid
+    when the ThreadLocalMember instance is destructed.
 */
 template<class T> class ThreadLocalMember
 {
 public:
+    /** The default constructor creates an instance without any copies of the data member. */
+    ThreadLocalMember() = default;
+
+    /** The copy constructor is deleted because the copies of the data member are tied to a
+        particular instance. */
+    ThreadLocalMember(const ThreadLocalMember&) = delete;
+
+    /** The assignment operator is deleted because the copies of the data member are tied to a
+        particular instance. */
+    ThreadLocalMember& operator=(const ThreadLocalMember&) = delete;
+
     /** This function returns a pointer to the thread-local copy of the data member. */
-    T* local() { return &repository().map[this]; }
+    T* local()
+    {
+        T*& copy = localCopies()[_number];
+        if (!copy)
+        {
+            auto newCopy = std::make_unique<Copy>();
+            std::unique_lock<std::mutex> lock(_mutex);
+            _copies.push_back(std::move(newCopy));
+            copy = &_copies.back()->value;
+        }
+        return copy;
+    }
 
     /** This function returns a list of pointers to the copies of the data member for all threads
-        that ever referred to it and that are not yet destructed. The list is in arbitrary order.
-        Access to data member copies associated with other threads should be properly synchronized.
-        Also, the pointers returned by this function become invalid when the threads associated
-        with the referenced data members are destructed */
+        that ever referred to it, in the order in which these copies were created. Access to data
+        member copies associated with other threads should be properly synchronized. */
     vector<T*> all()
     {
         vector<T*> list;
-        std::unique_lock<std::mutex> lock(mutex);
-        for (auto repo : allRepositories)
-            if (repo->map.count(this)) list.push_back(&repo->map.at(this));
+        std::unique_lock<std::mutex> lock(_mutex);
+        list.reserve(_copies.size());
+        for (const auto& copy : _copies) list.push_back(&copy->value);
         return list;
     }
 
 private:
-    // repository that contains all copies of the data member in the local thread
-    // and automatically registers itself to the global repository registry
-    struct Repository
+    // holds a copy of the data member; the alignment ensures that copies used by different threads never share a cache
+    // line, because threads that write to the same cache line slow each other down; cache lines are 128 bytes long on
+    // Apple processors, and 64 bytes on most others
+    struct alignas(128) Copy
     {
-        Repository()
-        {
-            std::unique_lock<std::mutex> lock(mutex);
-            allRepositories.insert(this);
-        }
-        ~Repository()
-        {
-            std::unique_lock<std::mutex> lock(mutex);
-            allRepositories.erase(this);
-        }
-        std::unordered_map<ThreadLocalMember<T>*, T> map;
+        T value;
     };
 
-    // returns the repository for the local thread, constructing it on first use in each thread; the repository is a
-    // function-local rather than a static data member, because link-time optimization may discard the separate
-    // initialization function of a thread-local static data member of a class template while code inlined in another
-    // translation unit still refers to it
-    static Repository& repository()
+    // returns a number that was never assigned to another instance with the same type T in the current process
+    static size_t nextNumber()
     {
-        thread_local Repository t_repository;
-        return t_repository;
+        static std::atomic<size_t> counter{0};
+        return ++counter;
     }
 
-    // set containing a pointer to all repositories, across the threads
-    using RepositoryRegistry = std::unordered_set<Repository*>;
-    static RepositoryRegistry allRepositories;
-    static std::mutex mutex;
-};
+    // returns the map that holds a pointer to the copy for the local thread, for each instance identified by its
+    // number; the pointers for instances that have been destructed remain in the map, but they are never used again
+    // because the number of each instance is unique; the map is a function-local rather than a static data member,
+    // because link-time optimization may discard the separate initialization function of a thread-local static data
+    // member of a class template while code inlined in another translation unit still refers to it
+    static std::unordered_map<size_t, T*>& localCopies()
+    {
+        thread_local std::unordered_map<size_t, T*> t_copies;
+        return t_copies;
+    }
 
-template<class T> typename ThreadLocalMember<T>::RepositoryRegistry ThreadLocalMember<T>::allRepositories;
-template<class T> std::mutex ThreadLocalMember<T>::mutex;
+    size_t _number{nextNumber()};           // uniquely identifies this instance
+    std::mutex _mutex;                      // guards the list of copies
+    vector<std::unique_ptr<Copy>> _copies;  // the copies for all threads
+};
 
 ////////////////////////////////////////////////////////////////////
 

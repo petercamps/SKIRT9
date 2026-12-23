@@ -425,8 +425,9 @@ void SkirtCommandLineHandler::doSimulation(size_t index)
             throw;
         }
 
-        // clear verbose MPI logging
-        ProcessManager::clearLogger();
+        // clear verbose MPI logging; the logger is shared by all simulations in the process,
+        // but there are never parallel simulations when there are multiple processes
+        if (ProcessManager::isMultiProc()) ProcessManager::clearLogger();
 
         // if this is the only or first simulation in the run, report memory statistics in the simulation's log file
         if (_parallelSims == 1 && index == 0) reportPeakMemory(_args.isPresent("-v") ? simulation->log() : log);

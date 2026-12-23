@@ -5,6 +5,7 @@
 
 #include "SimulationItem.hpp"
 #include "FatalError.hpp"
+#include <atomic>
 
 ////////////////////////////////////////////////////////////////////
 
@@ -44,6 +45,15 @@ string SimulationItem::typeAndName() const
 std::string SimulationItem::itemName() const
 {
     return string();
+}
+
+////////////////////////////////////////////////////////////////////
+
+size_t SimulationItem::nextInstanceNumber()
+{
+    // the counter is shared by all simulations in the process, which may run in parallel; the first number is one
+    static std::atomic<size_t> counter{0};
+    return ++counter;
 }
 
 ////////////////////////////////////////////////////////////////////

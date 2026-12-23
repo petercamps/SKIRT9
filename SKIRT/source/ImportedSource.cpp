@@ -271,22 +271,23 @@ namespace
     {
     private:
         // these two variables unambiguously identify a particular entity, even with multiple imported sources
-        int _m{-1};                          // entity index
-        const Snapshot* _snapshot{nullptr};  // snapshot
-        Array _lambdav, _pv, _Pv;            // normalized distributions
+        // and with multiple simulations performed by the same execution thread
+        int _m{-1};                // entity index
+        size_t _sourceNumber{0};   // instance number of the source
+        Array _lambdav, _pv, _Pv;  // normalized distributions
 
     public:
         EntitySED() {}
 
-        // sets the normalized distributions from the SED family if this is a different entity or snapshot
-        void setIfNeeded(int m, const Snapshot* snapshot, const SEDFamily* family, Range range)
+        // sets the normalized distributions from the SED family if this is a different entity or source
+        void setIfNeeded(int m, size_t sourceNumber, const Snapshot* snapshot, const SEDFamily* family, Range range)
         {
-            if (m != _m || snapshot != _snapshot)
+            if (m != _m || sourceNumber != _sourceNumber)
             {
                 Array params;
                 snapshot->parameters(m, params);
                 family->cdf(_lambdav, _pv, _Pv, range, params);
-                _snapshot = snapshot;
+                _sourceNumber = sourceNumber;
                 _m = m;
             }
         }
@@ -345,7 +346,7 @@ void ImportedSource::launch(PhotonPacket* pp, size_t historyIndex, double L) con
     double ws = _Lv[m] / _Wv[m];
 
     // get the normalized regular and cumulative distributions for this entity, if not already available
-    t_sed.setIfNeeded(m, _snapshot, _sedFamily, _wavelengthRange);
+    t_sed.setIfNeeded(m, instanceNumber(), _snapshot, _sedFamily, _wavelengthRange);
 
     // generate a random wavelength from the SED and/or from the bias distribution
     double lambda, w;

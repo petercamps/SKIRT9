@@ -952,12 +952,12 @@ namespace
     // Providing a thread-local instance avoids creating a new generator for each use.
     PathSegmentGenerator* getPathSegmentGenerator(SpatialGrid* grid, const SpatialGridPath* path)
     {
-        thread_local SpatialGrid* t_grid{nullptr};
+        thread_local size_t t_gridNumber{0};  // the instance number of the grid for which the generator was created
         thread_local std::unique_ptr<PathSegmentGenerator> t_generator;
 
-        if (grid != t_grid)
+        if (grid->instanceNumber() != t_gridNumber)
         {
-            t_grid = grid;
+            t_gridNumber = grid->instanceNumber();
             t_generator = grid->createPathSegmentGenerator();
         }
         t_generator->start(path);

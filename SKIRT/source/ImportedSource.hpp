@@ -224,7 +224,8 @@ public:
          family configured for this source. In fact, the function sets up a thread-local object
          that caches the spectral distribution for an entity between consecutive invocations of the
          launch() function. This works even if there are multiple sources of this type because each
-         thread handles a single photon packet at a time.
+         thread handles a single photon packet at a time, and because the cache remembers the
+         source to which the entity belongs (see SimulationItem::instanceNumber()).
 
          Subsequently, the function samples a wavelength from the entity's SED, properly handling
          the configured wavelength biasing, and asks the Snapshot object to generate a random

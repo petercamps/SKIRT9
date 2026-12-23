@@ -62,6 +62,17 @@ public:
         Subclasses can override the implementation to return something meaningful. */
     virtual string itemName() const;
 
+    /** This function returns a number that uniquely identifies this simulation item among all
+        simulation items ever created by the current process, including those that have already been
+        destroyed. The number is never zero.
+
+        A thread-local cache can outlive the simulation for which it was created, because a single
+        process may perform several simulations on the same execution thread. Such a cache must
+        remember the item to which its contents belong through the number returned by this function.
+        The address of the item does not suffice for this purpose, because an item in a later
+        simulation may be allocated at the same address. */
+    size_t instanceNumber() const { return _instanceNumber; }
+
     //======================== Finding items =======================
 
 public:
@@ -158,10 +169,15 @@ protected:
         conditions for offering a certain interface are fullfilled. */
     virtual bool offersInterface(const std::type_info& interfaceTypeInfo) const;
 
+private:
+    /** This function returns a new number for use by the instanceNumber() function. */
+    static size_t nextInstanceNumber();
+
     //======================== Data Members ========================
 
 private:
-    bool _setupStarted{false};  // becomes true when setup for the item begins
+    size_t _instanceNumber{nextInstanceNumber()};  // uniquely identifies this item in the current process
+    bool _setupStarted{false};                     // becomes true when setup for the item begins
 };
 
 ////////////////////////////////////////////////////////////////////

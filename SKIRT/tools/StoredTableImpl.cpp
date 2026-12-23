@@ -276,13 +276,13 @@ namespace
     // thread already successfully opened the same label for the same item
     void logOpened(const SimulationItem* item, const string& label)
     {
-        thread_local const SimulationItem* previousItem = nullptr;
-        thread_local string previousLabel;
-        if (item != previousItem || label != previousLabel)
+        thread_local size_t t_previousItem{0};  // instance number
+        thread_local string t_previousLabel;
+        if (item->instanceNumber() != t_previousItem || label != t_previousLabel)
         {
             item->find<Log>()->info(item->type() + " opened stored table " + label);
-            previousItem = item;
-            previousLabel = label;
+            t_previousItem = item->instanceNumber();
+            t_previousLabel = label;
         }
     }
 }

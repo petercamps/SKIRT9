@@ -127,10 +127,10 @@ class WavelengthGrid;
     To record the effects of detecting a photon packet, the instrument invokes the detect()
     function. This function is thread-safe, so it may be (and often is) called from multiple
     parallel execution threads. After the parallel threads have completed the work on a series of
-    photon packets, and before the parallel threads are actually destructed, the instrument should
-    call the flush() function from a single thread to process any information buffered by the
-    detect() function in thread-local storage. Finally, at the end of the simulation, the
-    instrument calls the calibrateAndWrite() function to output the recorded information.
+    photon packets, the instrument should call the flush() function from a single thread to process
+    any information buffered by the detect() function in thread-local storage. Finally, at the end
+    of the simulation, the instrument calls the calibrateAndWrite() function to output the recorded
+    information.
 
     Flux calibration
     ----------------
@@ -359,8 +359,8 @@ public:
 
     /** This function processes and clears any information that may have been buffered by the
         detect() function in thread-local storage. It is not thread-safe. After parallel threads
-        have completed the work on a series of photon packets, and before the parallel threads are
-        actually destructed, the flush() function should be called from a single thread. */
+        have completed the work on a series of photon packets, the flush() function should be called
+        from a single thread. */
     void flush();
 
     /** This function calibrates and outputs the instrument data. The calibration includes dividing
