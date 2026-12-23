@@ -52,7 +52,7 @@ public:
         */
     double randomRadius() const override;
 
-    /** This function returns the surface mass density along a radial line starting at the centre
+    /** This function returns the surface mass density along a radial line starting at the center
         of the coordinate system, i.e. \f[ \Sigma_r = \int_0^\infty \rho(r)\,{\text{d}}r. \f] For a
         Gaussian geometry we easily find \f[ \Sigma_r = \frac{1}{4\pi\,\sigma^2}. \f] */
     double Sigmar() const override;

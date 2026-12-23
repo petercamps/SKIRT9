@@ -20,7 +20,7 @@
     both axes must be listed in increasing order. If this is not the case, a fatal error is issued.
 
     The implementation of this class has on purpose been kept very basic to allow for maximum
-    flexibility: the spectra are parametrised using a single (positive) dimensionless index
+    flexibility: the spectra are parametrized using a single (positive) dimensionless index
     parameter that identifies each spectrum. Apart from the requirements that they are positive and
     listed in increasing order, there are no restrictions on the values of the index. Although
     originally conceived as an integer counter, the use of a stored table by the implementation

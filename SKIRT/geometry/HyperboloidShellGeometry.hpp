@@ -85,7 +85,7 @@ public:
     Position generatePosition() const override;
 
     /** This function returns the radial surface density, i.e. the integration of the density along
-        a line in the equatorial plane starting at the centre of the coordinate system, \f[
+        a line in the equatorial plane starting at the center of the coordinate system, \f[
         \Sigma_R = \int_0^\infty \rho(R,0,0)\,{\text{d}}r. \f] In the case of hyperboloid shell
         geometry with constant density this is simply \f[ \Sigma_R =
         A(a_{\text{max}}-a_{\text{min}}). \f] */

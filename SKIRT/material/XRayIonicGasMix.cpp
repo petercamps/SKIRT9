@@ -350,7 +350,7 @@ void XRayIonicGasMix::setupSelfBefore()
 
     // ------------ preprocess resources ------------
 
-    // Recombination lines can be modelled as scattering following an inner-shell photo-absorption (n,l)=(1,0).
+    // Recombination lines can be modeled as scattering following an inner-shell photo-absorption (n,l)=(1,0).
     // This ignores the cascade and only models the transition back to the inner shell.
     // We can thus model it the same as fluorescence and will add it to the fluorescence resources.
     for (const auto& lineRes : lineResources)
@@ -380,7 +380,7 @@ void XRayIonicGasMix::setupSelfBefore()
         double Z = lineRes.Z;
         double N = lineRes.N;
         double E = wavelengthToFromEnergy(lineRes.lam);
-        constexpr double omega = 0.75;  // inner-shell ionisation of Li-like populates upper level of z with 3/4
+        constexpr double omega = 0.75;  // inner-shell ionization of Li-like populates upper level of z with 3/4
 
         Array params = {Z, N, 1., 0., omega, E, 0.};
         fluoResources.emplace_back(params);

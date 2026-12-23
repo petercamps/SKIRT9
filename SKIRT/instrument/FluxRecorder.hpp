@@ -9,7 +9,6 @@
 #include "Array.hpp"
 #include "Range.hpp"
 #include "ThreadLocalMember.hpp"
-#include <tuple>
 class PhotonPacket;
 class SimulationItem;
 class TimeGrid;
@@ -118,7 +117,7 @@ class WavelengthGrid;
     Calling sequence
     ----------------
 
-    A FluxRecorder instance expects a rigourous calling sequence. During setup, the instrument
+    A FluxRecorder instance expects a rigorous calling sequence. During setup, the instrument
     configures the FluxRecorder's operation, passing on the expected output types and recording
     options as described above, the flux calibration settings (see below), and information on the
     simulation in which the instrument is embedded. The configuration must be completed by calling

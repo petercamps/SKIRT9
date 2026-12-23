@@ -240,7 +240,7 @@ public:
         resulting \f$N+1\f$ border points \f$x_i\f$ in the provided array, which is resized
         appropriately. If the specified ratio is very close to one, the function simply builds a
         linear grid. Otherwise, because of the required symmetry, the expression for the grid's
-        border points depends on whether the number of bins is even or odd. Define the centre of
+        border points depends on whether the number of bins is even or odd. Define the center of
         the grid as \f$x_{\text{c}} = \tfrac12(x_{\text{min}}+x_{\text{max}})\f$. If \f$N\f$ is
         even, we define \f$M=N/2\f$ and set \f$x_M=x_{\text{c}}\f$ and \f[ x_{M\pm i} =
         x_{\text{c}} \pm \tfrac12(x_{\text{max}}-x_{\text{min}}) \left(\frac{1-q^i}{1-q^M}\right)

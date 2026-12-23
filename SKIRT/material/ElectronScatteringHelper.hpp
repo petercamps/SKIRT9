@@ -184,7 +184,7 @@ namespace ElectronScatteringHelper
         vector<Array> _CSv;  // 0: E (keV->1); 1-30: bound Compton cross sections (cm2->m2)
         vector<Array> _SFv;  // 0: q (1); 1-30: incoherent scattering functions (1)
         vector<Array> _CPv;  // 0: E (keV->1); 1-30: pdf for target electron momentum (1)
-        vector<Array> _IBv;  // 0: E (keV->1) ionisation energy of the outer subshell electrons
+        vector<Array> _IBv;  // 0: E (keV->1) ionization energy of the outer subshell electrons
 
         // precalculated logarithms of the ratios of successive values, used to interpolate the scattering functions
         vector<Array> _logRatioSFv;  // same layout as _SFv, with one value less in each array

@@ -50,7 +50,7 @@ public:
     Position generatePosition() const override;
 
     /** This function returns the radial surface density, i.e. the integration of
-        the density along a line in the equatorial plane starting at the centre of the coordinate
+        the density along a line in the equatorial plane starting at the center of the coordinate
         system, \f[ \Sigma_R = \int_0^\infty \rho(R,0)\,{\text{d}}R. \f] We easily obtain
         \f[ \Sigma_R = \frac{1}{q} \int_0^\infty \rho_{\text{orig}}(R)\,{\text{d}}R =
         \frac{1}{q}\,\Sigma_{r,{\text{orig}}}. \f] */

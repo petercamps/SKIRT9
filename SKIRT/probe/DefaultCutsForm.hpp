@@ -3,8 +3,8 @@
 ////       © Astronomical Observatory, Ghent University         ////
 ///////////////////////////////////////////////////////////////// */
 
-#ifndef DEFAULTCUTSFORM_H
-#define DEFAULTCUTSFORM_H
+#ifndef DEFAULTCUTSFORM_HPP
+#define DEFAULTCUTSFORM_HPP
 
 #include "SpatialGridForm.hpp"
 

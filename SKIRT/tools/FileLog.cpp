@@ -64,6 +64,8 @@ namespace
     constexpr const char* _messageBegin[] = {"   ", " ! ", " - ", " * "};
 }
 
+////////////////////////////////////////////////////////////////////
+
 void FileLog::output(const string& message, Log::Level level)
 {
     std::unique_lock<std::mutex> lock(_mutex);

@@ -58,7 +58,7 @@ public:
     double randomRadius() const override;
 
     /** This function returns the radial surface density, i.e. the integration of
-        the density along a line starting at the centre of the coordinate
+        the density along a line starting at the center of the coordinate
         system, \f[ \Sigma_r = \int_0^\infty \rho(r)\,{\text{d}}r. \f] For the Einasto
         geometry, one obtains
         \f[ \Sigma_r = n\,Gamma(n)\, \rho_{\text{s}}\, r_{\text{s}}\,

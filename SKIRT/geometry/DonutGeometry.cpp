@@ -52,7 +52,7 @@ void DonutGeometry::setupSelfBefore()
 
 double DonutGeometry::density(double R, double z) const
 {
-    // calculate the distance squared from the small circle centre
+    // calculate the distance squared from the small circle center
     double d2 = (_R0 - R) * (_R0 - R) + z * z;
 
     // the density is zero outside the ring torus geometry

@@ -334,7 +334,7 @@ namespace
     // and polarization components for photon packets emitted from the dust in a given cell in the spatial grid,
     // and remembers some information for fast retrieval. It is actually used only when there are spheroidal
     // dust grains in the simulation.
-    class DustCellPolarisedEmission : public AngularDistributionInterface, public PolarizationProfileInterface
+    class DustCellPolarizedEmission : public AngularDistributionInterface, public PolarizationProfileInterface
     {
     private:
         // information initialized during the first call to calculateIfNeeded() for a given launch preparation
@@ -352,7 +352,7 @@ namespace
     public:
         // instances of this class are allocated in thread-local storage, which means that the constructor is
         // invoked under the hood for each new execution thread; hence it does trivial initialization only
-        DustCellPolarisedEmission() {}
+        DustCellPolarizedEmission() {}
 
         // calculates the emission information for the given cell and photon packet wavelength
         // if it is different from what's already stored
@@ -376,7 +376,7 @@ namespace
             // remember the new cell index and map to the other indices
             _m = m;
 
-            // normalise the magnetic field direction
+            // normalize the magnetic field direction
             _B_direction.set(_ms->magneticField(_m), true);
         }
 
@@ -436,7 +436,7 @@ namespace
             {
                 cdf[i] = cdf[i - 1] + pdf[i - 1] + pdf[i];
             }
-            // normalise the CDF
+            // normalize the CDF
             for (size_t i = 0; i < thetas.size(); ++i)
             {
                 cdf[i] /= cdf[thetas.size() - 1];
@@ -507,7 +507,7 @@ namespace
 
     // setup instances of the above classes to cache dust emission information for each parallel execution thread
     thread_local DustCellEmission t_dustcell;
-    thread_local DustCellPolarisedEmission t_dustcellpol;
+    thread_local DustCellPolarizedEmission t_dustcellpol;
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -567,9 +567,9 @@ void DustSecondarySource::launch(PhotonPacket* pp, size_t historyIndex, double L
     // provide a redshift interface for the appropriate velocity, if it is nonzero
     VelocityInterface* bvi = t_dustcell.velocity().isNull() ? nullptr : &t_dustcell;
 
-    // provide a polarisation interface for polarised emission, if applicable
+    // provide a polarization interface for polarized emission, if applicable
     // generate a random emission direction
-    DustCellPolarisedEmission* dpe = nullptr;
+    DustCellPolarizedEmission* dpe = nullptr;
     Direction bfk;
     if (_config->hasSpheroidalPolarization())
     {

@@ -58,7 +58,7 @@ public:
     explicit Position(Direction bfk);
 
     /** This function returns the radius \f$r\f$ of the position, i.e. the distance between the
-        position and the centre of the reference system, given by \f[ r=\sqrt{x^2+y^2+z^2}. \f]
+        position and the center of the reference system, given by \f[ r=\sqrt{x^2+y^2+z^2}. \f]
         This function returns the result of the norm() function inherited from the Vec class. */
     double radius() const;
 

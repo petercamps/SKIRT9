@@ -3,8 +3,8 @@
 ////       © Astronomical Observatory, Ghent University         ////
 ///////////////////////////////////////////////////////////////// */
 
-#ifndef FITINSOUT_HPP
-#define FITINSOUT_HPP
+#ifndef FITSINOUT_HPP
+#define FITSINOUT_HPP
 
 #include "Array.hpp"
 

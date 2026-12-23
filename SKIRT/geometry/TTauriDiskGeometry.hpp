@@ -118,7 +118,7 @@ public:
     Position generatePosition() const override;
 
     /** This function returns the radial surface density, i.e. the integration of the density along
-        a line in the equatorial plane starting at the centre of the coordinate system, \f[
+        a line in the equatorial plane starting at the center of the coordinate system, \f[
         \Sigma_R = \int_0^\infty \rho(R,0)\,{\text{d}}R. \f] Using the definition of gln2() noted
         in the class header, we easily find for the T Tauri disk geometry that \f[ \Sigma_R =
         \rho_0\, R_d\, \text{gln2}\left( \alpha, \frac{R_{\text{out}}}{R_d},

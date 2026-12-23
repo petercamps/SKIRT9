@@ -8,7 +8,6 @@
 
 #include "ArrayTable.hpp"
 #include "MaterialMix.hpp"
-
 class DipolePhaseFunction;
 namespace ElectronScatteringHelper
 {
@@ -77,7 +76,7 @@ class PhotonPacket;
     down to the ground state. This class assumes instantaneous recombination and only implements
     the Lyman-series and He-like K-series photons produced from cascades from the level \f$i\f$ to
     the ground state. This will thus only result in line emission and no continuum emission. This
-    allows for this process to be modelled the same way as fluorescence.
+    allows for this process to be modeled the same way as fluorescence.
 
     <b>Scattering by bound electrons</b>
 
@@ -138,7 +137,7 @@ class PhotonPacket;
     can be configured with wavelength grids to resolve specific features of interest.
 
     Although there is no secondary emission phase, fluorescence emission and Lyman recombination,
-    which are modelled as scattering, do contribute to the secondary emission spectrum. To study
+    which are modeled as scattering, do contribute to the secondary emission spectrum. To study
     these processes separately from the background continuum, configure the instrument to record
     flux components separately and consider the secondary emission component, which includes these
     lines in addition to any flux scattered from them. To ensure that low-intensity lines are
@@ -220,7 +219,7 @@ class PhotonPacket;
     information on the cross section and phase function for free-electron Compton scattering.
 
     For bound-electron Compton scattering, the cross sections \f$\sigma_{CS, Z}(E)\f$ are available
-    in tabulated form as a function of the incoming photon energy \f$E\f$. The normalised
+    in tabulated form as a function of the incoming photon energy \f$E\f$. The normalized
     scattering phase function for element \f$Z\f$ is given by \f[ \Phi_{CS, Z}(\theta, E)=
     \frac{3}{4}\, \frac{\sigma_T} {\sigma_{CS, Z}(E)}\Big[C^3(\theta, E) + C(\theta,E) -C^2(\theta,
     E)\sin^2\theta\Big] \cdot S_Z(q), \f] where the incoherent scattering functions \f$S_Z(q)\f$
@@ -230,7 +229,7 @@ class PhotonPacket;
     \theta)\Big]}}^{-1}. \f]
 
     The \em Free and \em FreeWithPolarization implementations use the free-electron Compton
-    scattering cross section for all electrons (bound or free). Whilst the \em FreeBound
+    scattering cross section for all electrons (bound or free). While the \em FreeBound
     implementation uses a weighted sum of the free- and bound-electron Compton scattering cross
     sections for each ion, based on the charge state of that ion. The cross section can be
     summarized as follows: \f[ \sigma_{FB, Z, N}(E) = (1-\frac{N}{Z}) \sigma_{F, Z}(E) +
@@ -259,7 +258,7 @@ class PhotonPacket;
     with \f$p_\text{z}\f$ the momentum of the target electron before scattering projected on the
     scattering vector \f$\bf{k}_\text{out}-\bf{k}_\text{in}\f$.
 
-    The momentum distribution of bound electrons in atom \f$Z\f$ is characterised by the
+    The momentum distribution of bound electrons in atom \f$Z\f$ is characterized by the
     corresponding Compton profile \f$J_Z(p_\text{z}c)\f$, which can be interpreted as a probability
     density function for the projected electron momentum \f$p_\text{z}c\f$. Compton profiles for
     all atoms in the photo-absorbing gas are tabulated by Biggs+75.
@@ -277,7 +276,7 @@ class PhotonPacket;
     density function for \f$p_\text{z}c\f$ should be truncated at \f$p_zc_{max}\f$.
 
     The \em Free and \em FreeWithPolarization implementations apply free-electron Compton
-    scattering for all electrons (bound or free). Whilst the \em FreeBound implementation
+    scattering for all electrons (bound or free). While the \em FreeBound implementation
     stochastically selects free- or bound-electron Compton scattering for each photon weighted
     using the cross section of free- and bound-electron Compton scattering.
 

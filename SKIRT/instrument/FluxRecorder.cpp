@@ -492,7 +492,7 @@ void FluxRecorder::detect(const PhotonPacket* pp, int l, double distance, double
         // if this is a time instrument
         if (_includeLightCurve || _includeSpectralTimeMap)
         {
-            // get the time grid bin index corresponding to the distance travelled by the photon packet
+            // get the time grid bin index corresponding to the distance traveled by the photon packet
             int k = _timegrid->binForDistance(pp->distance());
             if (k >= 0)
             {

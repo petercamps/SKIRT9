@@ -3,8 +3,8 @@
 ////       © Astronomical Observatory, Ghent University         ////
 ///////////////////////////////////////////////////////////////// */
 
-#ifndef DIPOLEPHASEFUNCTION
-#define DIPOLEPHASEFUNCTION
+#ifndef DIPOLEPHASEFUNCTION_HPP
+#define DIPOLEPHASEFUNCTION_HPP
 
 #include "Array.hpp"
 #include "Direction.hpp"

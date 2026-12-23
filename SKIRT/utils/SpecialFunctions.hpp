@@ -55,7 +55,7 @@ namespace SpecialFunctions
         \f$[-1/e,0[\f$, the equation \f[ z=w\,e^w \f] has two real solutions, one smaller than and
         one greater than \f$-1\f$. These define the two only real branches of this complex
         function: the principle branch \f$W \equiv W_0\f$ returns a value \f$W(z)>-1\f$, whereas
-        the other branch, labelled \f$W_{-1}\f$ returns a value \f$W_{-1}(z)<-1\f$. For more
+        the other branch, labeled \f$W_{-1}\f$ returns a value \f$W_{-1}(z)<-1\f$. For more
         details on this function, see the help facility in Maple on the command <tt>LambertW</tt>
         or in Mathematica on the command <tt>ProductLog</tt>. The adopted implementation for the
         function \f$W_0(z)\f$ is a combination of the C-code available from the homepage of <a
@@ -69,7 +69,7 @@ namespace SpecialFunctions
         \f$[-1/e,0[\f$, the equation \f[ z=w\,e^w \f] has two real solutions, one smaller than and
         one greater than \f$-1\f$. These define the two only real branches of this complex
         function: the principle branch \f$W \equiv W_0\f$ returns a value \f$W(z)>-1\f$, whereas
-        the other branch, labelled \f$W_{-1}\f$ returns a value \f$W_{-1}(z)<-1\f$. For more
+        the other branch, labeled \f$W_{-1}\f$ returns a value \f$W_{-1}(z)<-1\f$. For more
         details on this function, see the help facility in Maple on the command <tt>LambertW</tt>
         or in Mathematica on the command <tt>ProductLog</tt>. The adopted implementation for the
         function \f$W_{-1}(z)\f$ is a combination of the C-code available from the homepage of <a

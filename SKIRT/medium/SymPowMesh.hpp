@@ -17,7 +17,7 @@
     innermost bins. The actual distribution is characterized by a single parameter: the bin width
     ratio between the outermost and the innermost bins. This ratio can be larger than one (in which
     case the bin size increases when moving outwards) or smaller than one (in which case the bin
-    size decrease from the centre to the edge of the interval). If the mesh has only one bin, this
+    size decrease from the center to the edge of the interval). If the mesh has only one bin, this
     bin spans the complete interval \f$[0,1]\f$. If the mesh has two bins, each bin spans exactly
     half of the interval \f$[0,1]\f$. */
 class SymPowMesh : public Mesh

@@ -97,7 +97,7 @@ protected:
     double randomZ() const override;
 
     /** This function returns the surface density along a line in the equatorial plane starting at
-        the centre of the coordinate system, i.e. \f[ \Sigma_R = \int_0^\infty \rho(R,z)\,
+        the center of the coordinate system, i.e. \f[ \Sigma_R = \int_0^\infty \rho(R,z)\,
         {\text{d}}R. \f] This value is calculated numerically during setup and stored as a data
         member. */
     double SigmaR() const override;

@@ -882,7 +882,7 @@ void MonteCarloSimulation::peelOffEmission(const PhotonPacket* pp, PhotonPacket*
         const Direction bfkobs = instrument->bfkobs(bfr);
         ppp->launchEmissionPeelOff(pp, bfkobs);
 
-        // if the photon packet is polarised, we have to rotate the Stokes vector into the frame of the instrument
+        // if the photon packet is polarized, we have to rotate the Stokes vector into the frame of the instrument
         if (ppp->isPolarized())
         {
             ppp->rotateIntoPlane(bfkobs, instrument->bfky(bfr));

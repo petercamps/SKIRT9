@@ -37,12 +37,12 @@
     the same number of sub-pixels along each axis of the base quadrilateral. This number of
     sub-pixels is referred to as the HEALPix resolution parameter \f$N_\mathrm{side}\f$. It is
     common practice within the community to restrict \f$N_\mathrm{side}=2^k\f$, with \f$k\f$ an
-    integer order, although this is not strictly required. We will use this parametrisation, as it
+    integer order, although this is not strictly required. We will use this parametrization, as it
     allows for a more efficient pixel location algorithm.
 
     After subdivision, the HEALPix tessellation will contain \f$12N_\mathrm{side}^2\f$ pixels.
-    These pixels are ordered so that their centres lie on \f$4N_\mathrm{side}-1\f$ rings of equal
-    latitude. On each of these rings, pixel centres are equidistantly spaced in longitude, but the
+    These pixels are ordered so that their centers lie on \f$4N_\mathrm{side}-1\f$ rings of equal
+    latitude. On each of these rings, pixel centers are equidistantly spaced in longitude, but the
     number of pixels in each ring, \f$i\f$, depends on the latitude. For pixels with a ring index
     \f$j\in{}[N_\mathrm{side},3N_\mathrm{side}]\f$, the number of pixels in the ring is constant
     and equal to \f$i=4N_\mathrm{side}\f$. Within the polar rings (\f$j < N_\mathrm{side}\f$ or
@@ -51,10 +51,10 @@
     \f$i=4j\f$. For the southern hemisphere, it is equal to \f$i=4(N_\mathrm{side}-j)\f$.
 
     HEALPix pixels can be ordered in two ways, depending on the application of interest. For many
-    analysis tools, a hierarchical ordering is advantageous, whereby the index of neighbouring
+    analysis tools, a hierarchical ordering is advantageous, whereby the index of neighboring
     pixels are related. In practice, this so called \em nested ordering subdivides every base
     HEALPix pixel into a hierarchical quadtree structure. This is the approach used by e.g. the
-    public Planck data maps. For visualisation purposes, the so called \em ring ordering is more
+    public Planck data maps. For visualization purposes, the so called \em ring ordering is more
     appropriate, whereby the pixels are indexed per ring from northern to southern hemisphere, and
     with increasing longitude along each ring.
 

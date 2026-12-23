@@ -43,7 +43,7 @@ class AnnulusGeometry : public SepAxGeometry
 
 protected:
     /** This function verifies the validity of the parameters and calculates the uniform density
-        \f$\rho_0\f$. This density is set by the normalisation condition that the total mass equals
+        \f$\rho_0\f$. This density is set by the normalization condition that the total mass equals
         one, i.e. \f[ \rho_0 = \frac{1}{V} = \frac{1}{(R_{\text{max}}^2 - R_{\text{min}}^2) \pi h}.
         \f] */
     void setupSelfBefore() override;
@@ -65,7 +65,7 @@ protected:
     double randomZ() const override;
 
     /** This function returns the surface density along a line in the equatorial plane starting at
-        the centre of the coordinate system, i.e. \f[ \Sigma_R = \int_0^\infty \rho(R,0)\,
+        the center of the coordinate system, i.e. \f[ \Sigma_R = \int_0^\infty \rho(R,0)\,
         {\text{d}}R. \f] For the annulus geometry, we find \f[ \Sigma_R = \rho_0 (R_{\text{max}} -
         R_{\text{min}}). \f] */
     double SigmaR() const override;

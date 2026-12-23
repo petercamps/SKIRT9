@@ -54,7 +54,7 @@ namespace ElectronScatteringHelper
     intrinsic shape of the emission line. This is accomplished by randomly sampling the emitted
     photon packet energy (wavelength) for a given fluorescence interaction from the appropriate
     line shape. The class uses the results obtained by Hölzer+97, who measured these intrinsic
-    line shapes in the lab and suggested a parameterisation using a number of Lorentzian components
+    line shapes in the lab and suggested a parameterization using a number of Lorentzian components
     for each line. For the fluorescence transitions not in the above list, this class emits photon
     packets at the fixed line energy (wavelength) corresponding to the relevant transition,
     effectively emulating a zero-width line.
@@ -106,7 +106,7 @@ namespace ElectronScatteringHelper
     with a high-resolution wavelength grid, or separate instruments can be configured with
     wavelength grids to resolve specific features of interest.
 
-    Although there is no secondary emission phase, fluorescent emission, which is modelled as
+    Although there is no secondary emission phase, fluorescent emission, which is modeled as
     scattering, does contribute to the secondary emission spectrum. To study this process
     seperately from the background continuum, configure the instrument to record flux components
     seperately and consider the secondary emission component, which includes the fluorescence lines
@@ -192,14 +192,14 @@ namespace ElectronScatteringHelper
     \cdot \sin(\theta/2), \f] with \f$\theta\f$ the scattering angle.
 
     For bound-electron Compton scattering, the cross sections \f$\sigma_{CS, Z}(E)\f$ are available
-    as a table. The normalised scattering phase function for element Z is given by \f[ \Phi_{CS,
+    as a table. The normalized scattering phase function for element Z is given by \f[ \Phi_{CS,
     Z}(\theta, E)= \frac{3}{4}\, \frac{\sigma_T}{\sigma_{CS, Z}(E)}\Big[C^3(\theta, E) + C(\theta,
     E) -C^2(\theta, E)\sin^2\theta\Big] \cdot S_Z(q), \f] with tabulated incoherent scattering
     functions \f$S_Z(q)\f$ and the Compton factor \f$C(\theta, E)\f$ defined as \f[ C(\theta, E) =
     {\Big[{1+\frac{E}{m_ec^2}(1-\cos \theta)\Big]}}^{-1}. \f]
 
     For smooth Rayleigh scattering, the cross sections \f$\sigma_{RSS, Z}(E)\f$ are available as a
-    table (for each H atom in H2, we have \f$2\times \sigma_{RSS, H}(E)\f$). The normalised
+    table (for each H atom in H2, we have \f$2\times \sigma_{RSS, H}(E)\f$). The normalized
     scattering phase function for element Z is given by \f[ \Phi_{RSS, Z}(\theta, E)= \frac{3}{4}\,
     \frac{\sigma_T}{\sigma_{RSS, Z}(E)}\Big[ 1 + \cos^2\theta \Big] \cdot F_Z^2(q), \f] with
     tabulated atomic form factors \f$F_Z(q)\f$, which converge to \f$Z\f$ at small \f$q\f$ and
@@ -207,7 +207,7 @@ namespace ElectronScatteringHelper
 
     Similarly, for anomalous Rayleigh scattering, the cross sections \f$\sigma_{RSA, Z}(E)\f$ are
     available as a table (for each H atom in H2, we have \f$2\times \sigma_{RSA, H}(E)\f$). The
-    normalised scattering phase function for element Z is now given by \f[ \Phi_{RSA, Z}(\theta,
+    normalized scattering phase function for element Z is now given by \f[ \Phi_{RSA, Z}(\theta,
     E)= \frac{3}{4}\, \frac{\sigma_T}{\sigma_{RSA, Z}(E)}\Big[ 1 + \cos^2\theta \Big] \cdot \Big[
     \big(F_Z(q) + F'_Z(E)\big)^2 + {F''_Z}^2(E)\Big], \f] with the same atomic form factors
     \f$F_Z(q)\f$ as before, and tabulated real and imaginary anomalous scattering functions
@@ -235,13 +235,13 @@ namespace ElectronScatteringHelper
     with \f$p_\text{z}\f$ the momentum of the target electron before scattering projected on the
     scattering vector \f$\bf{k}_\text{out}-\bf{k}_\text{in}\f$.
 
-    The momentum distribution of bound electrons in atom \f$Z\f$ is characterised by the
+    The momentum distribution of bound electrons in atom \f$Z\f$ is characterized by the
     corresponding Compton profile \f$J_Z(p_\text{z}c)\f$, which can be interpreted as a probability
     density function for the projected electron momentum \f$p_\text{z}c\f$. Compton profiles for
     all atoms in the photo-absorbing gas are tabulated by Biggs+75.
 
     In addition, the energy transfer from the photon to the electron should be large enough to
-    liberate an electron, i.e. larger than the ionisation potential \f$I_b\f$ of the outer
+    liberate an electron, i.e. larger than the ionization potential \f$I_b\f$ of the outer
     electrons of element Z. This condition is fulfilled only when \f$p_\text{z}c < p_zc_{max}\f$,
     with
 

@@ -71,7 +71,7 @@ public:
     Position generatePosition() const override;
 
     /** This function returns the radial surface density, i.e. the integration of the density along
-        a line in the equatorial plane starting at the centre of the coordinate system, \f[
+        a line in the equatorial plane starting at the center of the coordinate system, \f[
         \Sigma_R = \int_0\infty \rho(R,0)\,{\text{d}}R. \f] For the MGE geometry we find \f[
         \Sigma_R = \sum_j \rho_{0,j} \int_0^\infty \exp\left(-\frac{R^2}{2\sigma_j^2}\right)
         {\text{d}}R = \frac{1}{4\pi} \sum_j \frac{M_j}{q_j\,\sigma_j^2}. \f] */

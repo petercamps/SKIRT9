@@ -91,8 +91,8 @@ public:
         unpolarized state, the zero vector is returned. */
     Direction normal() const { return _normal; }
 
-    /** This function returns true if the Stokes vector represents polarised radiation, and false
-        if it represents unpolarised radiation. */
+    /** This function returns true if the Stokes vector represents polarized radiation, and false
+        if it represents unpolarized radiation. */
     bool isPolarized() const { return _polarized; }
 
     // -------- calculated properties -------

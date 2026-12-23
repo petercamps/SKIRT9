@@ -3,8 +3,8 @@
 ////       © Astronomical Observatory, Ghent University         ////
 ///////////////////////////////////////////////////////////////// */
 
-#ifndef UPDATE_STATUS_HPP
-#define UPDATE_STATUS_HPP
+#ifndef UPDATESTATUS_HPP
+#define UPDATESTATUS_HPP
 
 #include "Basics.hpp"
 

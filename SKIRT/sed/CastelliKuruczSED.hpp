@@ -3,8 +3,8 @@
 ////       © Astronomical Observatory, Ghent University         ////
 ///////////////////////////////////////////////////////////////// */
 
-#ifndef CastelliKuruczSED_HPP
-#define CastelliKuruczSED_HPP
+#ifndef CASTELLIKURUCZSED_HPP
+#define CASTELLIKURUCZSED_HPP
 
 #include "FamilySED.hpp"
 

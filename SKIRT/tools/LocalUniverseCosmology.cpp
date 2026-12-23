@@ -27,6 +27,8 @@ double LocalUniverseCosmology::luminosityDistance() const
     return 0.;
 }
 
+////////////////////////////////////////////////////////////////////
+
 double LocalUniverseCosmology::relativeExpansionRate() const
 {
     return 0.675 / (10. * Constants::pc());

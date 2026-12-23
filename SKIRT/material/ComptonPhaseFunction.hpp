@@ -3,8 +3,8 @@
 ////       © Astronomical Observatory, Ghent University         ////
 ///////////////////////////////////////////////////////////////// */
 
-#ifndef COMPTONPHASEFUNCTION
-#define COMPTONPHASEFUNCTION
+#ifndef COMPTONPHASEFUNCTION_HPP
+#define COMPTONPHASEFUNCTION_HPP
 
 #include "Array.hpp"
 #include "Direction.hpp"

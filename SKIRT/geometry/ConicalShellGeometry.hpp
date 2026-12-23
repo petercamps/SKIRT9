@@ -11,7 +11,7 @@
 ////////////////////////////////////////////////////////////////////
 
 /** The ConicalShellGeometry class is a subclass of the AxGeometry class and describes the geometry
-    of an axisymmetric conical shell which may be present, in addition to the torus, in the centre
+    of an axisymmetric conical shell which may be present, in addition to the torus, in the center
     of active galactic nuclei (AGN). Very similar to the TorusGeometry, this geometry is described
     by a radial power-law density (see Stalevski et al. 2012, MNRAS, 420, 2756–2772) but with two
     finite opening angles, inner and outer. In formula, it is most easily expressed in spherical
@@ -150,7 +150,7 @@ public:
 
     /** This function returns the radial surface density, i.e. the integration of the density along
         a line going through the conical shell, in the plane half way between inner and outer edge
-        of the shell, starting at the centre of the coordinate system, \f[ \Sigma_R = \int_0^\infty
+        of the shell, starting at the center of the coordinate system, \f[ \Sigma_R = \int_0^\infty
         \rho(r,\Delta)\,{\text{d}}r \quad\text{with}\quad \Delta=\frac{\Delta_{\text{in}} +
         \Delta_{\text{out}}}{2}. \f] For the conical shell geometry, \f[ \Sigma_R = A\,
         {\text{e}}^{-q\cos\Delta}\, ( {\text{gln}}_p\, r_{\text{max}} - {\text{gln}}_p\,

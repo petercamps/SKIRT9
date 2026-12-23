@@ -21,7 +21,7 @@
     \frac{L_i}{s_i\,\sqrt{2\pi}} \exp\left(-\frac{v^2}{2s_i^2}\right) \f] where \f$L_i\f$ is the
     (relative) luminosity of the line. The %SED represented by this class is the sum of the
     contributions of all configured lines, \f$L_\lambda(\lambda) = \sum_i L_{\lambda,i}(\lambda)\f$,
-    properly handling any overlap between neighbouring lines.
+    properly handling any overlap between neighboring lines.
 
     The subclass must provide the center wavelength, the velocity dispersion, and the relative
     luminosity for each line, in any order -- this class sorts the lines by wavelength before

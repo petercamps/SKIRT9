@@ -60,7 +60,7 @@ public:
     double randomRadius() const override;
 
     /** This function returns the radial surface density, i.e. the integration of the density along
-        a line starting at the centre of the coordinate system, \f[ \Sigma_r = \int_0^\infty
+        a line starting at the center of the coordinate system, \f[ \Sigma_r = \int_0^\infty
         \rho(r)\,{\text{d}}r. \f] For the gamma geometry, this integral does not converge if
         \f$\gamma\ge 1\f$, otherwise it is equal to \f[ \Sigma_r =
         \frac{1}{2\pi\,b^2\,(1-\gamma)\,(2-\gamma)}. \f] */

@@ -13,6 +13,8 @@ HomogeneousTransform::HomogeneousTransform()
         for (int j = 0; j < 4; j++) _M[i][j] = i == j ? 1. : 0.;
 }
 
+//////////////////////////////////////////////////////////////////////
+
 void HomogeneousTransform::translate(double x, double y, double z)
 {
     HomogeneousTransform transform;

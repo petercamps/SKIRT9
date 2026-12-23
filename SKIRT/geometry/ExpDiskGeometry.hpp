@@ -92,7 +92,7 @@ protected:
     double randomZ() const override;
 
     /** This function returns the surface density along a line in the equatorial plane starting at
-        the centre of the coordinate system, i.e. \f[ \Sigma_R = \int_0\infty \rho(R,0)\,
+        the center of the coordinate system, i.e. \f[ \Sigma_R = \int_0\infty \rho(R,0)\,
         {\text{d}}R. \f] For the exponential disc geometry we find \f[ \Sigma_R = \rho_0 h_R \left(
         {\text{e}}^{-R_{\text{min}}/h_R} - {\text{e}}^{-R_{\text{max}}/h_R} \right), \f] which
         reduces to \f$ \Sigma_R = \rho_0 h_R \f$ if there is no radial truncation and no inner

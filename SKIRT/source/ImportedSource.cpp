@@ -307,6 +307,8 @@ namespace
     thread_local EntitySED t_sed;
 }
 
+////////////////////////////////////////////////////////////////////
+
 namespace
 {
     // an instance of this class offers the velocity interface for an imported entity

@@ -8,9 +8,9 @@
 
 #include "Array.hpp"
 #include "StoredTable.hpp"
-class SimulationItem;
 class SDE_Calculator;
 struct SDE_TemperatureGrid;
+class SimulationItem;
 
 ////////////////////////////////////////////////////////////////////
 

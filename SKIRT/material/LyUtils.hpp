@@ -7,7 +7,6 @@
 #define LYUTILS_HPP
 
 #include "Direction.hpp"
-
 class Configuration;
 class Random;
 

@@ -67,6 +67,8 @@ namespace
     }
 }
 
+////////////////////////////////////////////////////////////////////
+
 namespace
 {
     // parses a stored table starting at the given memory location, verifying that it has the given

@@ -3,8 +3,8 @@
 ////       © Astronomical Observatory, Ghent University         ////
 ///////////////////////////////////////////////////////////////// */
 
-#ifndef NONLTELINEGASMIX_H
-#define NONLTELINEGASMIX_H
+#ifndef NONLTELINEGASMIX_HPP
+#define NONLTELINEGASMIX_HPP
 
 #include "EmittingGasMix.hpp"
 #include "GasLineEmission.hpp"

@@ -66,7 +66,7 @@ public:
     double randomRadius() const override;
 
     /** This function returns the radial surface density, i.e. the integration of
-        the density along a line starting at the centre of the coordinate
+        the density along a line starting at the center of the coordinate
         system, \f[ \Sigma_r = \int_0^\infty \rho(r)\,{\text{d}}r. \f] For the Sersic
         geometry, one finds \f[ \Sigma_r =
         \frac{1}{r_{\text{eff}}^2}\, \frac{b_n^{2n}}{ 2\pi\, \Gamma(2n+1)}. \f] */

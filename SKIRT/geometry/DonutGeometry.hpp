@@ -79,7 +79,7 @@ public:
     Position generatePosition() const override;
 
     /** This function returns the radial surface density, i.e. the integration of the density along
-        a line in the equatorial plane starting at the centre of the coordinate system, \f[
+        a line in the equatorial plane starting at the center of the coordinate system, \f[
         \Sigma_R = \int_0^\infty \rho(R,0)\,{\text{d}}R. \f] For this geometry, \f[ \Sigma_R = A\,2
         r_{\text{small}}. \f] */
     double SigmaR() const override;

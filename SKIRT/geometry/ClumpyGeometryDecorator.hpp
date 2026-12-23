@@ -21,7 +21,7 @@
     clump. If the original geometry is characterized by the density
     \f$\rho_{\text{orig}}({\bf{r}})\f$, the new, clumpy stellar geometry is described by \f[
     \rho({\bf{r}}) = (1-f)\, \rho_{\text{orig}} ({\bf{r}}) + \frac{f}{N} \sum_{i=1}^N
-    W({\bf{r}}-{\bf{r}}_i,h). \f] where \f${\bf{r}}_i\f$ is the location of the centre of the
+    W({\bf{r}}-{\bf{r}}_i,h). \f] where \f${\bf{r}}_i\f$ is the location of the center of the
     \f$i\f$'th clump, each of them randomly drawn from the three-dimensional probability density
     \f$p({\bf{r}})\, {\text{d}}{\bf{r}} = \rho_{\text{orig}}({\bf{r}})\, {\text{d}}{\bf{r}}\f$.
 

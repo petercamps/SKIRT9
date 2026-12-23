@@ -14,41 +14,41 @@
 
 ////////////////////////////////////////////////////////////////////
 
-/** Particle is a simple helper class for working with smoothed particles, usually
-    imported from a smoothed particle hydrodynamical (SPH) simulation. A Particle object
-    holds the particle's center position, smoothing length, and effective mass (after any
-    multipliers have been applied). Isolating these properties in a simple object allows efficient
-    storage and retrieval, for example when organizing smoothed particles in a search structure. */
+// Particle is a simple helper class for working with smoothed particles, usually
+// imported from a smoothed particle hydrodynamical (SPH) simulation. A Particle object
+// holds the particle's center position, smoothing length, and effective mass (after any
+// multipliers have been applied). Isolating these properties in a simple object allows efficient
+// storage and retrieval, for example when organizing smoothed particles in a search structure.
 class ParticleSnapshot::Particle
 {
 public:
-    /** The constructor arguments specify the particle attributes: particle index, coordinates of
-        the center, smoothing length, and effective mass. */
+    // The constructor arguments specify the particle attributes: particle index, coordinates of
+    // the center, smoothing length, and effective mass.
     Particle(double x, double y, double z, double h, double M) : _x(x), _y(y), _z(z), _h(h), _M(M) {}
 
-    /** This function returns the coordinates of the center of the particle. */
+    // This function returns the coordinates of the center of the particle.
     Vec center() const { return Vec(_x, _y, _z); }
 
-    /** This function returns the smoothing length of the particle. */
+    // This function returns the smoothing length of the particle.
     double radius() const { return _h; }
 
-    /** This function returns the bounding box of the particle. */
+    // This function returns the bounding box of the particle.
     Box bounds() const { return Box(_x - _h, _y - _h, _z - _h, _x + _h, _y + _h, _z + _h); }
 
-    /** This function returns the mass of the particle. */
+    // This function returns the mass of the particle.
     double mass() const { return _M; }
 
-    /** This function returns the effective volume of the particle. */
+    // This function returns the effective volume of the particle.
     double volume() const { return _h * _h * _h; }
 
-    /** This function returns the effective density of the particle. */
+    // This function returns the effective density of the particle.
     double density() const { return _M / (_h * _h * _h); }
 
-    /** This function returns the impact radius of the path specified by a starting position and
-        direction relative to the particle center (i.e. the minimum distance between the path and
-        the center). If the path's starting position is located beyond the impact point (the point
-        of minimum distance), the function returns infinity to indicate that the path does not
-        intersect the particle. */
+    // This function returns the impact radius of the path specified by a starting position and
+    // direction relative to the particle center (i.e. the minimum distance between the path and
+    // the center). If the path's starting position is located beyond the impact point (the point
+    // of minimum distance), the function returns infinity to indicate that the path does not
+    // intersect the particle.
     double impact(Vec r, Vec k) const
     {
         // assume that k is normalized so we don't need to divide by its norm

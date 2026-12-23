@@ -8,8 +8,8 @@
 
 #include "SimulationItem.hpp"
 #include "StoredTable.hpp"
-class Random;
 class Box;
+class Random;
 
 //////////////////////////////////////////////////////////////////////
 

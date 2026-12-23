@@ -198,7 +198,7 @@ public:
                     int icur = _i;
                     int jcur = _j;
 
-                    // calculate the distance travelled inside the cell by considering
+                    // calculate the distance traveled inside the cell by considering
                     // the potential exit points for each of the four cell boundaries;
                     // the smallest positive intersection "distance" wins.
                     double ds = DBL_MAX;  // very large, but not infinity (so that infinite values are discarded)

@@ -8,9 +8,9 @@
 
 #include "Array.hpp"
 #include "SimulationItem.hpp"
-class SecondarySource;
 class PhotonPacket;
 class ProbePhotonPacketInterface;
+class SecondarySource;
 
 //////////////////////////////////////////////////////////////////////
 

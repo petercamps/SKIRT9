@@ -106,8 +106,8 @@ private:
         information for photon traversal. */
     struct Face
     {
-        int _ntetra;  // cell index of neighbouring tetrahedron
-        int _nface;   // index of the equivalent face in the neighbouring tetrahedron [0, 3]
+        int _ntetra;  // cell index of neighboring tetrahedron
+        int _nface;   // index of the equivalent face in the neighboring tetrahedron [0, 3]
         Vec _normal;  // outward facing normal
 
         Face() : _ntetra(0), _nface(0) {}

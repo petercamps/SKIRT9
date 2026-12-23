@@ -3,8 +3,8 @@
 ////       © Astronomical Observatory, Ghent University         ////
 ///////////////////////////////////////////////////////////////// */
 
-#ifndef WAVELENGTHGRIDPROBE_HPP
-#define WAVELENGTHGRIDPROBE_HPP
+#ifndef INSTRUMENTWAVELENGTHGRIDPROBE_HPP
+#define INSTRUMENTWAVELENGTHGRIDPROBE_HPP
 
 #include "SpecialtyProbe.hpp"
 class WavelengthGrid;

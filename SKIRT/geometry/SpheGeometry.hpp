@@ -72,7 +72,7 @@ public:
     double SigmaZ() const override;
 
     /** This pure virtual function returns the radial surface density, i.e. the integration of
-        the density along a line starting at the centre of the coordinate
+        the density along a line starting at the center of the coordinate
         system, \f[ \Sigma_r = \int_0^\infty \rho(r)\,{\text{d}}r. \f] */
     virtual double Sigmar() const = 0;
 };

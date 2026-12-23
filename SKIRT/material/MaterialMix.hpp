@@ -11,15 +11,15 @@
 #include "MaterialMixProvider.hpp"
 #include "UpdateStatus.hpp"
 class Configuration;
+class DisjointWavelengthGrid;
 class HistoryScope;
 class MaterialState;
 class MediumState;
-class StateVariableList;
 class PhotonPacket;
 class Random;
+class StateVariableList;
 class StokesVector;
 class WavelengthGrid;
-class DisjointWavelengthGrid;
 
 ////////////////////////////////////////////////////////////////////
 

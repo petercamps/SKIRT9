@@ -264,7 +264,7 @@ public:
                     int jcur = _j;
                     int kcur = _k;
 
-                    // calculate the distance travelled inside the cell by considering
+                    // calculate the distance traveled inside the cell by considering
                     // the potential exit points for each of the six cell boundaries;
                     // the smallest positive intersection "distance" wins.
                     double ds = DBL_MAX;  // very large, but not infinity (so that infinite values are discarded)
@@ -358,7 +358,7 @@ public:
                     // remember the vertical index
                     int kcur = _k;
 
-                    // calculate the distance travelled inside the hole by considering the hole boundary
+                    // calculate the distance traveled inside the hole by considering the hole boundary
                     // and the horizontal planes; the smallest positive intersection "distance" wins.
                     double ds = DBL_MAX;  // very large, but not infinity (so that infinite values are discarded)
                     {

@@ -11,7 +11,7 @@
 ////////////////////////////////////////////////////////////////////
 
 /** The TorusGeometry class is a subclass of the AxGeometry class and describes the geometry of an
-    axisymmetric torus as assumed to be present in the centre of active galactic nuclei (AGN). This
+    axisymmetric torus as assumed to be present in the center of active galactic nuclei (AGN). This
     geometry is described by a radial power-law density with a finite opening angle; see Stalevski
     et al. (2012, MNRAS, 420, 2756–2772) and Granato & Danese (1994, MNRAS, 268, 235). In
     formula, it is most easily expressed in spherical coordinates as \f[ \rho(r,\theta) = A\,
@@ -137,7 +137,7 @@ public:
     Position generatePosition() const override;
 
     /** This function returns the radial surface density, i.e. the integration of the density along
-        a line in the equatorial plane starting at the centre of the coordinate system, \f[
+        a line in the equatorial plane starting at the center of the coordinate system, \f[
         \Sigma_R = \int_0^\infty \rho(R,0)\,{\text{d}}R. \f] For the torus geometry, \f[ \Sigma_R =
         A\, ( {\text{gln}}_p\, r_{\text{max}} - {\text{gln}}_p\, r_{\text{min}} ) \f] with
         \f${\text{gln}}_p\,x\f$ the generalized logarithm defined in SpecialFunctions::gln. */

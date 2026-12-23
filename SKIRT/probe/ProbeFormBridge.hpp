@@ -10,12 +10,12 @@
 #include "Direction.hpp"
 #include "Position.hpp"
 #include <functional>
+class ColumnOutFile;
 class Form;
 class Probe;
 class SimulationItem;
 class Snapshot;
 class SpatialGrid;
-class ColumnOutFile;
 class Units;
 
 //////////////////////////////////////////////////////////////////////
