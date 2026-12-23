@@ -42,6 +42,7 @@ void LineSED::setupSelfBefore()
 
     // construct the cumulative distribution and normalize the luminosities
     double norm = NR::cdf(_Pv, _Lv);
+    if (norm <= 0.) throw FATALERROR("Line SED must have a nonzero luminosity in the source wavelength range");
     _inLv /= norm;
     _Lv /= norm;
 }

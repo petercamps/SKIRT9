@@ -42,6 +42,7 @@ void TabulatedBand::setupSelfBefore()
         double trans = 0.5 * (_transv[i - 1] + _transv[i]);
         norm += trans * dlambda;
     }
+    if (norm <= 0.) throw FATALERROR(typeAndName() + " has no transmission over its complete wavelength range");
 
     // normalize the transmission values
     _transv /= norm;

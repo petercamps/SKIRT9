@@ -33,6 +33,7 @@ void TabulatedSED::setupSelfBefore()
 
     // construct the regular and cumulative distributions
     double norm = NR::cdf<NR::interpolateLogLog>(_lambdav, _pv, _Pv, _inlambdav, _inpv, normalizationWavelengthRange());
+    if (norm <= 0.) throw FATALERROR(typeAndName() + " has no luminosity in the source wavelength range");
 
     // also normalize the intrinsic distribution
     _inpv /= norm;

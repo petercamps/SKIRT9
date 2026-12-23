@@ -108,20 +108,26 @@ void ImportedSource::setupSelfAfter()
         });
         ProcessManager::sumToAll(_Lv);
 
-        // save the bias and biased luminosity and normalize both vectors
+        // remember the total luminosity
+        _L = _Lv.sum();
+
+        // save the bias and biased luminosity and normalize both vectors, unless the source has no luminosity
         if (_snapshot->hasBias())
         {
             _bv.resize(M);
             for (int m = 0; m != M; ++m) _bv[m] = _snapshot->bias(m);
 
             _Lbv = _Lv * _bv;
-            _Lbv /= _Lbv.sum();
-
-            _bv /= _bv.sum();
+            if (_L)
+            {
+                double Lb = _Lbv.sum();
+                if (Lb <= 0.) throw FATALERROR("The bias weights of all imported entities with a luminosity are zero");
+                _Lbv /= Lb;
+                _bv /= _bv.sum();
+            }
         }
 
-        // remember the total luminosity and normalize the vector
-        _L = _Lv.sum();
+        // normalize the luminosities
         if (_L) _Lv /= _L;
     }
 }

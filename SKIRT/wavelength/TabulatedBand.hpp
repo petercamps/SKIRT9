@@ -17,7 +17,8 @@
     more information.
 
     The subclass must load the tabulated data. The scaling of the transmission values is arbitrary
-    because the transmission curve will be normalized by this abstract base class. */
+    because the transmission curve will be normalized by this abstract base class. However, the
+    transmission cannot be zero over the complete wavelength range. */
 class TabulatedBand : public Band
 {
     ITEM_ABSTRACT(TabulatedBand, Band, "a wavelength band (transmission curve) tabulated by the user")

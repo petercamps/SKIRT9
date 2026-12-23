@@ -27,6 +27,9 @@ void ReadFits3DGeometry::setupSelfBefore()
     // Construct a vector with the normalized cumulative density distribution
     double sum = NR::cdf(_Xv, _datacube);
 
+    // Verify that the distribution can be normalized; the condition also catches undefined pixel values
+    if (!(sum > 0.)) throw FATALERROR("Sum of the pixel values in the FITS datacube is not a positive number");
+
     // Normalize the density datacube
     _datacube /= sum * _pixelScale * _pixelScale * _pixelScale;
 

@@ -23,8 +23,10 @@ void ReadFitsGeometry::setupSelfBefore()
         throw FATALERROR("Specified image pixel size does not correspond with the FITS image frame size");
     if (_nz != 1) throw FATALERROR("FITS image contains multiple frames");
 
-    // Normalize the luminosities
-    _image /= _image.sum();
+    // Normalize the luminosities; the condition also catches undefined pixel values
+    double sum = _image.sum();
+    if (!(sum > 0.)) throw FATALERROR("Sum of the pixel values in the FITS image is not a positive number");
+    _image /= sum;
 
     // Construct a vector with the normalized cumulative luminosities
     NR::cdf(_Xv, _image);

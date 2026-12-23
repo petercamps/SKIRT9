@@ -62,7 +62,9 @@ class Snapshot;
     Finally, the input file may include a column specifying a source bias weight for the
     corresponding entity. These bias weights adjust the (relative) number of photon packets
     launched from each entity. This can be used to increase sampling in regions of interest, for
-    example to reduce Monte Carlo noise in the low-luminosity outskirts of a galaxy model.
+    example to reduce Monte Carlo noise in the low-luminosity outskirts of a galaxy model. An
+    entity with a bias weight of zero does not launch any photon packets, and thus at least one of
+    the entities with a nonzero luminosity must have a nonzero bias weight.
     Specifically, the number of photon packets \f$N_m\f$ allocated to entity \f$m\f$ is given by
 
     \f[ N_m =  N_s \left[ (1-\xi) \frac{b_m L_m}{\sum b_m L_m} + \xi \frac{b_m}{\sum b_m} \right] \f]
@@ -71,7 +73,7 @@ class Snapshot;
     is imported bias weight for entity \f$m\f$, \f$L_m\f$ is the luminosity of entity \f$m\f$, and
     \f$\xi\f$ is the value of the \em sourceBias property offered by the SourceSystem class.
     If the \em importBias option for this source is disabled (the default), all bias weights are
-    taken to have a value of \f$b_m=1\f$. The above formule then reduces to
+    taken to have a value of \f$b_m=1\f$. The above formula then reduces to
 
     \f[ N_m =  N_s \left[ (1-\xi) \frac{L_m}{L} + \xi \frac{1}{M} \right] \f]
 

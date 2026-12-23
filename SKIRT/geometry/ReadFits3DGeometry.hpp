@@ -47,7 +47,7 @@ class ReadFits3DGeometry : public GenGeometry
 protected:
     /** This function reads in the .fits datacube. A vector with the normalized cumulative
         distribution in each spaxel is computed, satisfying the condition that the total mass
-        equals 1. */
+        equals 1. The sum of the values in the datacube must be positive. */
     void setupSelfBefore() override;
 
     //======================== Other Functions =======================

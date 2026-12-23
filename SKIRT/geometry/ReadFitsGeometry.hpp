@@ -68,7 +68,8 @@ protected:
     /** This function verifies the validity of the pixel scale, the inclination angle, the number of
         pixels in the x and y direction, the center of the image in x and y coordinates and the
         vertical scale height \f$h_z\f$. A vector of normalized cumulative pixel luminosities is
-        computed, satisfying the condition that the total mass equals 1. */
+        computed, satisfying the condition that the total mass equals 1. The sum of the pixel values
+        in the image must be positive. */
     void setupSelfBefore() override;
 
     //======================== Other Functions =======================

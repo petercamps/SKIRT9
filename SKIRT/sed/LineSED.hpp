@@ -25,7 +25,8 @@
     mechanism for wavelength biasing relies on the specific luminosity.
 
     The subclass must provide the list of wavelengths and corresponding relative luminosities, and
-    this abstract class handles everything else. */
+    this abstract class handles everything else. At least one of the lines in the source wavelength
+    range must have a nonzero luminosity. */
 class LineSED : public SED
 {
     ITEM_ABSTRACT(LineSED, SED, "a spectral energy distribution consisting of discrete lines")

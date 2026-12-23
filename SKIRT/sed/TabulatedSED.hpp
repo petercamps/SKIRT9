@@ -14,7 +14,8 @@
 /** TabulatedSED is an abstract class for representing spectral energy distributions that are
     tabulated by the user in the form of wavelength/luminosity pairs. The wavelengths must be
     listed in increasing or decreasing order. The luminosity outside the range indicated by the
-    first and the last wavelength is considered to be zero.
+    first and the last wavelength is considered to be zero. The luminosity integrated over the
+    source wavelength range must be nonzero.
 
     The subclass must load the tabulated data, and this abstract class handles everything else. */
 class TabulatedSED : public ContSED
