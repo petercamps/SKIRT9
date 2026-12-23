@@ -16,7 +16,7 @@ void MultiParallel::constructThreads(int numThreads)
     // Launch the child threads in a critical section
     {
         std::unique_lock<std::mutex> lock(_mutex);
-        _active.assign(_numThreads, true);
+        _active.assign(_numThreads, 1);
         for (int index = 0; index != _numThreads; ++index)
         {
             _threads.push_back(std::thread(&MultiParallel::run, this, index));
@@ -48,7 +48,7 @@ void MultiParallel::activateThreads()
 {
     // Initialize shared data members and activate threads in a critical section
     std::unique_lock<std::mutex> lock(_mutex);
-    _active.assign(_numThreads, true);
+    _active.assign(_numThreads, 1);
     _exception = nullptr;
     _failed = false;
     _conditionChildren.notify_all();
@@ -79,7 +79,7 @@ void MultiParallel::run(int threadIndex)
             std::unique_lock<std::mutex> lock(_mutex);
 
             // Indicate that this thread is no longer doing work
-            _active[threadIndex] = false;
+            _active[threadIndex] = 0;
 
             // Tell the main thread when all parallel threads are inactive
             if (!threadsActive()) _conditionParent.notify_all();
@@ -116,10 +116,10 @@ void MultiParallel::run(int threadIndex)
 
 ////////////////////////////////////////////////////////////////////
 
-bool MultiParallel::threadsActive()
+bool MultiParallel::threadsActive() const
 {
     // Check for active threads
-    return std::any_of(_active.begin(), _active.end(), [](bool flag) { return flag; });
+    return std::any_of(_active.cbegin(), _active.cend(), [](char flag) { return flag != 0; });
 }
 
 ////////////////////////////////////////////////////////////////////

@@ -78,7 +78,7 @@ private:
     /** This function returns true if at least one of the child threads is still active, and false
         if not. This function does not perform any locking; callers should lock the shared data
         members of this class instance. */
-    bool threadsActive();
+    bool threadsActive() const;
 
     /** This function reports an exception from within any thread. */
     void reportException(std::exception_ptr exception);
@@ -103,7 +103,7 @@ private:
     std::condition_variable _conditionParent;    // the wait condition used by the parent thread
 
     // data members shared by all threads; changes are protected by a mutex
-    std::vector<bool> _active;            // flag for each child thread
+    std::vector<char> _active;            // flag for each child thread (nonzero or zero)
                                           // ... that indicates whether the thread is currently active
     std::exception_ptr _exception;        // the first exception thrown by a child thread,
                                           // ... or null if no exception was thrown

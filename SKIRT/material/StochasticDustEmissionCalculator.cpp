@@ -63,8 +63,8 @@ namespace
 
 // helper struct to construct and store a particular temperature grid and the black-body emissivity spectrum
 // discretized on this temperature grid and on the output wavelength grid;
-// all members are public for ease of use in SDE_Calculator
-struct SDE_TemperatureGrid
+// all members are public for ease of use in GrainCalculator
+struct StochasticDustEmissionCalculator::TemperatureGrid
 {
     // temperature grid (indexed on p)
     Array _Tv;
@@ -73,7 +73,7 @@ struct SDE_TemperatureGrid
     ArrayTable<2> _Bvv;
 
     // constructor
-    SDE_TemperatureGrid(const Array& emlambdav, double Tmin, double Tmax, int NT, double ratio)
+    TemperatureGrid(const Array& emlambdav, double Tmin, double Tmax, int NT, double ratio)
     {
         // build temperature grid (linear if ratio==1)
         NR::buildPowerLawGrid(_Tv, Tmin, Tmax, NT - 1, ratio);
@@ -97,16 +97,16 @@ struct SDE_TemperatureGrid
 // helper class to calculate the temperature probability distribution on a particular fixed temperature grid
 // for a representative grain embedded in a given radiation field (discretized on the input wavelength grid)
 // with support for pre-calculating and storing relevant data relating to the grain/temperature grid combination
-class SDE_Calculator
+class StochasticDustEmissionCalculator::GrainCalculator
 {
 private:
-    const SDE_TemperatureGrid* _grid;  // temperature grid with corresponding black body discretization
-    Triangle<double> _HRm;             // heating rates (indexed on f,i)
-    Triangle<short> _Km;               // radiation field wavelength index k (indexed on f,i), short to save memory
-    vector<int> _firstKv;              // first column i with a radiation field wavelength index in row f, or -1
-    vector<int> _lastKv;               // last column i with a radiation field wavelength index in row f, or -1
-    Array _CRv;                        // cooling rates (indexed on p)
-    Array _planckabsv;                 // Planck-integrated absorption cross sections (indexed on p)
+    const TemperatureGrid* _grid;  // temperature grid with corresponding black body discretization
+    Triangle<double> _HRm;         // heating rates (indexed on f,i)
+    Triangle<short> _Km;           // radiation field wavelength index k (indexed on f,i), short to save memory
+    vector<int> _firstKv;          // first column i with a radiation field wavelength index in row f, or -1
+    vector<int> _lastKv;           // last column i with a radiation field wavelength index in row f, or -1
+    Array _CRv;                    // cooling rates (indexed on p)
+    Array _planckabsv;             // Planck-integrated absorption cross sections (indexed on p)
 
     const Array& _rfdlambdav;  // reference to radiation field wavelength grid bin widths (indexed on k)
     const Array& _emlambdav;   // reference to dust emission wavelength grid (indexed on ell)
@@ -114,9 +114,9 @@ private:
     Array _emsigmaabsv;        // cross sections on dust emission wavelength grid (indexed on ell)
 
 public:
-    SDE_Calculator(SimulationItem* item, const SDE_TemperatureGrid* grid, const WavelengthGrid* rfWLG,
-                   const Array& rflambdav, const Array& rfdlambdav, const Array& emlambdav, const Array& lambdav,
-                   const Array& sigmaabsv, double bulkDensity, double meanMass, const StoredTable<1>& enthalpy)
+    GrainCalculator(SimulationItem* item, const TemperatureGrid* grid, const WavelengthGrid* rfWLG,
+                    const Array& rflambdav, const Array& rfdlambdav, const Array& emlambdav, const Array& lambdav,
+                    const Array& sigmaabsv, double bulkDensity, double meanMass, const StoredTable<1>& enthalpy)
         : _grid(grid), _HRm(grid->_Tv.size()), _Km(grid->_Tv.size()), _CRv(grid->_Tv.size()),
           _planckabsv(grid->_Tv.size()), _rfdlambdav(rfdlambdav), _emlambdav(emlambdav)
     {
@@ -445,18 +445,18 @@ void StochasticDustEmissionCalculator::precalculate(SimulationItem* item, const 
         _emlambdav = dustEmissionWLG->extlambdav();
 
         // build the three temperature grids
-        _gridA = new SDE_TemperatureGrid(_emlambdav, 2., Tuppermax, NTA, ratioA);
-        _gridB = new SDE_TemperatureGrid(_emlambdav, 2., Tuppermax, static_cast<int>(Tuppermax / widthB), ratioB);
-        _gridC = new SDE_TemperatureGrid(_emlambdav, 2., Tuppermax, static_cast<int>(Tuppermax / widthC), ratioC);
+        _gridA = new TemperatureGrid(_emlambdav, 2., Tuppermax, NTA, ratioA);
+        _gridB = new TemperatureGrid(_emlambdav, 2., Tuppermax, static_cast<int>(Tuppermax / widthB), ratioB);
+        _gridC = new TemperatureGrid(_emlambdav, 2., Tuppermax, static_cast<int>(Tuppermax / widthC), ratioC);
     }
 
     // build the three calculators for this bin and add them to the corresponding lists
-    _calculatorsA.push_back(new SDE_Calculator(item, _gridA, radiationFieldWLG, _rflambdav, _rfdlambdav, _emlambdav,
-                                               lambdav, sigmaabsv, bulkDensity, meanMass, enthalpy));
-    _calculatorsB.push_back(new SDE_Calculator(item, _gridB, radiationFieldWLG, _rflambdav, _rfdlambdav, _emlambdav,
-                                               lambdav, sigmaabsv, bulkDensity, meanMass, enthalpy));
-    _calculatorsC.push_back(new SDE_Calculator(item, _gridC, radiationFieldWLG, _rflambdav, _rfdlambdav, _emlambdav,
-                                               lambdav, sigmaabsv, bulkDensity, meanMass, enthalpy));
+    _calculatorsA.push_back(new GrainCalculator(item, _gridA, radiationFieldWLG, _rflambdav, _rfdlambdav, _emlambdav,
+                                                lambdav, sigmaabsv, bulkDensity, meanMass, enthalpy));
+    _calculatorsB.push_back(new GrainCalculator(item, _gridB, radiationFieldWLG, _rflambdav, _rfdlambdav, _emlambdav,
+                                                lambdav, sigmaabsv, bulkDensity, meanMass, enthalpy));
+    _calculatorsC.push_back(new GrainCalculator(item, _gridC, radiationFieldWLG, _rflambdav, _rfdlambdav, _emlambdav,
+                                                lambdav, sigmaabsv, bulkDensity, meanMass, enthalpy));
 
     // remember some other properties for this bin
     _meanMasses.push_back(meanMass);
@@ -535,7 +535,7 @@ Array StochasticDustEmissionCalculator::emissivity(const Array& Jv) const
             if (Tmax - Tmin > deltaTeq && Teq < Tmax)
             {
                 // select the medium or fine temperature grid depending on the temperature range
-                const SDE_Calculator* calculator = (Tmax - Tmin > deltaTmedium) ? _calculatorsB[b] : _calculatorsC[b];
+                const GrainCalculator* calculator = (Tmax - Tmin > deltaTmedium) ? _calculatorsB[b] : _calculatorsC[b];
 
                 // calculate the probabilities over this grid, in the range determined by the coarse calculation
                 calculator->calcProbs(Pv, ioff, t_Am, Tmin, Tmax, myJv);

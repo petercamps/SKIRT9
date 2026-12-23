@@ -13,13 +13,16 @@
 
 ////////////////////////////////////////////////////////////////////
 
-// return true if any of the medium components with the given indices store temperature in the medium state,
-// i.e. have a custom state variable with the standard name for the temperature
-bool hasTemperature(const MediumSystem* ms, const vector<int>& hv)
+namespace
 {
-    for (int h : hv)
-        if (ms->media()[h]->mix()->specificStateVariableInfo().index("T") >= 0) return true;
-    return false;
+    // return true if any of the medium components with the given indices store temperature in the medium state,
+    // i.e. have a custom state variable with the standard name for the temperature
+    bool hasTemperature(const MediumSystem* ms, const vector<int>& hv)
+    {
+        for (int h : hv)
+            if (ms->media()[h]->mix()->specificStateVariableInfo().index("T") >= 0) return true;
+        return false;
+    }
 }
 
 ////////////////////////////////////////////////////////////////////

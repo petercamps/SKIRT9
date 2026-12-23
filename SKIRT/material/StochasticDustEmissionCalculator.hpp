@@ -8,8 +8,6 @@
 
 #include "Array.hpp"
 #include "StoredTable.hpp"
-class SDE_Calculator;
-struct SDE_TemperatureGrid;
 class SimulationItem;
 
 ////////////////////////////////////////////////////////////////////
@@ -130,6 +128,15 @@ public:
         not been called for at least one bin, the behavior of this function is undefined. */
     Array emissivity(const Array& Jv) const;
 
+private:
+    /** Private structure to hold a temperature grid and the corresponding black-body spectra
+        discretized on the dust emission wavelength grid. */
+    struct TemperatureGrid;
+
+    /** Private class to calculate the temperature probability distribution and the emissivity of a
+        representative dust grain using a given temperature grid. */
+    class GrainCalculator;
+
     //======================== Data Members ========================
 
 private:
@@ -140,14 +147,14 @@ private:
     Array _emlambdav;   // dust emission wavelength grid (EMWLG) -- indexed on ell
 
     // temperature grids
-    const SDE_TemperatureGrid* _gridA{nullptr};  // coarse grid
-    const SDE_TemperatureGrid* _gridB{nullptr};  // medium grid
-    const SDE_TemperatureGrid* _gridC{nullptr};  // fine grid
+    const TemperatureGrid* _gridA{nullptr};  // coarse grid
+    const TemperatureGrid* _gridB{nullptr};  // medium grid
+    const TemperatureGrid* _gridC{nullptr};  // fine grid
 
     // calculators for each representative dust grain (size bin) -- indexed on b
-    vector<const SDE_Calculator*> _calculatorsA;  // coarse grid
-    vector<const SDE_Calculator*> _calculatorsB;  // medium grid
-    vector<const SDE_Calculator*> _calculatorsC;  // fine grid
+    vector<const GrainCalculator*> _calculatorsA;  // coarse grid
+    vector<const GrainCalculator*> _calculatorsB;  // medium grid
+    vector<const GrainCalculator*> _calculatorsC;  // fine grid
 
     // other properties for each representative dust grain (size bin) -- indexed on b
     vector<string> _grainTypes;        // the grain type identifier
