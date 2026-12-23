@@ -263,7 +263,7 @@ namespace
     {
         static int child(const Node& node, double x, double y, double z)
         {
-            const double r[3] = {x, y, z};
+            const std::array<double, 3> r = {x, y, z};
             int a = node.axis();
             return node.child() + (r[a] < node.center(a) ? 0 : 1);
         }

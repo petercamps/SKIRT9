@@ -15,6 +15,16 @@
 
 ////////////////////////////////////////////////////////////////////
 
+namespace
+{
+    // This enum lists a constant for each of the walls in a node, used as an index in the list of neighbors.
+    // The x-coordinate increases from BACK to FRONT, the y-coordinate increases from LEFT to RIGHT, and the
+    // z-coordinate increases from BOTTOM to TOP.
+    enum Wall { BACK = 0, FRONT, LEFT, RIGHT, BOTTOM, TOP };
+}
+
+////////////////////////////////////////////////////////////////////
+
 /* The Node class is a helper class used to represent individual nodes in a tree data
    structure. An Node instance can represent a leaf or a nonleaf node. A nonleaf node
    maintains a list of pointers to its children. A leaf node instead keeps a list of pointers
@@ -146,11 +156,6 @@ public:
         while (!node->isLeaf()) node = node->child(r);
         return node;
     }
-
-    /* This enum lists a constant for each of the walls in a node. The x-coordinate increases
-       from BACK to FRONT, the y-coordinate increases from LEFT to RIGHT, and the z-coordinate
-       increases from BOTTOM to TOP. */
-    enum Wall { BACK = 0, FRONT, LEFT, RIGHT, BOTTOM, TOP };
 
     /* This function returns a pointer to the leaf node just beyond a given wall that contains
        the specified position, or null if the specified position is not inside the most likely
@@ -406,21 +411,21 @@ private:
         double dsz = (fabs(kz()) > 1e-15) ? (znext - rz()) / kz() : DBL_MAX;
 
         double ds;
-        Node::Wall wall;
+        Wall wall;
         if (dsx <= dsy && dsx <= dsz)
         {
             ds = dsx;
-            wall = (kx() < 0.0) ? Node::BACK : Node::FRONT;
+            wall = (kx() < 0.0) ? BACK : FRONT;
         }
         else if (dsy <= dsx && dsy <= dsz)
         {
             ds = dsy;
-            wall = (ky() < 0.0) ? Node::LEFT : Node::RIGHT;
+            wall = (ky() < 0.0) ? LEFT : RIGHT;
         }
         else
         {
             ds = dsz;
-            wall = (kz() < 0.0) ? Node::BOTTOM : Node::TOP;
+            wall = (kz() < 0.0) ? BOTTOM : TOP;
         }
         propagater(ds + _grid->_eps);
         setSegment(_node->cellIndex(), ds);

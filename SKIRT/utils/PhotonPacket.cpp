@@ -162,12 +162,11 @@ double PhotonPacket::perceivedWavelength(Vec receiverVelocity, double expansionV
 
 PhotonPacket::ScatteringInfo* PhotonPacket::getScatteringInfo() const
 {
-    for (auto& candidate : _scatteringInfo)
+    for (auto& [h, info] : _scatteringInfo)
     {
-        if (_h == candidate._h) return &candidate;
+        if (h == _h) return &info;
     }
-    _scatteringInfo.emplace_back(_h);
-    return &_scatteringInfo.back();
+    return &_scatteringInfo.emplace_back(_h, ScatteringInfo()).second;
 }
 
 ////////////////////////////////////////////////////////////////////

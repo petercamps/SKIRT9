@@ -10,7 +10,7 @@
 #include "StoredTable.hpp"
 class SimulationItem;
 class SDE_Calculator;
-class SDE_TemperatureGrid;
+struct SDE_TemperatureGrid;
 
 ////////////////////////////////////////////////////////////////////
 

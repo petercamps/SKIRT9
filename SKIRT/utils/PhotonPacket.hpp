@@ -282,14 +282,13 @@ public:
         record for each medium component. */
     void setScatteringComponent(int h) { _h = h; }
 
-    /** This class defines the scattering information record maintained by a photon packet for each
+    /** This struct defines the scattering information record maintained by a photon packet for each
         medium component that needs it. In case some aspects of the scattering event are governed
         by a probability distribution, this information record can be used to ensure that the
         outgoing random walk photon packet and all corresponding peel-off photon packets use the
         same randomly sampled values.
 
-        The following data members have public scope so that they can be directly accessed by
-        client code:
+        The following data members can be directly accessed by client code:
 
         - \em valid: boolean flag, initially false; should be set to true once this record holds
         valid values.
@@ -306,16 +305,8 @@ public:
 
         Apart from initialization by the getScatteringInfo() function as indicated above, the
         client code is fully responsible for writing and reading these fields. */
-    class ScatteringInfo
+    struct ScatteringInfo
     {
-    private:
-        friend class PhotonPacket;
-        int _h;  // the index of the medium component to which this information record belongs
-
-    public:
-        ScatteringInfo(int h) : _h{h} {}  // cannot be private because we use emplace_back to construct
-
-    public:
         bool valid{false};   // true if this record holds valid values
         bool dipole{false};  // true if scattering as a dipole, false if scattering isotropically
         int species{0};      // identifier of the scattering particle species
@@ -326,7 +317,7 @@ public:
     /** This function returns a pointer to the (writable) scattering information record maintained
         for the current medium component as previously set through the setScatteringComponent()
         function. When this function is called for the first time for a new scattering event, the
-        information record will be freshly initialized as described for the ScatteringInfo class.
+        information record will be freshly initialized as described for the ScatteringInfo struct.
         Specifically, the \em valid flag will be false. Subsequent invocations for the same
         scattering event will return the same information record with field values as updated by
         the client code.
@@ -380,7 +371,8 @@ private:
 
     // scattering information
     int _h{0};  // the index of the medium component currently participating in a scattering operation
-    mutable vector<ScatteringInfo> _scatteringInfo;  // list of scattering information records (a cache)
+    mutable vector<std::pair<int, ScatteringInfo>> _scatteringInfo;  // list of scattering information records, each
+                                                                     // with its medium component index (a cache)
 };
 
 ////////////////////////////////////////////////////////////////////

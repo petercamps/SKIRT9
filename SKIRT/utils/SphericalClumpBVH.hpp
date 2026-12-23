@@ -110,9 +110,8 @@ public:
     LeafStatistics leafStatistics() const;
 
 private:
-    class Node
+    struct Node
     {
-    public:
         Box box;         // union of the bounding boxes of all clumps in this node's subtree
         int left;        // index into _nodes of the left child, or -1 if this is a leaf
         int right;       // index into _nodes of the right child, or -1 if this is a leaf

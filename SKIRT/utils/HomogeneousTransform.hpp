@@ -7,6 +7,7 @@
 #define HOMOGENEOUSTRANSFORM_HPP
 
 #include "Vec.hpp"
+#include <array>
 
 //////////////////////////////////////////////////////////////////////
 
@@ -90,7 +91,7 @@ public:
     Vec transform(Vec p) const;
 
 private:
-    double M[4][4];
+    std::array<std::array<double, 4>, 4> _M{};  // the elements of the transformation matrix
 };
 
 //////////////////////////////////////////////////////////////////////

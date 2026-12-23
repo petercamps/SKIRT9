@@ -30,7 +30,7 @@ int BinTreeSpatialGrid::childIndex(const Box& extent, int level, Vec position) c
 {
     Node node(extent, level);
     int a = node.axis();
-    const double r[3] = {position.x(), position.y(), position.z()};
+    const std::array<double, 3> r = {position.x(), position.y(), position.z()};
     return r[a] < node.center(a) ? 0 : 1;
 }
 

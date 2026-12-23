@@ -19,7 +19,7 @@
 #include "SpatialGridPlotFile.hpp"
 #include "StringUtils.hpp"
 #include "Table.hpp"
-#include <set>
+#include <unordered_set>
 #include "container.hh"
 
 ////////////////////////////////////////////////////////////////////
@@ -669,7 +669,7 @@ void VoronoiMeshSnapshot::buildMesh(bool relax)
 
         // discover invalid cells with zero volume and/or with neighbors that are not mutual
         log()->info("Verifying Voronoi tessellation");
-        std::set<int> invalid;
+        std::unordered_set<int> invalid;
         for (int m = 0; m < numCells; m++)
         {
             if (!_cells[m]->volume()) invalid.insert(m);
@@ -701,11 +701,10 @@ void VoronoiMeshSnapshot::buildMesh(bool relax)
         // remove invalid cells and prepare to repeat construction
         log()->warning("Removing sites for " + std::to_string(invalid.size())
                        + " invalid Voronoi cells and reconstructing the tessellation");
-        for (auto it = invalid.begin(); it != invalid.end(); ++it)
+        for (int m : invalid)
         {
-            int m = *it;
             delete _cells[m];
-            _cells[m] = 0;
+            _cells[m] = nullptr;
         }
         numCells = eraseNullPointers(_cells);
         for (int m = 0; m != numCells; ++m) _cells[m]->clear();

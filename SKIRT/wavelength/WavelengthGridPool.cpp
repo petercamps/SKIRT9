@@ -6,7 +6,7 @@
 #include "WavelengthGridPool.hpp"
 #include "FatalError.hpp"
 #include "StringUtils.hpp"
-#include <set>
+#include <unordered_set>
 
 ////////////////////////////////////////////////////////////////////
 
@@ -15,7 +15,7 @@ void WavelengthGridPool::setupSelfBefore()
     SimulationItem::setupSelfBefore();
 
     // verify that the names are unique
-    std::set<string> names;
+    std::unordered_set<string> names;
     for (auto namedGrid : _wavelengthGrids)
     {
         if (!names.insert(namedGrid->name()).second)

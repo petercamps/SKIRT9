@@ -172,9 +172,8 @@ private:
     string _source;          // the origin of the information on the physical columns, for use in error messages
 
     // private type to store column info
-    class ColumnInfo
+    struct ColumnInfo
     {
-    public:
         size_t physColIndex{0};  // one-based physical index of this column in the file
         string title;            // description specified in the file, used to remap columns
         string description;      // official description provided by the program

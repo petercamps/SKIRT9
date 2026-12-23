@@ -259,7 +259,7 @@ private:
         bool ready = false;
 
         // one aggregated Case B emissivity cube Emis(line, T, ne) per species: [0] H I, [1] He I, [2] He II
-        StoredTable<3> cube[3];
+        std::array<StoredTable<3>, 3> cube;
 
         // transition metadata read from each species' line index map (index is 1-based, matching the cube line axis)
         struct MapRow
@@ -269,7 +269,7 @@ private:
             int lower;
             double wav_m;
         };
-        vector<MapRow> map[3];
+        std::array<vector<MapRow>, 3> map;
 
         // per registry line: which cube serves it and at which 1-based line index (cubeId -1 = not a Case B line)
         struct Ref

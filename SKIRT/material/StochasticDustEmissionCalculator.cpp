@@ -61,12 +61,11 @@ namespace
 
 ////////////////////////////////////////////////////////////////////
 
-// helper class to construct and store a particular temperature grid and the black-body emissivity spectrum
+// helper struct to construct and store a particular temperature grid and the black-body emissivity spectrum
 // discretized on this temperature grid and on the output wavelength grid;
 // all members are public for ease of use in SDE_Calculator
-class SDE_TemperatureGrid
+struct SDE_TemperatureGrid
 {
-public:
     // temperature grid (indexed on p)
     Array _Tv;
 

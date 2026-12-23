@@ -9,6 +9,7 @@
 #include "DraineNeutralPAHGrainComposition.hpp"
 #include "DraineSilicateGrainComposition.hpp"
 #include "RangeGrainSizeDistribution.hpp"
+#include <array>
 
 //////////////////////////////////////////////////////////////////////
 
@@ -40,12 +41,12 @@ namespace
     }
 
     // parameterized grain size distribution for pah (whether neutral or ionized)
-    double dnda_pah(double a, double sigma, const double a0[2], const double bc[2])
+    double dnda_pah(double a, double sigma, const std::array<double, 2>& a0, const std::array<double, 2>& bc)
     {
         constexpr double mC = 1.9944e-26;  // mass of C atom in kg
         constexpr double rho = 2.24e3;     // mass density of graphite in kg/m^3
         constexpr double amin = 3.5e-10;   // 3.5 Angstrom in m
-        double B[2];
+        std::array<double, 2> B{};
         for (int i = 0; i < 2; i++)
         {
             double t0 = 3.0 / pow(2 * M_PI, 1.5);
@@ -90,8 +91,8 @@ namespace
     double dnda_pah_mwy(double a)
     {
         constexpr double sigma = 0.4;
-        static constexpr double a0[2] = {3.5e-10, 30e-10};
-        static constexpr double bc[2] = {4.5e-5, 1.5e-5};
+        static constexpr std::array<double, 2> a0 = {3.5e-10, 30e-10};
+        static constexpr std::array<double, 2> bc = {4.5e-5, 1.5e-5};
         return dnda_pah(a, sigma, a0, bc);
     }
 
@@ -121,9 +122,9 @@ namespace
 
     double dnda_pah_lmc(double a)  // Weingartner & Draine 2001, ApJ, 548, 296 -- Table 3 p305
     {
-        constexpr double sigma = 0.4;                        // Milky Way value
-        static constexpr double a0[2] = {3.5e-10, 30e-10};   // Milky Way values
-        static constexpr double bc[2] = {0.75e-5, 0.25e-5};  // 1/6 of Milky Way values
+        constexpr double sigma = 0.4;                                    // Milky Way value
+        static constexpr std::array<double, 2> a0 = {3.5e-10, 30e-10};   // Milky Way values
+        static constexpr std::array<double, 2> bc = {0.75e-5, 0.25e-5};  // 1/6 of Milky Way values
         return dnda_pah(a, sigma, a0, bc);
     }
 

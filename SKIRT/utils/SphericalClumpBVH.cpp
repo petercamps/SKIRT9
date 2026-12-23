@@ -107,12 +107,12 @@ int SphericalClumpBVH::buildRecursive(int begin, int end, int depth)
 
     // centroid bounding box, used to pick a split axis and the bin boundaries along it
     Position c0 = (*_clumps)[_index[begin]].center();
-    double cmin[3] = {c0.x(), c0.y(), c0.z()};
-    double cmax[3] = {c0.x(), c0.y(), c0.z()};
+    std::array<double, 3> cmin = {c0.x(), c0.y(), c0.z()};
+    std::array<double, 3> cmax = cmin;
     for (int i = begin + 1; i != end; ++i)
     {
         Position c = (*_clumps)[_index[i]].center();
-        double v[3] = {c.x(), c.y(), c.z()};
+        const std::array<double, 3> v = {c.x(), c.y(), c.z()};
         for (int a = 0; a != 3; ++a)
         {
             cmin[a] = min(cmin[a], v[a]);

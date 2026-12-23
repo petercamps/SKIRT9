@@ -54,7 +54,7 @@ namespace
     // An alias must match exactly, including case.
     bool isAlias(const string& name, const string& description)
     {
-        static const std::pair<const char*, const char*> aliases[] = {
+        static constexpr std::pair<const char*, const char*> aliases[] = {
             {"x", "position x"},        {"y", "position y"},  {"z", "position z"},        {"vx", "velocity x"},
             {"vy", "velocity y"},       {"vz", "velocity z"}, {"Bx", "magnetic field x"}, {"By", "magnetic field y"},
             {"Bz", "magnetic field z"}, {"h", "size h"},      {"T", "temperature"},       {"Z", "metallicity"}};
