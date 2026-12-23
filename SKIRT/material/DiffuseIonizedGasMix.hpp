@@ -12,6 +12,7 @@
 #include "StateVariableList.hpp"
 #include "StoredTable.hpp"
 #include <array>
+#include <atomic>
 
 //////////////////////////////////////////////////////////////////////
 
@@ -562,7 +563,9 @@ public:
         in the volume integral of the ionized hydrogen density compared to the previous iteration.
         The fraction of converged cells is kept in a series of the iteration history with grid
         lifetime; the volume integrals of the ionized hydrogen density and of the n_HII-weighted
-        ion fractions are aggregates recorded by the medium system. */
+        ion fractions are aggregates recorded by the medium system. The first invocation also logs
+        the number of cells affected by the density ceiling and by the limits of the abundance
+        tables, as counted by initializeSpecificState(). */
     bool isSpecificStateConverged(int numCells, int numUpdated, int numNotConverged,
                                   const HistoryScope& history) const override;
 
@@ -754,6 +757,16 @@ private:
 
     // Cached density ceiling in m^-3 (0 = disabled), set in setupSelfBefore from maxHydrogenDensity
     double _maxNH_m3 = 0.;
+
+    // Diagnostic numbers of cells, counted in initializeSpecificState() by parallel threads, and logged during the
+    // first invocation of isSpecificStateConverged(). Cells with imported N and C abundances outside the range covered
+    // by the cross of the stored table get T/kappa values clamped to the end points of the table. These data members
+    // are mutable because these functions are const; they serve only for logging and do not affect the results.
+    mutable std::atomic<int> _numCellsCapped{0};       // cells with a density capped to the ceiling
+    mutable std::atomic<int> _numCellsPerCell{0};      // cells with imported per-cell abundances
+    mutable std::atomic<int> _numCellsOutOfCrossN{0};  // ... of which the N abundance is outside of the cross
+    mutable std::atomic<int> _numCellsOutOfCrossC{0};  // ... of which the C abundance is outside of the cross
+    mutable bool _cellCountsLogged{false};             // becomes true when the numbers have been logged
 
     // Cached upper edge of the transition table's logU axis, where it meets the standard
     // table, set in setupSelfBefore. Used when selecting between the two tables.

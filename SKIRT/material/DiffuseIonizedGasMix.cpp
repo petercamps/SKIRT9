@@ -14,6 +14,7 @@
 #include "Log.hpp"
 #include "MaterialState.hpp"
 #include "PhotonPacket.hpp"
+#include "ProcessManager.hpp"
 #include "Random.hpp"
 #include "SnapshotParameter.hpp"
 #include "StringUtils.hpp"
@@ -124,18 +125,6 @@ namespace
         {63, "nHII_weighted_x_SII", "nHII_x_SII"},
     };
     constexpr int numIonFracAggs = sizeof(ionFracAggTable) / sizeof(ionFracAggTable[0]);
-
-    // Density ceiling diagnostic (incremented in initializeSpecificState, logged in isSpecificStateConverged)
-    std::atomic<int> densityCeilingCount{0};
-    bool densityCeilingLogged{false};
-
-    // PerCell out-of-cross diagnostic (incremented in initializeSpecificState PerCell branch,
-    // logged once in isSpecificStateConverged). Cells with imported (n_N, n_C / n_H) implying
-    // dN, dC outside the stab cross get endpoint-clamped T/kappa from the stab interpolation.
-    std::atomic<int> dNoutOfCrossCount{0};
-    std::atomic<int> dCoutOfCrossCount{0};
-    std::atomic<int> perCellTotalCount{0};
-    bool dCrossLogged{false};
 
     // ----- Abundance helpers (mass-preserving Gutkin compensation) -----
     // Element-mass-per-H at solar pattern: m_X * n_X/n_H using GASS10 _solarAbundances values.
@@ -698,7 +687,7 @@ void DiffuseIonizedGasMix::initializeSpecificState(MaterialState* state, const A
             if (nHm3 > _maxNH_m3)
             {
                 state->setNumberDensity(_maxNH_m3 * (1.0 + yHe));
-                ++densityCeilingCount;
+                ++_numCellsCapped;
             }
         }
 
@@ -722,9 +711,9 @@ void DiffuseIonizedGasMix::initializeSpecificState(MaterialState* state, const A
             const double n_N_imported = _metalAbundances[1](state);
             const double dN_cell = std::log10(std::max(n_N_imported, eps) / std::max(_solarAbundances[1] * Zfrac, eps));
             const double dC_cell = std::log10(std::max(n_C_imported, eps) / std::max(_solarAbundances[0] * Zfrac, eps));
-            if (dN_cell < _stabDNmin || dN_cell > _stabDNmax) ++dNoutOfCrossCount;
-            if (dC_cell < _stabDCmin || dC_cell > _stabDCmax) ++dCoutOfCrossCount;
-            ++perCellTotalCount;
+            if (dN_cell < _stabDNmin || dN_cell > _stabDNmax) ++_numCellsOutOfCrossN;
+            if (dC_cell < _stabDCmin || dC_cell > _stabDCmax) ++_numCellsOutOfCrossC;
+            ++_numCellsPerCell;
         }
 
         // PerCell mode reads the 9th snapshot column (n_He/n_H) here, overwriting the
@@ -901,30 +890,30 @@ bool DiffuseIonizedGasMix::isSpecificStateConverged(int /*numCells*/, int numUpd
 
     auto log = find<Log>();
 
-    // Log density ceiling count once (cells were capped in initializeSpecificState)
-    if (!densityCeilingLogged && _maxNH_m3 > 0.)
+    // Log the numbers of cells counted in initializeSpecificState once, summed over all processes because each process
+    // initializes only some of the cells
+    if (!_cellCountsLogged)
     {
-        int nCapped = densityCeilingCount.load();
+        _cellCountsLogged = true;
+        Array countv = {static_cast<double>(_numCellsCapped), static_cast<double>(_numCellsPerCell),
+                        static_cast<double>(_numCellsOutOfCrossN), static_cast<double>(_numCellsOutOfCrossC)};
+        ProcessManager::sumToAll(countv);
+        int nCapped = static_cast<int>(countv[0]);
+        int total = static_cast<int>(countv[1]);
+        int nOutN = static_cast<int>(countv[2]);
+        int nOutC = static_cast<int>(countv[3]);
+
+        // Density ceiling
         if (nCapped > 0)
             log->info("Density ceiling: " + std::to_string(nCapped)
                       + " cells capped to nH = " + StringUtils::toString(maxHydrogenDensity(), 'e', 3) + " cm^-3");
-        densityCeilingLogged = true;
-    }
 
-    // Log PerCell out-of-cross summary once (cells flagged in initializeSpecificState).
-    if (!dCrossLogged && abundanceMode() == AbundanceMode::PerCell)
-    {
-        int total = perCellTotalCount.load();
+        // Per-cell abundances outside of the stab cross
         if (total > 0)
-        {
-            int nOutN = dNoutOfCrossCount.load();
-            int nOutC = dCoutOfCrossCount.load();
             log->info("PerCell out-of-cross: dN " + std::to_string(nOutN) + "/" + std::to_string(total) + " ("
                       + StringUtils::toString(100.0 * nOutN / total, 'f', 2) + "%);" + " dC " + std::to_string(nOutC)
                       + "/" + std::to_string(total) + " (" + StringUtils::toString(100.0 * nOutC / total, 'f', 2) + "%)"
                       + "  [outside-cross cells get endpoint-clamped T/kappa]");
-        }
-        dCrossLogged = true;
     }
 
     // Compact single-line summary: header + 3 criteria flags.
