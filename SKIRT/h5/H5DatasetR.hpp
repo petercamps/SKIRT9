@@ -34,7 +34,7 @@ class H5DatasetR final : public H5ObjectR
 private:
     /** This constructor takes ownership of the specified handle for an open HDF5 dataset. The
         second argument specifies the location of the dataset. */
-    H5DatasetR(std::int64_t handle, string path);
+    H5DatasetR(std::int64_t handle, const string& path);
 
     //======================== Other Functions =======================
 

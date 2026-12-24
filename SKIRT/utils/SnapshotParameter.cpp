@@ -7,7 +7,8 @@
 
 //////////////////////////////////////////////////////////////////////
 
-SnapshotParameter::SnapshotParameter(Identifier identifier, string description, string quantity, string defaultUnit)
+SnapshotParameter::SnapshotParameter(Identifier identifier, const string& description, const string& quantity,
+                                     const string& defaultUnit)
     : _identifier(identifier), _description(description), _quantity(quantity), _defaultUnit(defaultUnit)
 {}
 

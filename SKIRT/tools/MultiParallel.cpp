@@ -124,13 +124,13 @@ bool MultiParallel::threadsActive() const
 
 ////////////////////////////////////////////////////////////////////
 
-void MultiParallel::reportException(std::exception_ptr exception)
+void MultiParallel::reportException(const std::exception_ptr& exception)
 {
     // Need to lock, in case multiple threads throw simultaneously
     std::unique_lock<std::mutex> lock(_mutex);
     if (!_exception)  // only store the first exception thrown
     {
-        _exception = std::move(exception);
+        _exception = exception;
 
         // Make the other threads stop doing work; they must not exit, because the parent thread waits
         // until each of them has become inactive

@@ -91,7 +91,8 @@ namespace
 
     // load data from resource file with N columns into a vector of structs of type S that can be constructed
     // from an array with N elements, and return that vector
-    template<class S, int N> vector<S> loadStruct(const SimulationItem* item, string filename, string description)
+    template<class S, int N>
+    vector<S> loadStruct(const SimulationItem* item, const string& filename, const string& description)
     {
         vector<S> result;
         TextInFile infile(item, filename, description, true);

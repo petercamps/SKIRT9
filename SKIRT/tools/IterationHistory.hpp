@@ -108,8 +108,8 @@ public:
         or with an aggregation rule. The optional quantity is a quantity name known to the Units
         class; it is used only for output. The returned reference remains valid for the lifetime of
         the history. */
-    ScalarSeries& scalarSeries(const SimulationItem* item, int id, int depth, Lifetime lifetime, string description,
-                               string quantity = string());
+    ScalarSeries& scalarSeries(const SimulationItem* item, int id, int depth, Lifetime lifetime,
+                               const string& description, const string& quantity = string());
 
     /** This function returns the aggregate series with the key (item, id), creating it if needed
         with the specified aggregation rule and simulation lifetime. If the series exists with a
@@ -118,14 +118,15 @@ public:
         records the value of the series after setup and after each medium state update, so the
         series must be declared during setup. The returned reference remains valid for the lifetime
         of the history. */
-    ScalarSeries& aggregateSeries(const SimulationItem* item, int id, const AggregationRule& rule, int depth = 2,
-                                  string description = string(), string quantity = string());
+    ScalarSeries& aggregateSeries(const SimulationItem* item, int id, AggregationRule rule, int depth = 2,
+                                  const string& description = string(), const string& quantity = string());
 
     /** This function returns the cell window with the key (item, id), creating it for the
         specified number of cells if needed. The function throws a fatal error if the window exists
         with a different lifetime. The returned reference remains valid for the lifetime of the
         history. */
-    CellWindow& cellWindow(const SimulationItem* item, int id, int numCells, Lifetime lifetime, string description);
+    CellWindow& cellWindow(const SimulationItem* item, int id, int numCells, Lifetime lifetime,
+                           const string& description);
 
     //======== Retrieving series ========
 

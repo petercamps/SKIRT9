@@ -11,7 +11,7 @@
 namespace
 {
     // returns a description of the specified key for use in error messages
-    string keyDescription(const SeriesKey& key)
+    string keyDescription(SeriesKey key)
     {
         string item = key.item ? key.item->type() : "no item";
         return "series " + std::to_string(key.id) + " of " + item;
@@ -52,7 +52,7 @@ void IterationHistory::beginIteration()
 ////////////////////////////////////////////////////////////////////
 
 ScalarSeries& IterationHistory::scalarSeries(const SimulationItem* item, int id, int depth, Lifetime lifetime,
-                                             string description, string quantity)
+                                             const string& description, const string& quantity)
 {
     SeriesKey key{item, id};
     auto position = _scalars.find(key);
@@ -75,8 +75,8 @@ ScalarSeries& IterationHistory::scalarSeries(const SimulationItem* item, int id,
 
 ////////////////////////////////////////////////////////////////////
 
-ScalarSeries& IterationHistory::aggregateSeries(const SimulationItem* item, int id, const AggregationRule& rule,
-                                                int depth, string description, string quantity)
+ScalarSeries& IterationHistory::aggregateSeries(const SimulationItem* item, int id, AggregationRule rule, int depth,
+                                                const string& description, const string& quantity)
 {
     SeriesKey key{item, id};
     auto position = _scalars.find(key);
@@ -101,7 +101,7 @@ ScalarSeries& IterationHistory::aggregateSeries(const SimulationItem* item, int 
 ////////////////////////////////////////////////////////////////////
 
 CellWindow& IterationHistory::cellWindow(const SimulationItem* item, int id, int numCells, Lifetime lifetime,
-                                         string description)
+                                         const string& description)
 {
     SeriesKey key{item, id};
     auto position = _windows.find(key);

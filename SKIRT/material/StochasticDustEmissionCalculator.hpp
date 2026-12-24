@@ -111,7 +111,7 @@ public:
         wavelength grid specified as an argument. Furthermore, the function precalculates the
         heating and cooling rates used for the stochastic probability calculations, barring the
         input radiation field dependency, again on each of the constructed temperature grids. */
-    void precalculate(SimulationItem* item, const Array& lambdav, const Array& sigmaabsv, string grainType,
+    void precalculate(SimulationItem* item, const Array& lambdav, const Array& sigmaabsv, const string& grainType,
                       double bulkDensity, double meanMass, const StoredTable<1>& enthalpy);
 
     /** This function returns the size of the memory, in bytes, allocated by the precalculate()

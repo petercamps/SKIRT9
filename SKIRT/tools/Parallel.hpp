@@ -68,7 +68,7 @@ public:
          The index chunk sizes are determined automatically to achieve optimal load balancing given
          the available parallel resources, while still maximally reducing the overhead of handing
          out the chunks. */
-    virtual void call(size_t maxIndex, std::function<void(size_t firstIndex, size_t numIndices)> target) = 0;
+    virtual void call(size_t maxIndex, const std::function<void(size_t firstIndex, size_t numIndices)>& target) = 0;
 };
 
 ////////////////////////////////////////////////////////////////////

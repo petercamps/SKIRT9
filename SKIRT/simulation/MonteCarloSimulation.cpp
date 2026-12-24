@@ -713,7 +713,7 @@ void MonteCarloSimulation::wait(const std::string& scope)
 
 ////////////////////////////////////////////////////////////////////
 
-void MonteCarloSimulation::initProgress(string segment, size_t numTotal)
+void MonteCarloSimulation::initProgress(const string& segment, size_t numTotal)
 {
     _segment = segment;
 

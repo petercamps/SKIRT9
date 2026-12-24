@@ -24,8 +24,8 @@ public:
 
     /** This function returns the scalar series with the key (item, id), as described for
         IterationHistory::scalarSeries(). */
-    ScalarSeries& scalarSeries(int id, int depth, IterationHistory::Lifetime lifetime, string description,
-                               string quantity = string()) const
+    ScalarSeries& scalarSeries(int id, int depth, IterationHistory::Lifetime lifetime, const string& description,
+                               const string& quantity = string()) const
     {
         return _history->scalarSeries(_item, id, depth, lifetime, description, quantity);
     }

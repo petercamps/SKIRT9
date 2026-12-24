@@ -70,7 +70,7 @@ public:
     /** This function returns the wavelength grid in the pool with the specified name. If there is
         no such grid, the function throws a fatal error listing the available names. The function
         does not require the pool to have been set up, and it does not set up the returned grid. */
-    WavelengthGrid* grid(string name) const;
+    WavelengthGrid* grid(const string& name) const;
 
     /** This function returns the default wavelength grid for instruments and probes, i.e. the pool
         grid named by the \em defaultGridName property, or the null pointer if that property is

@@ -485,7 +485,7 @@ namespace
 
     // calls the specified function with the name and the access flags of the file of each object held open by this
     // process; the caller must hold the lock
-    template<class Function> void forEachOpenObject(Function function)
+    template<class Function> void forEachOpenObject(const Function& function)
     {
         ssize_t count = H5Fget_obj_count(H5F_OBJ_ALL, H5F_OBJ_ALL);
         if (count <= 0) return;

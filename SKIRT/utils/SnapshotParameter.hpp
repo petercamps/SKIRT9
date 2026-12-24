@@ -40,7 +40,8 @@ public:
 private:
     /** This constructor initializes a snapshot parameter object with the given information for
         each field. The constructor is private; use one of the factory functions instead. */
-    SnapshotParameter(Identifier identifier, string description, string quantity, string defaultUnit);
+    SnapshotParameter(Identifier identifier, const string& description, const string& quantity,
+                      const string& defaultUnit);
 
 public:
     /** This function returns a SnapshotParameter instance of type InitialMass with default units

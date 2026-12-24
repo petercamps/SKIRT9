@@ -96,7 +96,8 @@ void ColumnOutFile::setLongDescription(const string& longDescription)
 
 ////////////////////////////////////////////////////////////////////
 
-void ColumnOutFile::addColumn(const string& quantityDescription, string unitDescription, char format, int precision)
+void ColumnOutFile::addColumn(const string& quantityDescription, const string& unitDescription, char format,
+                              int precision)
 {
     if (_isOpen) throw FATALERROR("A column was added to an output file after writing to the file");
     _header.push_back({true, quantityDescription, unitDescription.empty() ? "1" : unitDescription, format, precision});

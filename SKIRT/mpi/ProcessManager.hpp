@@ -66,7 +66,7 @@ public:
     /** This function sets the specified callback function as the usage logger, which is called
         with diagnostic messages bracketing each MPI operation. Initially, the logger is cleared.
         */
-    static void setLogger(std::function<void(string)> logger);
+    static void setLogger(const std::function<void(string)>& logger);
 
     /** This function clears the usage logger so that it is no longer called. */
     static void clearLogger();

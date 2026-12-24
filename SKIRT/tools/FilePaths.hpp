@@ -292,7 +292,7 @@ public:
     void setOutputPath(const string& value);
 
     /** Sets the prefix for output file names; the default is empty (i.e. no prefix). */
-    void setOutputPrefix(string value);
+    void setOutputPrefix(const string& value);
 
     /** Returns the prefix for output file names. */
     string outputPrefix() const;
@@ -373,7 +373,7 @@ public:
         false otherwise. The filename should \em not include any directory segments (just the base
         filename and filename extension). The function searches the list of available resource
         files as described in the class header. */
-    static bool hasResource(string name);
+    static bool hasResource(const string& name);
 
     /** This function returns the absolute canonical path for a resource file with the specified
         filename. The filename should \em not include any directory segments (just the base

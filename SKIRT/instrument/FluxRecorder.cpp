@@ -68,7 +68,7 @@ FluxRecorder::FluxRecorder(const SimulationItem* parentItem) : _parentItem{paren
 
 ////////////////////////////////////////////////////////////////////
 
-void FluxRecorder::setSimulationInfo(string instrumentName, bool hasMedium, bool hasMediumEmission)
+void FluxRecorder::setSimulationInfo(const string& instrumentName, bool hasMedium, bool hasMediumEmission)
 {
     _instrumentName = instrumentName;
     _hasMedium = hasMedium;
@@ -157,7 +157,7 @@ void FluxRecorder::includeSurfaceBrightnessForDistant(int numPixelsX, int numPix
 
 void FluxRecorder::includeSurfaceBrightnessForLocal(int numPixelsX, int numPixelsY, double solidAnglePerPixel,
                                                     double incrementX, double incrementY, double centerX,
-                                                    double centerY, string quantityXY)
+                                                    double centerY, const string& quantityXY)
 {
     _includeSurfaceBrightness = true;
     _local = true;
@@ -199,7 +199,7 @@ void FluxRecorder::includeFluxDensityForEscapeBins(const vector<double>& skyFrac
 
 void FluxRecorder::includeDataCubesForEscapeBins(int numPixelsX, int numPixelsY, const vector<int>& pixelIndices,
                                                  double incrementX, double incrementY, double centerX, double centerY,
-                                                 string quantityXY)
+                                                 const string& quantityXY)
 {
     _writeEscapeDataCubes = true;
     _numPixelsX = numPixelsX;

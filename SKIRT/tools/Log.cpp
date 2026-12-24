@@ -166,7 +166,7 @@ void Log::infoIfElapsed(string message, size_t numDone)
 
 ////////////////////////////////////////////////////////////////////
 
-void Log::warning(string message, bool store)
+void Log::warning(const string& message, bool store)
 {
     // Pass the message to the linked log
     if (_link) _link->warning(message, false);
@@ -208,7 +208,7 @@ void Log::success(const string& message)
 
 ////////////////////////////////////////////////////////////////////
 
-void Log::error(string message, bool store)
+void Log::error(const string& message, bool store)
 {
     // Pass the message to the linked log
     if (_link) _link->error(message, false);

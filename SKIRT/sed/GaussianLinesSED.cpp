@@ -60,7 +60,7 @@ void GaussianLinesSED::getWavelengthsAndLuminosities(Array& lambdav, Array& pv) 
     vector<Line> linev(numLines);
     for (size_t i = 0; i != numLines; ++i)
         linev[i] = Line{inlambdav[i], inlambdav[i] * indispersionv[i] / Constants::c(), inLv[i]};
-    std::sort(linev.begin(), linev.end(), [](const Line& l1, const Line& l2) { return l1.lambda < l2.lambda; });
+    std::sort(linev.begin(), linev.end(), [](Line l1, Line l2) { return l1.lambda < l2.lambda; });
 
     // verify that at least one line falls inside the source wavelength range, so that normalization
     // (performed by the TabulatedSED base class) does not silently fail

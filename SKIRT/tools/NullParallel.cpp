@@ -11,7 +11,7 @@ NullParallel::NullParallel(int /*threadCount*/) {}
 
 ////////////////////////////////////////////////////////////////////
 
-void NullParallel::call(size_t /*maxIndex*/, std::function<void(size_t, size_t)> /*target*/)
+void NullParallel::call(size_t /*maxIndex*/, const std::function<void(size_t, size_t)>& /*target*/)
 {
     // Do nothing
 }

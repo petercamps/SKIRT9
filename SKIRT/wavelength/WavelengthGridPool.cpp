@@ -29,7 +29,7 @@ void WavelengthGridPool::setupSelfBefore()
 
 ////////////////////////////////////////////////////////////////////
 
-WavelengthGrid* WavelengthGridPool::grid(string name) const
+WavelengthGrid* WavelengthGridPool::grid(const string& name) const
 {
     for (auto namedGrid : _wavelengthGrids)
         if (namedGrid->name() == name) return namedGrid->wavelengthGrid();

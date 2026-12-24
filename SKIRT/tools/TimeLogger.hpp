@@ -25,7 +25,7 @@ public:
     /** The constructor logs a start message with level Info to the specified log instance, and
         stores the current time for use by the destructor. The start message is formed by prefixing
         the specified scope name with the string "Starting ". */
-    TimeLogger(Log* log, string scope);
+    TimeLogger(Log* log, const string& scope);
 
     /** The destructor logs a finish message with level Success to the log instance specified in
         the constructor. The finish message is formed by prefixing the specified scope name with

@@ -78,7 +78,8 @@ public:
         associates a given dictionary resource file with it by calling the open() function taking a
         dictionary filename. Refer to that function for a description of the arguments and of its
         operation. */
-    StoredTableDictionary(const SimulationItem* item, string filename, string axes, string quantity)
+    StoredTableDictionary(const SimulationItem* item, const string& filename, const string& axes,
+                          const string& quantity)
     {
         open(item, filename, axes, quantity);
     }
@@ -107,7 +108,7 @@ public:
         This function (1) locates the dictionary resource file, (2) acquires a memory map on it, and
         (3) builds an in-memory index of its members. If any of these steps fail, or if the
         dictionary turns out to have no usable members, the function throws a fatal error. */
-    void open(const SimulationItem* item, string filename, string axes, string quantity)
+    void open(const SimulationItem* item, const string& filename, const string& axes, const string& quantity)
     {
         StoredTableDictionary_Impl::open(item, filename, _filePath, _index);
         _axes = axes;
@@ -126,7 +127,7 @@ public:
         not. The \em name argument specifies the filename the member would have if it were a
         stand-alone stored table resource file, without any directory segments; the mandatory ".stab"
         filename extension is added if needed. */
-    bool has(string name) const { return StoredTableDictionary_Impl::has(_index, name); }
+    bool has(const string& name) const { return StoredTableDictionary_Impl::has(_index, name); }
 
     /** This function spawns and returns, by value, a StoredTable<N> for the member of this
         dictionary with the given name, sharing this dictionary's memory map rather than mapping a
@@ -143,7 +144,7 @@ public:
         its axes and quantity must match the specifications passed to this dictionary's own
         constructor or open() function, exactly as described for StoredTable<N>::open(). The optional
         \em clampFirstAxis argument has the same meaning as for StoredTable<N>::open(). */
-    StoredTable<N> open(string name, bool clampFirstAxis = true) const
+    StoredTable<N> open(const string& name, bool clampFirstAxis = true) const
     {
         size_t byteOffset = StoredTableDictionary_Impl::locate(_index, _filePath, name);
         return StoredTable<N>(_filePath, byteOffset, _filePath + ":" + name, _axes, _quantity, clampFirstAxis);

@@ -1073,7 +1073,7 @@ public:
     /** This function invokes the given callback function with the material state for the specified
         cell and medium component as a single argument, and returns the resulting floating point
         value. The function is intended for specialty probing and should be used with restraint. */
-    double callWithMaterialState(std::function<double(const MaterialState* mst)> callback, int m, int h) const;
+    double callWithMaterialState(const std::function<double(const MaterialState* mst)>& callback, int m, int h) const;
 
     //======================== Data Members ========================
 

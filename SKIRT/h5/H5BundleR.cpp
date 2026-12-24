@@ -8,7 +8,7 @@
 
 ////////////////////////////////////////////////////////////////////
 
-H5BundleR::H5BundleR(std::int64_t handle, string path) : H5ObjectR(handle, "HDF5 bundle", std::move(path)) {}
+H5BundleR::H5BundleR(std::int64_t handle, const string& path) : H5ObjectR(handle, "HDF5 bundle", path) {}
 
 ////////////////////////////////////////////////////////////////////
 

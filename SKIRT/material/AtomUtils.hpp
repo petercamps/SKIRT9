@@ -14,7 +14,7 @@ class AtomUtils final
 {
 public:
     /** This function returns the atomic number of the specified elements. */
-    static int atomToZ(string element);
+    static int atomToZ(const string& element);
 
     /** This function returns the mass of the specified atomic number in SI units. */
     static double mass(int Z);

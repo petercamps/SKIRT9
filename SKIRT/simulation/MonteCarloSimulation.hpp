@@ -490,7 +490,7 @@ private:
 
     /** This function initializes the progress counter used in logprogress() for the specified
         segment and logs the number of photon packets to be processed. */
-    void initProgress(string segment, size_t numTotal);
+    void initProgress(const string& segment, size_t numTotal);
 
     /** This function logs a progress message for the segment specified in the initprogress()
         function if the previous message was issued at least some time interval ago. The function

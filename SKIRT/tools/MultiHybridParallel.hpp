@@ -56,7 +56,7 @@ public:
         exception in that process only, without informing the other processes. These would then wait
         forever, so the program must call the ProcessManager::abort() function after reporting the
         error. */
-    void call(size_t maxIndex, std::function<void(size_t firstIndex, size_t numIndices)> target) override;
+    void call(size_t maxIndex, const std::function<void(size_t firstIndex, size_t numIndices)>& target) override;
 
 private:
     /** The function to do the actual work, one chunk at a time. */

@@ -109,7 +109,7 @@ public:
         the process name, if multiprocessing mode is used. If the second argument is true or
         omitted, the warning message is also stored for later retrieval (e.g., at the end of the
         simulation). This function is thread-safe. */
-    void warning(string message, bool store = true);
+    void warning(const string& message, bool store = true);
 
     /** Logs an informational message (i.e. at level Success). In multiprocessing mode, only the
         success messages of the root processes are actually logged. If verbose mode is enabled,
@@ -122,7 +122,7 @@ public:
         process name, if multiprocessing mode is used. If the second argument is true or omitted,
         the warning message is also stored for later retrieval (e.g., at the end of the
         simulation). This function is thread-safe. */
-    void error(string message, bool store = true);
+    void error(const string& message, bool store = true);
 
 protected:
     /** This pure virtual function must be implemented in a subclass to actually output the

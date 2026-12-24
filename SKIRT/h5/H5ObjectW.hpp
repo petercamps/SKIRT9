@@ -40,7 +40,7 @@ protected:
         second argument names the kind of object (bundle or dataset), and the third argument
         specifies the location of the object, in the form <tt>filepath:objectpath</tt>. Both are
         used in error messages. */
-    H5ObjectW(std::int64_t handle, const char* kind, string path);
+    H5ObjectW(std::int64_t handle, const char* kind, const string& path);
 
     /** The destructor releases the underlying HDF5 resource, if any. */
     ~H5ObjectW();

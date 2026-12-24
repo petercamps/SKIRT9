@@ -2260,7 +2260,7 @@ void MediumSystem::growCellData(const vector<int>& subdividedCells, const vector
     for (int m = numOldCells; m != _numCells; ++m) resize(m);
 
     // verify that each per-cell data structure has grown to the new number of cells
-    auto verify = [this](size_t size, size_t expected, string name) {
+    auto verify = [this](size_t size, size_t expected, const string& name) {
         if (size != expected)
             throw FATALERROR("The size of the " + name + " (" + std::to_string(size)
                              + ") does not match the number of cells after dynamic refinement ("
@@ -2679,7 +2679,8 @@ bool MediumSystem::updateDynamicRefinement(double numPackets)
 
 ////////////////////////////////////////////////////////////////////
 
-double MediumSystem::callWithMaterialState(std::function<double(const MaterialState*)> callback, int m, int h) const
+double MediumSystem::callWithMaterialState(const std::function<double(const MaterialState*)>& callback, int m,
+                                           int h) const
 {
     MaterialState mst(_state, m, h);
     return callback(&mst);

@@ -70,7 +70,8 @@ private:
     /** This constructor initializes a state variiable object with the given information for each
         field. The constructor is private; to construct a StateVariable instance, use one of
         the factory functions instead. */
-    StateVariable(Identifier identifier, int customIndex, string description, string quantity, char format);
+    StateVariable(Identifier identifier, int customIndex, const string& description, const string& quantity,
+                  char format);
 
 public:
     /** This function returns a StateVariable instance of type Volume. */

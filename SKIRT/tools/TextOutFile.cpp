@@ -162,7 +162,7 @@ void TextOutFile::flush()
 
 ////////////////////////////////////////////////////////////////////
 
-void TextOutFile::writeRow(vector<double> values)
+void TextOutFile::writeRow(const vector<double>& values)
 {
     writeRowPrivate(values.size(), values.data());
 }

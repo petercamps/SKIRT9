@@ -121,7 +121,7 @@ public:
         string, and formatting, as described for the TextOutFile::addColumn() function. The format
         and precision apply only to a regular file. Columns must be added before the first row is
         written. */
-    void addColumn(const string& quantityDescription, string unitDescription = string(), char format = 'e',
+    void addColumn(const string& quantityDescription, const string& unitDescription = string(), char format = 'e',
                    int precision = 9);
 
     /** This function adds a comment that further describes the contents of the file. In a regular

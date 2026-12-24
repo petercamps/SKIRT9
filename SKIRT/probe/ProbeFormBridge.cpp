@@ -30,9 +30,9 @@ ProbeFormBridge::ProbeFormBridge(const Probe* probe, const Form* form) : _probe{
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeFormBridge::writeQuantity(string fileid, string projectedFileid, const string& quantity,
-                                    const string& projectedQuantity, string description, string projectedDescription,
-                                    ScalarValueInCell valueInCell)
+void ProbeFormBridge::writeQuantity(const string& fileid, const string& projectedFileid, const string& quantity,
+                                    const string& projectedQuantity, const string& description,
+                                    const string& projectedDescription, const ScalarValueInCell& valueInCell)
 {
     _type = Type::GridScalarAccumulated;
 
@@ -55,9 +55,9 @@ void ProbeFormBridge::writeQuantity(string fileid, string projectedFileid, const
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeFormBridge::writeQuantity(string fileid, const string& quantity, string description,
-                                    string projectedDescription, ScalarValueInCell valueInCell,
-                                    WeightInCell weightInCell)
+void ProbeFormBridge::writeQuantity(const string& fileid, const string& quantity, const string& description,
+                                    const string& projectedDescription, const ScalarValueInCell& valueInCell,
+                                    const WeightInCell& weightInCell)
 {
     _type = Type::GridScalarAveraged;
 
@@ -81,9 +81,9 @@ void ProbeFormBridge::writeQuantity(string fileid, const string& quantity, strin
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeFormBridge::writeQuantity(string fileid, const string& quantity, string description,
-                                    string projectedDescription, VectorValueInCell valueInCell,
-                                    WeightInCell weightInCell)
+void ProbeFormBridge::writeQuantity(const string& fileid, const string& quantity, const string& description,
+                                    const string& projectedDescription, const VectorValueInCell& valueInCell,
+                                    const WeightInCell& weightInCell)
 {
     _type = Type::GridVectorAveraged;
 
@@ -110,10 +110,11 @@ void ProbeFormBridge::writeQuantity(string fileid, const string& quantity, strin
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeFormBridge::writeQuantity(string fileid, string projectedFileid, const string& quantity,
-                                    const string& projectedQuantity, string description, string projectedDescription,
-                                    const Array& axis, string axisUnit, AddColumnDefinitions addColumnDefinitions,
-                                    CompoundValueInCell valueInCell)
+void ProbeFormBridge::writeQuantity(const string& fileid, const string& projectedFileid, const string& quantity,
+                                    const string& projectedQuantity, const string& description,
+                                    const string& projectedDescription, const Array& axis, const string& axisUnit,
+                                    const AddColumnDefinitions& addColumnDefinitions,
+                                    const CompoundValueInCell& valueInCell)
 {
     _type = Type::GridCompoundAccumulated;
 
@@ -137,10 +138,11 @@ void ProbeFormBridge::writeQuantity(string fileid, string projectedFileid, const
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeFormBridge::writeQuantity(string fileid, string projectedFileid, string unit, string projectedUnit,
-                                    double projectedUnitFactor, string description, string projectedDescription,
-                                    const Array& axis, string axisUnit, AddColumnDefinitions addColumnDefinitions,
-                                    CompoundValueInCell valueInCell)
+void ProbeFormBridge::writeQuantity(const string& fileid, const string& projectedFileid, const string& unit,
+                                    const string& projectedUnit, double projectedUnitFactor, const string& description,
+                                    const string& projectedDescription, const Array& axis, const string& axisUnit,
+                                    const AddColumnDefinitions& addColumnDefinitions,
+                                    const CompoundValueInCell& valueInCell)
 {
     _type = Type::GridCompoundAccumulated;
 
@@ -164,9 +166,10 @@ void ProbeFormBridge::writeQuantity(string fileid, string projectedFileid, strin
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeFormBridge::writeQuantity(string fileid, string unit, string description, string projectedDescription,
-                                    const Array& axis, string axisUnit, AddColumnDefinitions addColumnDefinitions,
-                                    CompoundValueInCell valueInCell, WeightInCell weightInCell)
+void ProbeFormBridge::writeQuantity(const string& fileid, const string& unit, const string& description,
+                                    const string& projectedDescription, const Array& axis, const string& axisUnit,
+                                    const AddColumnDefinitions& addColumnDefinitions,
+                                    const CompoundValueInCell& valueInCell, const WeightInCell& weightInCell)
 {
     _type = Type::GridCompoundAveraged;
 
@@ -191,9 +194,10 @@ void ProbeFormBridge::writeQuantity(string fileid, string unit, string descripti
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeFormBridge::writeQuantity(string fileid, string projectedFileid, const string& quantity,
-                                    const string& projectedQuantity, string description, string projectedDescription,
-                                    ScalarValueAtPosition valueAtPosition, ScalarValueAlongPath valueAlongPath)
+void ProbeFormBridge::writeQuantity(const string& fileid, const string& projectedFileid, const string& quantity,
+                                    const string& projectedQuantity, const string& description,
+                                    const string& projectedDescription, const ScalarValueAtPosition& valueAtPosition,
+                                    const ScalarValueAlongPath& valueAlongPath)
 {
     _type = Type::InputScalar;
 
@@ -217,9 +221,10 @@ void ProbeFormBridge::writeQuantity(string fileid, string projectedFileid, const
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeFormBridge::writeQuantity(string fileid, string projectedFileid, const string& quantity,
-                                    const string& projectedQuantity, string description, string projectedDescription,
-                                    VectorValueAtPosition valueAtPosition, VectorValueAlongPath valueAlongPath)
+void ProbeFormBridge::writeQuantity(const string& fileid, const string& projectedFileid, const string& quantity,
+                                    const string& projectedQuantity, const string& description,
+                                    const string& projectedDescription, const VectorValueAtPosition& valueAtPosition,
+                                    const VectorValueAlongPath& valueAlongPath)
 {
     _type = Type::InputVector;
 
@@ -246,10 +251,12 @@ void ProbeFormBridge::writeQuantity(string fileid, string projectedFileid, const
 
 ////////////////////////////////////////////////////////////////////
 
-void ProbeFormBridge::writeQuantity(string fileid, string projectedFileid, string unit, string projectedUnit,
-                                    string description, string projectedDescription, const Array& axis, string axisUnit,
-                                    AddColumnDefinitions addColumnDefinitions, CompoundValueAtPosition valueAtPosition,
-                                    CompoundValueAlongPath valueAlongPath)
+void ProbeFormBridge::writeQuantity(const string& fileid, const string& projectedFileid, const string& unit,
+                                    const string& projectedUnit, const string& description,
+                                    const string& projectedDescription, const Array& axis, const string& axisUnit,
+                                    const AddColumnDefinitions& addColumnDefinitions,
+                                    const CompoundValueAtPosition& valueAtPosition,
+                                    const CompoundValueAlongPath& valueAlongPath)
 {
     _type = Type::InputCompound;
 
@@ -277,7 +284,7 @@ void ProbeFormBridge::writeQuantity(string fileid, string projectedFileid, strin
 void ProbeFormBridge::writeQuantity(const string& fileid, const string& projectedFileid, const string& quantity,
                                     const string& projectedQuantity, const string& description,
                                     const string& projectedDescription, const vector<const Snapshot*>& snapshots,
-                                    ScalarValueInEntity valueInEntity)
+                                    const ScalarValueInEntity& valueInEntity)
 {
     // define the call-back function to retrieve an accumulated value at a given position
     auto valueAtPosition = [&snapshots, valueInEntity](Position bfr) {
@@ -311,7 +318,7 @@ void ProbeFormBridge::writeQuantity(const string& fileid, const string& projecte
 
 void ProbeFormBridge::writeQuantity(const string& fileid, const string& quantity, const string& description,
                                     const string& projectedDescription, const vector<const Snapshot*>& snapshots,
-                                    ScalarValueInEntity valueInEntity, WeightInEntity weightInEntity)
+                                    const ScalarValueInEntity& valueInEntity, const WeightInEntity& weightInEntity)
 {
     // define the call-back function to retrieve an averaged value at a given position
     auto valueAtPosition = [&snapshots, valueInEntity, weightInEntity](Position bfr) {
@@ -355,7 +362,7 @@ void ProbeFormBridge::writeQuantity(const string& fileid, const string& quantity
 
 void ProbeFormBridge::writeQuantity(const string& fileid, const string& quantity, const string& description,
                                     const string& projectedDescription, const vector<const Snapshot*>& snapshots,
-                                    VectorValueInEntity valueInEntity, WeightInEntity weightInEntity)
+                                    const VectorValueInEntity& valueInEntity, const WeightInEntity& weightInEntity)
 {
     // define the call-back function to retrieve an averaged value at a given position
     auto valueAtPosition = [&snapshots, valueInEntity, weightInEntity](Position bfr) {

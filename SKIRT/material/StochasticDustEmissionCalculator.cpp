@@ -402,7 +402,7 @@ StochasticDustEmissionCalculator::~StochasticDustEmissionCalculator()
 ////////////////////////////////////////////////////////////////////
 
 void StochasticDustEmissionCalculator::precalculate(SimulationItem* item, const Array& lambdav, const Array& sigmaabsv,
-                                                    string grainType, double bulkDensity, double meanMass,
+                                                    const string& grainType, double bulkDensity, double meanMass,
                                                     const StoredTable<1>& enthalpy)
 {
     auto config = item->find<Configuration>();

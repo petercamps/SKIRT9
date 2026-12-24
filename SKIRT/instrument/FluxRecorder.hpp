@@ -220,7 +220,7 @@ public:
         In order of appearance, the arguments specify the name of the associated instrument,
         whether the simulation includes at least some media, and whether the simulation includes
         emission from those media. */
-    void setSimulationInfo(string instrumentName, bool hasMedium, bool hasMediumEmission);
+    void setSimulationInfo(const string& instrumentName, bool hasMedium, bool hasMediumEmission);
 
     /** This function configures the wavelength grid for the instrument, if applicable. */
     void setWavelengthGrid(const WavelengthGrid* lambdagrid);
@@ -287,7 +287,7 @@ public:
         This function should not be called for a distant instrument. */
     void includeSurfaceBrightnessForLocal(int numPixelsX, int numPixelsY, double solidAnglePerPixel, double incrementX,
                                           double incrementY, double centerX, double centerY,
-                                          string quantityXY = string());
+                                          const string& quantityXY = string());
 
     /** This function enables recording of escape spectra for an escape instrument, i.e. the flux
         densities of the radiation escaping from the model for each wavelength and for each of a
@@ -310,7 +310,7 @@ public:
         for the metadata in the output file, as described for includeSurfaceBrightnessForLocal(). */
     void includeDataCubesForEscapeBins(int numPixelsX, int numPixelsY, const vector<int>& pixelIndices,
                                        double incrementX, double incrementY, double centerX, double centerY,
-                                       string quantityXY = string());
+                                       const string& quantityXY = string());
 
     /** This function completes the configuration of the recorder. It must be called after any of
         the configuration functions, and before the first invocation of the detect() function. */

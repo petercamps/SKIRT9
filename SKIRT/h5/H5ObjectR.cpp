@@ -8,8 +8,8 @@
 
 ////////////////////////////////////////////////////////////////////
 
-H5ObjectR::H5ObjectR(std::int64_t handle, const char* kind, string path)
-    : _handle(handle), _kind(kind), _path(std::move(path))
+H5ObjectR::H5ObjectR(std::int64_t handle, const char* kind, const string& path)
+    : _handle(handle), _kind(kind), _path(path)
 {}
 
 ////////////////////////////////////////////////////////////////////

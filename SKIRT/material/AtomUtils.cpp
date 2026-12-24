@@ -27,7 +27,7 @@ namespace
 
 ////////////////////////////////////////////////////////////////////
 
-int AtomUtils::atomToZ(string element)
+int AtomUtils::atomToZ(const string& element)
 {
     return atomMap.at(element);
 }

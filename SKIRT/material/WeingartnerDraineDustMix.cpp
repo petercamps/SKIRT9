@@ -41,7 +41,7 @@ namespace
     }
 
     // parameterized grain size distribution for pah (whether neutral or ionized)
-    double dnda_pah(double a, double sigma, const std::array<double, 2>& a0, const std::array<double, 2>& bc)
+    double dnda_pah(double a, double sigma, std::array<double, 2> a0, std::array<double, 2> bc)
     {
         constexpr double mC = 1.9944e-26;  // mass of C atom in kg
         constexpr double rho = 2.24e3;     // mass density of graphite in kg/m^3

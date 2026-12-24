@@ -115,7 +115,7 @@ public:
         where adjacent values are seperated by a space. The values are formatted according to the
         'format' and 'precision' specified by the addColumn function. If the number of values in the
         list does not match the number of columns, a FatalError is thrown. */
-    void writeRow(vector<double> values);
+    void writeRow(const vector<double>& values);
 
     /** This template function writes the specified list of values to the text file, on a single
         row where adjacent values are seperated by a space. The values are formatted according to

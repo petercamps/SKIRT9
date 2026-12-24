@@ -331,7 +331,7 @@ void FilePaths::setOutputPath(const string& value)
 
 ////////////////////////////////////////////////////////////////////
 
-void FilePaths::setOutputPrefix(string value)
+void FilePaths::setOutputPrefix(const string& value)
 {
     _outputPrefix = value;
 }
@@ -359,7 +359,7 @@ std::pair<string, string> FilePaths::output(const SimulationItem* item, const st
     if (!inserted)
     {
         const OutputFile& earlier = position->second;
-        auto isSamePair = [&earlier, item](const std::pair<const SimulationItem*, const SimulationItem*>& pair) {
+        auto isSamePair = [&earlier, item](std::pair<const SimulationItem*, const SimulationItem*> pair) {
             return (pair.first == earlier.item && pair.second == item)
                    || (pair.first == item && pair.second == earlier.item);
         };
@@ -470,7 +470,7 @@ void FilePaths::verifyBundleOutput(const string& bundlePath) const
 
 ////////////////////////////////////////////////////////////////////
 
-bool FilePaths::hasResource(string name)
+bool FilePaths::hasResource(const string& name)
 {
     std::call_once(_initialized, findResources);
 

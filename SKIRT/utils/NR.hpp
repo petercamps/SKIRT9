@@ -461,7 +461,7 @@ public:
         specified as a separate argument. The source function is called once for each index
         \f$i=0,\dots,N-1\f$. The target array is resized appropriately and replaced by the
         cumulative distribution. */
-    template<typename Functor> static double cdf(Array& Pv, int n, Functor pv)
+    template<typename Functor> static double cdf(Array& Pv, int n, const Functor& pv)
     {
         Pv.resize(n + 1);  // also sets Pv[0] to zero
         for (int i = 0; i < n; i++) Pv[i + 1] = Pv[i] + pv(i);

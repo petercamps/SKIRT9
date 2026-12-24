@@ -244,10 +244,11 @@ namespace
 
 ////////////////////////////////////////////////////////////////////
 
-XRayIonicGasMix::XRayIonicGasMix(SimulationItem* parent, string ions, vector<double> abundances, double temperature,
-                                 ElectronScattering electronScattering, bool resonantScattering, bool setup)
-    : _ions(std::move(ions)), _abundances(std::move(abundances)), _temperature(temperature),
-      _electronScattering(electronScattering), _resonantScattering(resonantScattering)
+XRayIonicGasMix::XRayIonicGasMix(SimulationItem* parent, const string& ions, const vector<double>& abundances,
+                                 double temperature, ElectronScattering electronScattering, bool resonantScattering,
+                                 bool setup)
+    : _ions(ions), _abundances(abundances), _temperature(temperature), _electronScattering(electronScattering),
+      _resonantScattering(resonantScattering)
 {
     if (setup)
     {

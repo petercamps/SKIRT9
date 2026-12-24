@@ -69,7 +69,7 @@ BoxSearch::BoxSearch() {}
 
 ////////////////////////////////////////////////////////////////////
 
-void BoxSearch::loadEntities(int numEntities, std::function<Box(int)> bounds,
+void BoxSearch::loadEntities(int numEntities, const std::function<Box(int)>& bounds,
                              const std::function<bool(int, const Box&)>& intersects)
 {
     // abort if there are no entities

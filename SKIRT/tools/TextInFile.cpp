@@ -115,7 +115,7 @@ TextInFile::~TextInFile()
 
 ////////////////////////////////////////////////////////////////////
 
-void TextInFile::useColumns(string columns)
+void TextInFile::useColumns(const string& columns)
 {
     _columns.useColumns(columns);
 }
@@ -129,7 +129,7 @@ void TextInFile::matchColumns()
 
 ////////////////////////////////////////////////////////////////////
 
-void TextInFile::addColumn(const string& description, const string& quantity, string defaultUnit)
+void TextInFile::addColumn(const string& description, const string& quantity, const string& defaultUnit)
 {
     _columns.addColumn(description, quantity, defaultUnit);
 }

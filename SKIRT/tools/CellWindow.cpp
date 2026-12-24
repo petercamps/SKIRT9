@@ -7,7 +7,7 @@
 
 ////////////////////////////////////////////////////////////////////
 
-CellWindow::CellWindow(SeriesKey key, int numCells, string description)
+CellWindow::CellWindow(SeriesKey key, int numCells, const string& description)
     : _key{key}, _description{description}, _sums(max(numCells, 0))
 {}
 

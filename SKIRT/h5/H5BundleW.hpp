@@ -40,7 +40,7 @@ class H5BundleW final : public H5ObjectW
 private:
     /** This constructor takes ownership of the specified handle for an open HDF5 group. The
         second argument specifies the location of the group. */
-    H5BundleW(std::int64_t handle, string path);
+    H5BundleW(std::int64_t handle, const string& path);
 
     //======================== Other Functions =======================
 

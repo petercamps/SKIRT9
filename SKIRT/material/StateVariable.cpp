@@ -9,7 +9,8 @@
 
 //////////////////////////////////////////////////////////////////////
 
-StateVariable::StateVariable(Identifier identifier, int customIndex, string description, string quantity, char format)
+StateVariable::StateVariable(Identifier identifier, int customIndex, const string& description, const string& quantity,
+                             char format)
     : _identifier(identifier), _customIndex(customIndex), _description(description), _quantity(quantity),
       _format(format)
 {}

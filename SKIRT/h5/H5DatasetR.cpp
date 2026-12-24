@@ -8,7 +8,7 @@
 
 ////////////////////////////////////////////////////////////////////
 
-H5DatasetR::H5DatasetR(std::int64_t handle, string path) : H5ObjectR(handle, "HDF5 dataset", std::move(path)) {}
+H5DatasetR::H5DatasetR(std::int64_t handle, const string& path) : H5ObjectR(handle, "HDF5 dataset", path) {}
 
 ////////////////////////////////////////////////////////////////////
 

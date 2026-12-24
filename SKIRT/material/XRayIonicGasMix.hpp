@@ -462,8 +462,9 @@ public:
 
     /** This explicit constructor is used to create a new instance of the class. It is used by the
         XRayIonicGasMixFamily class to create a new instance for each cell. */
-    explicit XRayIonicGasMix(SimulationItem* parent, string ions, vector<double> abundances, double temperature,
-                             ElectronScattering electronScattering, bool resonantScattering, bool setup);
+    explicit XRayIonicGasMix(SimulationItem* parent, const string& ions, const vector<double>& abundances,
+                             double temperature, ElectronScattering electronScattering, bool resonantScattering,
+                             bool setup);
 
     /** The destructor destructs the phase function helpers that were created during setup. */
     ~XRayIonicGasMix() override;

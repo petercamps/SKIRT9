@@ -9,7 +9,7 @@
 
 ////////////////////////////////////////////////////////////////////
 
-H5SuiteR::H5SuiteR(std::int64_t handle, string path) : H5ObjectR(handle, "HDF5 suite", std::move(path)) {}
+H5SuiteR::H5SuiteR(std::int64_t handle, const string& path) : H5ObjectR(handle, "HDF5 suite", path) {}
 
 ////////////////////////////////////////////////////////////////////
 

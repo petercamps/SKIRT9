@@ -72,8 +72,7 @@ namespace
 
 //////////////////////////////////////////////////////////////////////
 
-TetraMeshSpatialGrid::Tetra::Tetra(const vector<Vec>& vertices, const FourIndices& vertexIndices,
-                                   const FourFaces& faces)
+TetraMeshSpatialGrid::Tetra::Tetra(const vector<Vec>& vertices, FourIndices vertexIndices, const FourFaces& faces)
     : _vertices(vertices), _vertexIndices(vertexIndices), _faces(faces)
 {
     double xmin = DBL_MAX;
@@ -361,7 +360,7 @@ void TetraMeshSpatialGrid::removeInvalid()
     _numVertices = _vertices.size();
 
     // remove vertices outside of the domain
-    auto verticesEnd = std::remove_if(_vertices.begin(), _vertices.end(), [this](const Vec& vertex) {
+    auto verticesEnd = std::remove_if(_vertices.begin(), _vertices.end(), [this](Vec vertex) {
         if (!contains(vertex)) return true;  // remove vertex
         return false;
     });

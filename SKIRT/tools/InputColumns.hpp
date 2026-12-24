@@ -39,7 +39,7 @@ public:
         pointer if this information should not be logged. The last argument describes the origin
         of the information on the physical columns, for use in error messages; for example "file
         header" or "bundle". */
-    InputColumns(Units* units, Log* log, string source);
+    InputColumns(Units* units, Log* log, const string& source);
 
     //==================== Declaring the columns ===================
 

@@ -9,7 +9,7 @@
 
 ////////////////////////////////////////////////////////////////////
 
-H5BundleW::H5BundleW(std::int64_t handle, string path) : H5ObjectW(handle, "HDF5 bundle", std::move(path)) {}
+H5BundleW::H5BundleW(std::int64_t handle, const string& path) : H5ObjectW(handle, "HDF5 bundle", path) {}
 
 ////////////////////////////////////////////////////////////////////
 

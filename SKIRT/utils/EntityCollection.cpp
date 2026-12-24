@@ -63,7 +63,7 @@ std::pair<double, double> EntityCollection::average(const std::function<double(i
 
 ////////////////////////////////////////////////////////////////////
 
-double EntityCollection::averageValue(std::function<double(int)> value, const std::function<double(int)>& weight)
+double EntityCollection::averageValue(const std::function<double(int)>& value, const std::function<double(int)>& weight)
 {
     auto numEntities = _entities.size();
     if (numEntities == 0) return 0.;
@@ -92,7 +92,7 @@ std::pair<Vec, double> EntityCollection::average(const std::function<Vec(int m)>
 
 ////////////////////////////////////////////////////////////////////
 
-Vec EntityCollection::averageValue(std::function<Vec(int)> value, const std::function<double(int)>& weight)
+Vec EntityCollection::averageValue(const std::function<Vec(int)>& value, const std::function<double(int)>& weight)
 {
     auto numEntities = _entities.size();
     if (numEntities == 0) return Vec();

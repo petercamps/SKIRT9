@@ -22,7 +22,7 @@ MultiHybridParallel::~MultiHybridParallel()
 
 ////////////////////////////////////////////////////////////////////
 
-void MultiHybridParallel::call(size_t maxIndex, std::function<void(size_t, size_t)> target)
+void MultiHybridParallel::call(size_t maxIndex, const std::function<void(size_t, size_t)>& target)
 {
     // Copy the target function so it can be invoked from the child threads
     _target = target;

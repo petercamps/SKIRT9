@@ -135,7 +135,7 @@ private:
     public:
         /** This constructor initializes the tetrahedron by setting its fields and calculating the
             bounding box and centroid. */
-        Tetra(const vector<Vec>& vertices, const FourIndices& vertexIndices, const FourFaces& faces);
+        Tetra(const vector<Vec>& vertices, FourIndices vertexIndices, const FourFaces& faces);
 
         /** This function finds a face that is not the leaving face which can act as the entering
             face in the traversal algorithm. */

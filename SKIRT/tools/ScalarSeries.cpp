@@ -7,7 +7,7 @@
 
 ////////////////////////////////////////////////////////////////////
 
-ScalarSeries::ScalarSeries(SeriesKey key, int depth, string description, string quantity)
+ScalarSeries::ScalarSeries(SeriesKey key, int depth, const string& description, const string& quantity)
     : _key{key}, _description{description}, _quantity{quantity}, _values(max(depth, 1))
 {}
 
@@ -65,7 +65,7 @@ void ScalarSeries::grow(int newDepth)
 
 ////////////////////////////////////////////////////////////////////
 
-void ScalarSeries::setAggregationRule(const AggregationRule& rule)
+void ScalarSeries::setAggregationRule(AggregationRule rule)
 {
     _hasRule = true;
     _rule = rule;

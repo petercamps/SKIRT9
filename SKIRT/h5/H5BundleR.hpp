@@ -28,7 +28,7 @@ class H5BundleR final : public H5ObjectR
 private:
     /** This constructor takes ownership of the specified handle for an open HDF5 group. The
         second argument specifies the location of the group. */
-    H5BundleR(std::int64_t handle, string path);
+    H5BundleR(std::int64_t handle, const string& path);
 
     //======================== Other Functions =======================
 

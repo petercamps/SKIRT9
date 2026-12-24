@@ -81,7 +81,7 @@ private:
     bool threadsActive() const;
 
     /** This function reports an exception from within any thread. */
-    void reportException(std::exception_ptr exception);
+    void reportException(const std::exception_ptr& exception);
 
     //========= Functions to be implemented by subclasses ==========
 

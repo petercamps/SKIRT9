@@ -25,7 +25,7 @@ private:
 
     /** This constructor creates a window with the specified key, number of cells, and
         description, with all running sums at zero. */
-    CellWindow(SeriesKey key, int numCells, string description);
+    CellWindow(SeriesKey key, int numCells, const string& description);
 
     //============= Accumulating =============
 

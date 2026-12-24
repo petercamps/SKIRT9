@@ -238,70 +238,76 @@ public:
         quantity that needs to be accumulated along a path, according to the provided information.
         It should be called only from spatial grid probes. Refer to the class header for more
         information on the arguments. */
-    void writeQuantity(string fileid, string projectedFileid, const string& quantity, const string& projectedQuantity,
-                       string description, string projectedDescription, ScalarValueInCell valueInCell);
+    void writeQuantity(const string& fileid, const string& projectedFileid, const string& quantity,
+                       const string& projectedQuantity, const string& description, const string& projectedDescription,
+                       const ScalarValueInCell& valueInCell);
 
     /** This function causes the form associated with this bridge to output a file for a scalar
         quantity that needs to be averaged along a path, according to the provided information. It
         should be called only from spatial grid probes. Refer to the class header for more
         information on the arguments. */
-    void writeQuantity(string fileid, const string& quantity, string description, string projectedDescription,
-                       ScalarValueInCell valueInCell, WeightInCell weightInCell);
+    void writeQuantity(const string& fileid, const string& quantity, const string& description,
+                       const string& projectedDescription, const ScalarValueInCell& valueInCell,
+                       const WeightInCell& weightInCell);
 
     /** This function causes the form associated with this bridge to output a file for a vector
         quantity (which is always averaged along a path) according to the provided information. It
         should be called only from spatial grid probes. Refer to the class header for more
         information on the arguments. */
-    void writeQuantity(string fileid, const string& quantity, string description, string projectedDescription,
-                       VectorValueInCell valueInCell, WeightInCell weightInCell);
+    void writeQuantity(const string& fileid, const string& quantity, const string& description,
+                       const string& projectedDescription, const VectorValueInCell& valueInCell,
+                       const WeightInCell& weightInCell);
 
     /** This function causes the form associated with this bridge to output a file for a compound
         quantity that needs to be accumulated along a path according to the provided information.
         It should be called only from spatial grid probes. Refer to the class header for more
         information on the arguments. */
-    void writeQuantity(string fileid, string projectedFileid, const string& quantity, const string& projectedQuantity,
-                       string description, string projectedDescription, const Array& axis, string axisUnit,
-                       AddColumnDefinitions addColumnDefinitions, CompoundValueInCell valueInCell);
+    void writeQuantity(const string& fileid, const string& projectedFileid, const string& quantity,
+                       const string& projectedQuantity, const string& description, const string& projectedDescription,
+                       const Array& axis, const string& axisUnit, const AddColumnDefinitions& addColumnDefinitions,
+                       const CompoundValueInCell& valueInCell);
 
     /** This function causes the form associated with this bridge to output a file for a compound
         quantity that needs to be accumulated along a path according to the provided information.
         It should be called only from spatial grid probes. Refer to the class header for more
         information on the arguments. */
-    void writeQuantity(string fileid, string projectedFileid, string unit, string projectedUnit,
-                       double projectedUnitFactor, string description, string projectedDescription, const Array& axis,
-                       string axisUnit, AddColumnDefinitions addColumnDefinitions, CompoundValueInCell valueInCell);
+    void writeQuantity(const string& fileid, const string& projectedFileid, const string& unit,
+                       const string& projectedUnit, double projectedUnitFactor, const string& description,
+                       const string& projectedDescription, const Array& axis, const string& axisUnit,
+                       const AddColumnDefinitions& addColumnDefinitions, const CompoundValueInCell& valueInCell);
 
     /** This function causes the form associated with this bridge to output a file for a compound
         quantity that needs to be averaged along a path according to the provided information. It
         should be called only from spatial grid probes. Refer to the class header for more
         information on the arguments. */
-    void writeQuantity(string fileid, string unit, string description, string projectedDescription, const Array& axis,
-                       string axisUnit, AddColumnDefinitions addColumnDefinitions, CompoundValueInCell valueInCell,
-                       WeightInCell weightInCell);
+    void writeQuantity(const string& fileid, const string& unit, const string& description,
+                       const string& projectedDescription, const Array& axis, const string& axisUnit,
+                       const AddColumnDefinitions& addColumnDefinitions, const CompoundValueInCell& valueInCell,
+                       const WeightInCell& weightInCell);
 
     //======== Writing: for use by input model probes  =======
 
     /** This function causes the form associated with this bridge to output a file for a scalar
         quantity according to provided the information. It should be called only from input model
         probes. Refer to the class header for more information on the arguments. */
-    void writeQuantity(string fileid, string projectedFileid, const string& quantity, const string& projectedQuantity,
-                       string description, string projectedDescription, ScalarValueAtPosition valueAtPosition,
-                       ScalarValueAlongPath valueAlongPath);
+    void writeQuantity(const string& fileid, const string& projectedFileid, const string& quantity,
+                       const string& projectedQuantity, const string& description, const string& projectedDescription,
+                       const ScalarValueAtPosition& valueAtPosition, const ScalarValueAlongPath& valueAlongPath);
 
     /** This function causes the form associated with this bridge to output a file for a vector
         quantity according to provided the information. It should be called only from input model
         probes. Refer to the class header for more information on the arguments. */
-    void writeQuantity(string fileid, string projectedFileid, const string& quantity, const string& projectedQuantity,
-                       string description, string projectedDescription, VectorValueAtPosition valueAtPosition,
-                       VectorValueAlongPath valueAlongPath);
+    void writeQuantity(const string& fileid, const string& projectedFileid, const string& quantity,
+                       const string& projectedQuantity, const string& description, const string& projectedDescription,
+                       const VectorValueAtPosition& valueAtPosition, const VectorValueAlongPath& valueAlongPath);
 
     /** This function causes the form associated with this bridge to output a file for a compound
         quantity according to provided the information. It should be called only from input model
         probes. Refer to the class header for more information on the arguments. */
-    void writeQuantity(string fileid, string projectedFileid, string unit, string projectedUnit, string description,
-                       string projectedDescription, const Array& axis, string axisUnit,
-                       AddColumnDefinitions addColumnDefinitions, CompoundValueAtPosition valueAtPosition,
-                       CompoundValueAlongPath valueAlongPath);
+    void writeQuantity(const string& fileid, const string& projectedFileid, const string& unit,
+                       const string& projectedUnit, const string& description, const string& projectedDescription,
+                       const Array& axis, const string& axisUnit, const AddColumnDefinitions& addColumnDefinitions,
+                       const CompoundValueAtPosition& valueAtPosition, const CompoundValueAlongPath& valueAlongPath);
 
     //======== Writing: for use by imported source or media component probes  =======
 
@@ -311,7 +317,7 @@ public:
         Refer to the class header for more information on the arguments. */
     void writeQuantity(const string& fileid, const string& projectedFileid, const string& quantity,
                        const string& projectedQuantity, const string& description, const string& projectedDescription,
-                       const vector<const Snapshot*>& snapshots, ScalarValueInEntity valueInEntity);
+                       const vector<const Snapshot*>& snapshots, const ScalarValueInEntity& valueInEntity);
 
     /** This function causes the form associated with this bridge to output a file for a scalar
         quantity that needs to be averaged along a path, according to the provided information. It
@@ -319,7 +325,7 @@ public:
         Refer to the class header for more information on the arguments. */
     void writeQuantity(const string& fileid, const string& quantity, const string& description,
                        const string& projectedDescription, const vector<const Snapshot*>& snapshots,
-                       ScalarValueInEntity valueInEntity, WeightInEntity weightInEntity);
+                       const ScalarValueInEntity& valueInEntity, const WeightInEntity& weightInEntity);
 
     /** This function causes the form associated with this bridge to output a file for a vector
         quantity that needs to be averaged along a path, according to the provided information. It
@@ -327,7 +333,7 @@ public:
         Refer to the class header for more information on the arguments. */
     void writeQuantity(const string& fileid, const string& quantity, const string& description,
                        const string& projectedDescription, const vector<const Snapshot*>& snapshots,
-                       VectorValueInEntity valueInEntity, WeightInEntity weightInEntity);
+                       const VectorValueInEntity& valueInEntity, const WeightInEntity& weightInEntity);
 
     //======== Querying: for use by all form types  =======
 

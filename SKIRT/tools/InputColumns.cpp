@@ -73,8 +73,7 @@ namespace
 
 ////////////////////////////////////////////////////////////////////
 
-InputColumns::InputColumns(Units* units, Log* log, string source) : _units(units), _log(log), _source(std::move(source))
-{}
+InputColumns::InputColumns(Units* units, Log* log, const string& source) : _units(units), _log(log), _source(source) {}
 
 ////////////////////////////////////////////////////////////////////
 

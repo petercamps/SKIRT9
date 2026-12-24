@@ -33,7 +33,7 @@ private:
 
     /** This constructor creates an empty series with the specified key, depth (at least one),
         description, and quantity. */
-    ScalarSeries(SeriesKey key, int depth, string description, string quantity);
+    ScalarSeries(SeriesKey key, int depth, const string& description, const string& quantity);
 
     //============= Setting =============
 
@@ -92,7 +92,7 @@ private:
     void grow(int newDepth);
 
     /** This function attaches the specified aggregation rule to the series. */
-    void setAggregationRule(const AggregationRule& rule);
+    void setAggregationRule(AggregationRule rule);
 
     /** This function advances the series by one slot, discarding the oldest value and leaving the
         new current slot empty. */

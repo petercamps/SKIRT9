@@ -186,7 +186,7 @@ public:
         logical name.
 
         */
-    void useColumns(string columns);
+    void useColumns(const string& columns);
 
     /** This function requests that the "physical" columns in the file are matched by name to the
         "logical" columns expected by the program if possible, and taken in the order of the file
@@ -239,7 +239,7 @@ public:
         The function looks for and, if present, reads the header information line corresponding to
         this column. The unit information from the header is stored with the information provided
         by the function arguments for later use. */
-    void addColumn(const string& description, const string& quantity = string(), string defaultUnit = string());
+    void addColumn(const string& description, const string& quantity = string(), const string& defaultUnit = string());
 
     /** This function reads the next row from a column text file and stores the resulting values in
         the array passed to the function by reference. The function first skips empty lines and

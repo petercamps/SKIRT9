@@ -364,7 +364,7 @@ void SkirtCommandLineHandler::doSimulation(size_t index)
 
         // setup verbose MPI logging if requested and meaningful
         if (ProcessManager::isMultiProc() && _args.isPresent("-v") && !_args.isPresent("-e"))
-            ProcessManager::setLogger([log](string message) { log->info(message); });
+            ProcessManager::setLogger([log](const string& message) { log->info(message); });
 
         // this function stores the parameter file and the log file as bundles in the HDF5 output file, if the output
         // path includes one; the message goes to the console only, so that the log file keeps its final messages

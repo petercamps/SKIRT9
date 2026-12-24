@@ -85,7 +85,7 @@ namespace
 
 //////////////////////////////////////////////////////////////////////
 
-void ProcessManager::setLogger(std::function<void(string)> logger)
+void ProcessManager::setLogger(const std::function<void(string)>& logger)
 {
     _logger = logger;
 }
