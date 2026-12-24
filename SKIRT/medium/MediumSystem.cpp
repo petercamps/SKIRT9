@@ -2135,13 +2135,13 @@ void MediumSystem::setupDynamicRefinement()
 
     // keep the loops in which at least one criterion takes part
     vector<std::pair<Loop, double>> refiningLoops;
-    for (const auto& loop : loops)
+    for (auto [loop, numPackets] : loops)
     {
         for (auto criterion : _refinement->criteria())
         {
-            if (criterion->changesIn(loop.first))
+            if (criterion->changesIn(loop))
             {
-                refiningLoops.push_back(loop);
+                refiningLoops.emplace_back(loop, numPackets);
                 break;
             }
         }
@@ -2189,13 +2189,12 @@ void MediumSystem::setupDynamicRefinement()
                      + StringUtils::toMemSizeString(available) + ")");
 
     // warn if the number of photon packets per cell would be low for a grid with the maximum number of cells
-    for (const auto& loop : refiningLoops)
+    for (auto [loop, numPackets] : refiningLoops)
     {
-        double packetsPerCell = loop.second / maxCells;
+        double packetsPerCell = numPackets / maxCells;
         if (packetsPerCell < minPacketsPerCell)
-            log->warning("With the maximum number of cells, each " + loopDescription(loop.first)
-                         + " iteration launches only " + StringUtils::toString(packetsPerCell, 'g', 3)
-                         + " photon packets per cell");
+            log->warning("With the maximum number of cells, each " + loopDescription(loop) + " iteration launches only "
+                         + StringUtils::toString(packetsPerCell, 'g', 3) + " photon packets per cell");
     }
 }
 
@@ -2471,9 +2470,9 @@ bool MediumSystem::updateDynamicRefinement(double numPackets)
 
                     // skip the cell if one of the conditions of the criterion does not hold
                     bool holds = true;
-                    for (const auto& entry : conditionWindows[c])
+                    for (auto [condition, window] : conditionWindows[c])
                     {
-                        if (!entry.first->holds(entry.second->mean(m)))
+                        if (!condition->holds(window->mean(m)))
                         {
                             holds = false;
                             break;
@@ -2671,7 +2670,7 @@ bool MediumSystem::updateDynamicRefinement(double numPackets)
     for (auto window : noiseWindows)
         if (window) window->reset();
     for (auto& entries : conditionWindows)
-        for (auto& entry : entries) entry.second->reset();
+        for (auto [condition, window] : entries) window->reset();
 
     // the refinement has settled if the decision did not lead to a refinement round
     return finish(numSelected == 0);

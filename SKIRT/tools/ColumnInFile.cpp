@@ -89,9 +89,9 @@ void ColumnInFile::open()
         for (const Declaration& declaration : _declarations)
         {
             if (declaration.isUseColumns)
-                _text->useColumns(declaration.first);
+                _text->useColumns(declaration.text);
             else
-                _text->addColumn(declaration.first, declaration.quantity, declaration.unit);
+                _text->addColumn(declaration.text, declaration.quantity, declaration.unit);
         }
     }
     // otherwise read from the bundle; if there is no bundle either, report both locations
@@ -168,12 +168,12 @@ void ColumnInFile::openBundle()
     for (const Declaration& declaration : _declarations)
     {
         if (declaration.isUseColumns)
-            columns.useColumns(declaration.first);
+            columns.useColumns(declaration.text);
         else
         {
             if (datasetNames.empty())
                 throw FATALERROR("Bundle " + _bundlePath + " does not hold any datasets with a column index");
-            columns.addColumn(declaration.first, declaration.quantity, declaration.unit);
+            columns.addColumn(declaration.text, declaration.quantity, declaration.unit);
         }
     }
     columns.finishColumns(_bundlePath);

@@ -477,7 +477,8 @@ void Snapshot::parameters(Position bfr, Array& params) const
     }
     if (std::next(first) == t_entities.end())
     {
-        parameters(first->first, params);
+        auto [m, wm] = *first;
+        parameters(m, params);
         return;
     }
 

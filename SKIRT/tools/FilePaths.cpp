@@ -360,8 +360,8 @@ std::pair<string, string> FilePaths::output(const SimulationItem* item, const st
     {
         const OutputFile& earlier = position->second;
         auto isSamePair = [&earlier, item](std::pair<const SimulationItem*, const SimulationItem*> pair) {
-            return (pair.first == earlier.item && pair.second == item)
-                   || (pair.first == item && pair.second == earlier.item);
+            auto [item1, item2] = pair;
+            return (item1 == earlier.item && item2 == item) || (item1 == item && item2 == earlier.item);
         };
         if (std::none_of(_reportedConflicts.begin(), _reportedConflicts.end(), isSamePair))
         {

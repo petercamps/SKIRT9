@@ -114,7 +114,11 @@ bool StoredTableDictionary_Impl::has(const Index& index, const string& name)
 size_t StoredTableDictionary_Impl::locate(const Index& index, const string& filePath, string name)
 {
     name = normalize(name);
-    if (auto it = index.find(name); it != index.end()) return it->second.first;
+    if (auto it = index.find(name); it != index.end())
+    {
+        auto [offset, size] = it->second;
+        return offset;
+    }
     throw FATALERROR("Stored table " + name + " not found in dictionary file: " + filePath);
 }
 

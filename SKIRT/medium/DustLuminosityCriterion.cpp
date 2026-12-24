@@ -36,8 +36,8 @@ bool DustLuminosityCriterion::changesIn(IterationHistory::Loop loop) const
 
 void DustLuminosityCriterion::prepareValues() const
 {
-    auto total = _ms->totalDustAbsorbedLuminosity();
-    _total = primaryOnly() ? total.first : total.first + total.second;
+    auto [primary, secondary] = _ms->totalDustAbsorbedLuminosity();
+    _total = primaryOnly() ? primary : primary + secondary;
 }
 
 ////////////////////////////////////////////////////////////////////

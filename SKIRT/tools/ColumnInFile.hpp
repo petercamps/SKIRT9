@@ -241,8 +241,8 @@ private:
     string _description;
     struct Declaration
     {
-        bool isUseColumns{false};      // true for a call to useColumns(), false for a call to addColumn()
-        string first, quantity, unit;  // the arguments of the call; "first" holds the columns or the description
+        bool isUseColumns{false};     // true for a call to useColumns(), false for a call to addColumn()
+        string text, quantity, unit;  // the arguments of the call; "text" holds the columns or the description
     };
     vector<Declaration> _declarations;
 

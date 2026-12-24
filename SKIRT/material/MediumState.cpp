@@ -191,7 +191,10 @@ vector<double> MediumState::volumeIntegrals(const vector<std::pair<int, int>>& v
     {
         double volume = _data[_numVars * m + _off_volu];
         for (size_t k = 0; k != variables.size(); ++k)
-            result[k] += _data[_numVars * m + _off_cust[variables[k].first] + variables[k].second] * volume;
+        {
+            auto [h, i] = variables[k];
+            result[k] += _data[_numVars * m + _off_cust[h] + i] * volume;
+        }
     }
     return result;
 }

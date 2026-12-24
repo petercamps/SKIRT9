@@ -219,7 +219,8 @@ namespace
     // returns the sum of the primary and secondary luminosities in the specified pair
     double totalLuminosity(std::pair<double, double> luminosities)
     {
-        return luminosities.first + luminosities.second;
+        auto [primary, secondary] = luminosities;
+        return primary + secondary;
     }
 
     // this function logs the convergence status and returns true if the loop should exit, false if it should continue
