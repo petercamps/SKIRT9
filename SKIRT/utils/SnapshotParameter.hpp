@@ -101,7 +101,7 @@ public:
     // ================== Data Members ==================
 
 private:
-    Identifier _identifier;
+    Identifier _identifier{Identifier::Custom};
     string _description;
     string _quantity;
     string _defaultUnit;

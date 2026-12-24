@@ -8,10 +8,9 @@
 //////////////////////////////////////////////////////////////////////
 
 DustEmGrainComposition::DustEmGrainComposition(SimulationItem* parent, GrainType grainType, double bulkMassDensity)
+    : _grainType{grainType}, _bulkMassDensity{bulkMassDensity}
 {
     parent->addChild(this);
-    _grainType = grainType;
-    _bulkMassDensity = bulkMassDensity;
     setup();
 }
 

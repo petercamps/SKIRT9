@@ -52,8 +52,8 @@ namespace
     struct AtomParams
     {
         AtomParams(const Array& a) : mass(a[0]), abund(a[1]) {}
-        double mass;   // atom mass (amu)
-        double abund;  // the default or configured relative abundance (1)
+        double mass{0.};   // atom mass (amu)
+        double abund{0.};  // the default or configured relative abundance (1)
     };
 
     // photo-absorption cross section parameters
@@ -63,30 +63,30 @@ namespace
             : Z(a[0]), n(a[1]), l(a[2]), Eth(a[3]), Emax(a[4]), E0(a[5]), sigma0(a[6]), ya(a[7]), P(a[8]), yw(a[9]),
               y0(a[10]), y1(a[11])
         {}
-        int Z;          // atomic number
-        int n;          // principal quantum number of the shell
-        int l;          // orbital quantum number of the subshell
-        double Eth;     // subshell ionization threshold energy (eV)
-        double Emax;    // maximum energy for validity of the formula (eV)
-        double E0;      // fit parameter (eV)
-        double sigma0;  // fit parameter (Mb = 10^-22 m^2)
-        double ya;      // fit parameter (1)
-        double P;       // fit parameter (1)
-        double yw;      // fit parameter (1)
-        double y0;      // fit parameter (1)
-        double y1;      // fit parameter (1)
+        int Z{0};           // atomic number
+        int n{0};           // principal quantum number of the shell
+        int l{0};           // orbital quantum number of the subshell
+        double Eth{0.};     // subshell ionization threshold energy (eV)
+        double Emax{0.};    // maximum energy for validity of the formula (eV)
+        double E0{0.};      // fit parameter (eV)
+        double sigma0{0.};  // fit parameter (Mb = 10^-22 m^2)
+        double ya{0.};      // fit parameter (1)
+        double P{0.};       // fit parameter (1)
+        double yw{0.};      // fit parameter (1)
+        double y0{0.};      // fit parameter (1)
+        double y1{0.};      // fit parameter (1)
     };
 
     // fluorescence parameters
     struct FluorescenceParams
     {
         FluorescenceParams(const Array& a) : Z(a[0]), n(a[1]), l(a[2]), omega(a[3]), E(a[4]), W(a[5]) {}
-        int Z;         // atomic number
-        int n;         // principal quantum number of the shell
-        int l;         // orbital quantum number of the subshell
-        double omega;  // fluorescence yield (1)
-        double E;      // (central) energy of the emitted photon (eV)
-        double W;      // FWHM of the Lorentz shape for the emitted photon (eV), or zero
+        int Z{0};          // atomic number
+        int n{0};          // principal quantum number of the shell
+        int l{0};          // orbital quantum number of the subshell
+        double omega{0.};  // fluorescence yield (1)
+        double E{0.};      // (central) energy of the emitted photon (eV)
+        double W{0.};      // FWHM of the Lorentz shape for the emitted photon (eV), or zero
     };
 
     // load data from resource file with N columns into a vector of structs of type S that can be constructed

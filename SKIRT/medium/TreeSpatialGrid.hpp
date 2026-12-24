@@ -252,7 +252,7 @@ public:
         void setWall(int w, double coordinate) { _wallv[w] = coordinate; }
 
     private:
-        std::array<double, 6> _wallv;                             // xmin, xmax, ymin, ymax, zmin, zmax
+        std::array<double, 6> _wallv{};                           // xmin, xmax, ymin, ymax, zmin, zmax
         std::array<int, 6> _neighborv{{-1, -1, -1, -1, -1, -1}};  // neighbor across each wall
         int _child{-1};                                           // index of the first child; -1 for a leaf
         int _cell{-1};                                            // cell index; -1 for a nonleaf node

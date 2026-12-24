@@ -9,10 +9,9 @@
 
 ////////////////////////////////////////////////////////////////////
 
-BroadBand::BroadBand(SimulationItem* parent, string bandName)
+BroadBand::BroadBand(SimulationItem* parent, string bandName) : _bandName{std::move(bandName)}
 {
     parent->addChild(this);
-    _bandName = bandName;
     setup();
 }
 

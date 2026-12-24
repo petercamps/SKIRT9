@@ -25,8 +25,8 @@ namespace
     template<typename T> class Square
     {
     private:
-        size_t _n;
-        T* _v;
+        size_t _n{0};
+        T* _v{nullptr};
 
     public:
         // constructor sets maximum size and logical size
@@ -45,7 +45,7 @@ namespace
     template<typename T> class Triangle
     {
     private:
-        T* _v;
+        T* _v{nullptr};
         static size_t offset(size_t i) { return ((i - 1) * i) >> 1; }
 
     public:
@@ -100,13 +100,13 @@ struct StochasticDustEmissionCalculator::TemperatureGrid
 class StochasticDustEmissionCalculator::GrainCalculator
 {
 private:
-    const TemperatureGrid* _grid;  // temperature grid with corresponding black body discretization
-    Triangle<double> _HRm;         // heating rates (indexed on f,i)
-    Triangle<short> _Km;           // radiation field wavelength index k (indexed on f,i), short to save memory
-    vector<int> _firstKv;          // first column i with a radiation field wavelength index in row f, or -1
-    vector<int> _lastKv;           // last column i with a radiation field wavelength index in row f, or -1
-    Array _CRv;                    // cooling rates (indexed on p)
-    Array _planckabsv;             // Planck-integrated absorption cross sections (indexed on p)
+    const TemperatureGrid* _grid{nullptr};  // temperature grid with corresponding black body discretization
+    Triangle<double> _HRm;                  // heating rates (indexed on f,i)
+    Triangle<short> _Km;                    // radiation field wavelength index k (indexed on f,i), short to save memory
+    vector<int> _firstKv;                   // first column i with a radiation field wavelength index in row f, or -1
+    vector<int> _lastKv;                    // last column i with a radiation field wavelength index in row f, or -1
+    Array _CRv;                             // cooling rates (indexed on p)
+    Array _planckabsv;                      // Planck-integrated absorption cross sections (indexed on p)
 
     const Array& _rfdlambdav;  // reference to radiation field wavelength grid bin widths (indexed on k)
     const Array& _emlambdav;   // reference to dust emission wavelength grid (indexed on ell)

@@ -63,7 +63,7 @@ public:
 
 private:
     // data members initialized during setup
-    const SEDFamily* _family;
+    const SEDFamily* _family{nullptr};
     Array _parameters;
     Array _lambdav;
     Array _pv;

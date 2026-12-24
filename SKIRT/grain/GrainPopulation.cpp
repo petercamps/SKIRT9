@@ -10,13 +10,9 @@
 GrainPopulation::GrainPopulation(SimulationItem* parent, GrainComposition* composition,
                                  GrainSizeDistribution* sizeDistribution, int numSizes, NormalizationType normType,
                                  double normValue)
+    : _composition{composition}, _sizeDistribution{sizeDistribution}, _numSizes{numSizes}, _normalizationType{normType}
 {
     parent->addChild(this);
-
-    _composition = composition;
-    _sizeDistribution = sizeDistribution;
-    _numSizes = numSizes;
-    _normalizationType = normType;
 
     switch (normType)
     {

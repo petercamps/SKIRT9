@@ -252,8 +252,8 @@ namespace
 
     private:
         const FilePolarizedPointSource::Tables* _tables{nullptr};
-        Direction _sym;  // orientation of the symmetry axis
-        double _lambda;  // the wavelength of the photon packet
+        Direction _sym;      // orientation of the symmetry axis
+        double _lambda{0.};  // the wavelength of the photon packet
     };
 
     // setup a polarization profile instance for each parallel execution thread; this works even if

@@ -173,7 +173,7 @@ namespace
         double dnda(double a) const override { return _function(a); }
 
     private:
-        DNDA _function;
+        DNDA _function{nullptr};
     };
 
 }

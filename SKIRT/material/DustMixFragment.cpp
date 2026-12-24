@@ -43,9 +43,9 @@ namespace
         double dnda(double a) const override { return _original->dnda(a); }
 
     private:
-        const GrainSizeDistribution* _original;
-        double _amin;
-        double _amax;
+        const GrainSizeDistribution* _original{nullptr};
+        double _amin{0.};
+        double _amax{0.};
     };
 }
 

@@ -20,10 +20,10 @@ namespace
     // a node of the reference tree at the level being constructed, with the range of its sites in the index list
     struct RangeNode
     {
-        int node;      // index of the node in the reference tree
-        Box extent;    // spatial extent of the node
-        size_t begin;  // index in the index list of the first site in the node
-        size_t end;    // index in the index list beyond the last site in the node
+        int node{0};      // index of the node in the reference tree
+        Box extent;       // spatial extent of the node
+        size_t begin{0};  // index in the index list of the first site in the node
+        size_t end{0};    // index in the index list beyond the last site in the node
     };
 }
 

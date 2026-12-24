@@ -62,17 +62,18 @@ std::pair<int, int> AtomUtils::parseIon(string ion)
 
     if (!std::regex_match(ion, match, pattern)) throw FATALERROR("Could not parse ion format: " + ion);
 
-    int Z, N;
     string element = match[1].str();
     string plus = match[2].str();
     string number = match[3].str();
 
+    int Z;
     if (auto it = atomMap.find(element); it != atomMap.end())
         Z = it->second;
     else
         throw FATALERROR("No element found with name " + element + " for ion: " + ion);
 
     // enforce format to avoid ambiguities
+    int N;
     if (number.empty())
     {
         if (plus.empty())  // eg. Fe

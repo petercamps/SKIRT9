@@ -280,11 +280,10 @@ private:
         dictionary itself already logs a single message when it is opened. */
     StoredTable(const string& filePath, size_t byteOffset, const string& label, const string& axes,
                 const string& quantity, bool clampFirstAxis)
-        : _filePath(filePath)
+        : _filePath(filePath), _clamp(clampFirstAxis)
     {
         StoredTable_Impl::openAt(N, filePath, byteOffset, label, axes, quantity, &_axBeg[0], &_qtyBeg, &_axLen[0],
                                  &_qtyStep, &_axLog[0], &_qtyLog);
-        _clamp = clampFirstAxis;
     }
 
     // ================== Accessing values ==================
@@ -670,15 +669,15 @@ private:
     // ================== Data members ==================
 
 private:
-    string _filePath;                     // the canonical path to the memory-mapped stored table file, if any
-    vector<double> _storage;              // the grid points and values loaded from a bundle, if any
-    std::array<const double*, N> _axBeg;  // pointer to first grid point for each axis
-    const double* _qtyBeg;                // pointer to first quantity value
-    std::array<size_t, N> _axLen;         // number of grid points for each axis
-    size_t _qtyStep;                      // step size from one quantity value to the next (1=adjacent)
-    std::array<bool, N> _axLog;           // interpolation type (true=log, false=linear) for each axis
-    bool _qtyLog;                         // interpolation type (true=log, false=linear) for quantity
-    bool _clamp;                          // value for out-of-range first-axis indices: true=clamped, false=zero
+    string _filePath;                       // the canonical path to the memory-mapped stored table file, if any
+    vector<double> _storage;                // the grid points and values loaded from a bundle, if any
+    std::array<const double*, N> _axBeg{};  // pointer to first grid point for each axis
+    const double* _qtyBeg{nullptr};         // pointer to first quantity value
+    std::array<size_t, N> _axLen{};         // number of grid points for each axis
+    size_t _qtyStep{0};                     // step size from one quantity value to the next (1=adjacent)
+    std::array<bool, N> _axLog{};           // interpolation type (true=log, false=linear) for each axis
+    bool _qtyLog{false};                    // interpolation type (true=log, false=linear) for quantity
+    bool _clamp{false};                     // value for out-of-range first-axis indices: true=clamped, false=zero
 };
 
 ////////////////////////////////////////////////////////////////////

@@ -106,11 +106,11 @@ private:
         information for photon traversal. */
     struct Face
     {
-        int _ntetra;  // cell index of neighboring tetrahedron
-        int _nface;   // index of the equivalent face in the neighboring tetrahedron [0, 3]
-        Vec _normal;  // outward facing normal
+        int _ntetra{0};  // cell index of neighboring tetrahedron
+        int _nface{0};   // index of the equivalent face in the neighboring tetrahedron [0, 3]
+        Vec _normal;     // outward facing normal
 
-        Face() : _ntetra(0), _nface(0) {}
+        Face() {}
 
         Face(int ntetra, int nface, Vec normal) : _ntetra(ntetra), _nface(nface), _normal(normal) {}
     };
@@ -129,7 +129,7 @@ private:
         const vector<Vec>& _vertices;  // reference to all vertices, could be passed as arg but this is more convenient
         Box _extent;                   // bounding box of the tetrahedron
         Vec _centroid;                 // barycenter of the tetrahedron
-        FourIndices _vertexIndices;    // indices of the vertices in the global vertex list
+        FourIndices _vertexIndices{};  // indices of the vertices in the global vertex list
         FourFaces _faces;              // faces of the tetrahedron, see struct Face
 
     public:

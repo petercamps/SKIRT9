@@ -9,10 +9,9 @@
 ////////////////////////////////////////////////////////////////////
 
 BruzualCharlotSEDFamily::BruzualCharlotSEDFamily(SimulationItem* parent, IMF imf, Resolution resolution)
+    : _imf{imf}, _resolution{resolution}
 {
     parent->addChild(this);
-    _imf = imf;
-    _resolution = resolution;
     setup();
 }
 

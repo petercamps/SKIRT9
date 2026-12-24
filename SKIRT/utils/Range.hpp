@@ -17,11 +17,11 @@
 class Range
 {
 protected:
-    double _min, _max;
+    double _min{0.}, _max{0.};
 
 public:
     /** This is the default constructor; the minimum and maximum values are initialized to zero. */
-    constexpr Range() : _min(0), _max(0) {}
+    constexpr Range() {}
 
     /** This constructor initializes the range to the minimum and maximum values provided as arguments. */
     constexpr Range(double min, double max) : _min(min), _max(max) {}

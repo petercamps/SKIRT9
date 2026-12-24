@@ -10,16 +10,14 @@
 
 double SpecialFunctions::lngamma(double a)
 {
-    int j;
-    double xx, y, tmp, ser;
     static constexpr double cof[6] = {76.18009172947146,  -86.50532032941677,    24.01409824083091,
                                       -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5};
-    y = xx = a;
-    tmp = xx + 5.5;
-    tmp -= (xx + 0.5) * log(tmp);
-    ser = 1.000000000190015;
-    for (j = 0; j < 6; j++) ser += cof[j] / ++y;
-    return -tmp + log(2.5066282746310005 * ser / xx);
+    double tmp = a + 5.5;
+    tmp -= (a + 0.5) * log(tmp);
+    double y = a;
+    double ser = 1.000000000190015;
+    for (int j = 0; j < 6; j++) ser += cof[j] / ++y;
+    return -tmp + log(2.5066282746310005 * ser / a);
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -40,9 +38,9 @@ double SpecialFunctions::incompleteGamma(double a, double x)
     if (x == 0) return 0.0;
     if (x < (a + 1.0))
     {
-        double sum;
         double ap = a;
-        double del = sum = 1.0 / a;
+        double sum = 1.0 / a;
+        double del = sum;
         for (int n = 1; n <= ITMAX; n++)
         {
             ++ap;
@@ -55,7 +53,6 @@ double SpecialFunctions::incompleteGamma(double a, double x)
     else
     {
         constexpr double FPMIN = 1.0e-30;
-        double an, del;
         double b = x + 1.0 - a;
         double c = 1.0 / FPMIN;
         double d = 1.0 / b;
@@ -63,14 +60,14 @@ double SpecialFunctions::incompleteGamma(double a, double x)
         int i;
         for (i = 1; i <= ITMAX; i++)
         {
-            an = -i * (i - a);
+            double an = -i * (i - a);
             b += 2.0;
             d = an * d + b;
             if (fabs(d) < FPMIN) d = FPMIN;
             c = b + an / c;
             if (fabs(c) < FPMIN) c = FPMIN;
             d = 1.0 / d;
-            del = d * c;
+            double del = d * c;
             h *= del;
             if (fabs(del - 1.0) < EPS) break;
         }
@@ -97,12 +94,9 @@ double SpecialFunctions::beta(double x, double a, double b)
 
 double SpecialFunctions::betaRegularized(double x, double a, double b)
 {
-    double bt;
     if (x < 0.0 || x > 1.0) throw FATALERROR("x should be between 0 and 1 (x = " + std::to_string(x) + ")");
-    if (x == 0.0 || x == 1.0)
-        bt = 0.0;
-    else
-        bt = exp(lngamma(a + b) - lngamma(a) - lngamma(b) + a * log(x) + b * log(1.0 - x));
+    double bt = 0.0;
+    if (x != 0.0 && x != 1.0) bt = exp(lngamma(a + b) - lngamma(a) - lngamma(b) + a * log(x) + b * log(1.0 - x));
     double anew, bnew, xnew, voorfac, cterm;
     if (x < (a + 1.0) / (a + b + 2.0))
     {
@@ -160,10 +154,8 @@ double SpecialFunctions::betaRegularized(double x, double a, double b)
 
 double SpecialFunctions::LambertW(double z)
 {
-    int i;
     constexpr double eps = 4.0e-16;
     constexpr double em1 = 0.3678794411714423215955237701614608;
-    double p, e, t, w;
     if (z < -em1 || std::isinf(z) || std::isnan(z)) throw FATALERROR("Bad argument (z = " + std::to_string(z) + ")");
     if (z == 0.0) return 0.0;
     if (z < -em1 + 1e-4)  // series near -em1 in sqrt(q)
@@ -176,9 +168,10 @@ double SpecialFunctions::LambertW(double z)
                - 8.401032217523977370984161688514 * q3 * q;  // error approx 1e-16
     }
     // initial approx for iteration...
+    double w;
     if (z < 1.0)  // series near 0
     {
-        p = sqrt(2.0 * (2.7182818284590452353602874713526625 * z + 1.0));
+        double p = sqrt(2.0 * (2.7182818284590452353602874713526625 * z + 1.0));
         w = -1.0 + p * (1.0 + p * (-0.333333333333333333333 + p * 0.152777777777777777777777));
     }
     else  // asymptotic
@@ -187,11 +180,11 @@ double SpecialFunctions::LambertW(double z)
     }
     if (z > 3.0) w -= log(w);  // useful?
     // Halley iteration
-    for (i = 0; i < 10; i++)
+    for (int i = 0; i < 10; i++)
     {
-        e = exp(w);
-        t = w * e - z;
-        p = w + 1.0;
+        double e = exp(w);
+        double t = w * e - z;
+        double p = w + 1.0;
         t /= e * p - 0.5 * (p + 1.0) * t / p;
         w -= t;
         if (fabs(t) < eps * (1.0 + fabs(w))) return w;  // rel-abs error
@@ -230,7 +223,7 @@ double SpecialFunctions::LambertW1(double z)
         return w0;
     else
     {
-        double w, e, p, t;
+        double w;
         if (z < -1e-6)
             w = w0;
         else
@@ -241,9 +234,9 @@ double SpecialFunctions::LambertW1(double z)
         }
         for (int i = 0; i < 10; i++)
         {
-            e = exp(w);
-            t = w * e - z;
-            p = w + 1.0;
+            double e = exp(w);
+            double t = w * e - z;
+            double p = w + 1.0;
             t /= e * p - 0.5 * (p + 1.0) * t / p;
             w -= t;
             if (fabs(t) < eps * (1.0 + fabs(w))) return w;

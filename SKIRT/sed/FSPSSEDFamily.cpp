@@ -8,10 +8,9 @@
 
 ////////////////////////////////////////////////////////////////////
 
-FSPSSEDFamily::FSPSSEDFamily(SimulationItem* parent, IMF imf)
+FSPSSEDFamily::FSPSSEDFamily(SimulationItem* parent, IMF imf) : _imf{imf}
 {
     parent->addChild(this);
-    _imf = imf;
     setup();
 }
 

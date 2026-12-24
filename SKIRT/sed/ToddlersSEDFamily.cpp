@@ -11,13 +11,10 @@
 
 ToddlersSEDFamily::ToddlersSEDFamily(SimulationItem* parent, SedMode sedMode, StellarTemplate stellarTemplate,
                                      bool includeDust, Resolution resolution, SFRPeriod sfrPeriod)
+    : _sedMode{sedMode}, _stellarTemplate{stellarTemplate}, _includeDust{includeDust}, _resolution{resolution},
+      _sfrPeriod{sfrPeriod}
 {
     parent->addChild(this);
-    _sedMode = sedMode;
-    _stellarTemplate = stellarTemplate;
-    _includeDust = includeDust;
-    _resolution = resolution;
-    _sfrPeriod = sfrPeriod;
     setup();
 }
 

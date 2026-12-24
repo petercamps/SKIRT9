@@ -79,7 +79,7 @@ protected:
 private:
     // values initialized during setup
     double _norm{0.};
-    double _maxWeight;
+    double _maxWeight{0.};
 };
 
 ////////////////////////////////////////////////////////////////////

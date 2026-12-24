@@ -23,8 +23,8 @@ namespace
         string name;         // the name of the variable, if any
         string description;  // the description of the variable, or of the element of an array variable
         string quantity;     // the physical quantity represented by the value
-        char format;         // the output format specifier
-        int customIndex;     // the custom index of the value
+        char format{'e'};    // the output format specifier
+        int customIndex{0};  // the custom index of the value
     };
 
     // returns the information on the custom values of the specified list of state variables, in order of custom index

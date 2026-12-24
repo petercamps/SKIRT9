@@ -58,11 +58,11 @@ namespace
     {
     private:
         vector<Medium*>& _media;
-        SpatialGrid* _grid;
-        int _numDensitySamples;
-        int _numPropertySamples;
-        int _numMedia;
-        int _cellIndex;
+        SpatialGrid* _grid{nullptr};
+        int _numDensitySamples{0};
+        int _numPropertySamples{0};
+        int _numMedia{0};
+        int _cellIndex{0};
         Position _center;
         vector<Position> _positions;              // indexed on n
         Table<2> _densities;                      // indexed on h and n
@@ -76,7 +76,7 @@ namespace
         //  >1: sample at the specified nr of random points in the cell
         PropertySampler(vector<Medium*>& media, SpatialGrid* grid, int numDensitySamples, int numPropertySamples)
             : _media(media), _grid(grid), _numDensitySamples(numDensitySamples),
-              _numPropertySamples(numPropertySamples), _numMedia(_media.size()), _cellIndex(0)
+              _numPropertySamples(numPropertySamples), _numMedia(_media.size())
         {
             if (_numDensitySamples > 1 || _numPropertySamples > 1)
             {
@@ -1466,9 +1466,9 @@ public:
     }
 
 private:
-    const MediumSystem* _ms;
-    double _lambda;
-    const PhotonPacket* _pp;
+    const MediumSystem* _ms{nullptr};
+    double _lambda{0.};
+    const PhotonPacket* _pp{nullptr};
     bool _constant{false};
     ShortArray _sectionv;  // the absorption cross section of each dust component, if constant
 };

@@ -86,10 +86,8 @@ double BrokenExpDiskGeometry::randomCylRadius() const
 
 double BrokenExpDiskGeometry::randomZ() const
 {
-    double z, XX;
-    XX = random()->uniform();
-    z = (XX <= 0.5) ? _hz * log(2.0 * XX) : -_hz * log(2.0 * (1.0 - XX));
-    return z;
+    double XX = random()->uniform();
+    return (XX <= 0.5) ? _hz * log(2.0 * XX) : -_hz * log(2.0 * (1.0 - XX));
 }
 
 //////////////////////////////////////////////////////////////////////

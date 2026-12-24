@@ -34,7 +34,7 @@ public:
     ~TimeLogger();
 
 private:
-    Log* _log;
+    Log* _log{nullptr};
     string _scope;
     std::chrono::steady_clock::time_point _started;
 };

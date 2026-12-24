@@ -19,12 +19,8 @@
 
 ////////////////////////////////////////////////////////////////////
 
-ProbeFormBridge::ProbeFormBridge(const Probe* probe, const Form* form)
+ProbeFormBridge::ProbeFormBridge(const Probe* probe, const Form* form) : _probe{probe}, _form{form}
 {
-    // remember the probe and form being bridged
-    _probe = probe;
-    _form = form;
-
     // find the simulation's spatial grid, if present
     if (probe->find<Configuration>()->hasMedium()) _grid = probe->find<MediumSystem>()->grid();
 

@@ -59,9 +59,9 @@ public:
 
 private:
     // data members received as constructor arguments
-    double _x, _y, _z;  // center coordinates
-    double _h;          // smoothing length
-    double _M;          // total mass
+    double _x{0.}, _y{0.}, _z{0.};  // center coordinates
+    double _h{0.};                  // smoothing length
+    double _M{0.};                  // total mass
 };
 
 ////////////////////////////////////////////////////////////////////

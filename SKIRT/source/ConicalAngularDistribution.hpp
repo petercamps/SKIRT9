@@ -54,7 +54,7 @@ public:
 
 private:
     // data members initialized during setup
-    double _cosDelta;
+    double _cosDelta{0.};
 };
 
 ////////////////////////////////////////////////////////////////////

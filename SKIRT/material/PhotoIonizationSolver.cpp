@@ -306,17 +306,17 @@ namespace
         // Element prefixes ordered longest-first to avoid "N" matching "Ne"
         struct ElemDef
         {
-            const char* sym;
-            int offset;
-            int nstages;
+            const char* sym{nullptr};
+            int offset{0};
+            int nstages{0};
         };
         static constexpr ElemDef elems[] = {{"Ne", 29, 9}, {"Mg", 38, 11}, {"Si", 49, 13}, {"Fe", 67, 17},
                                             {"C", 5, 7},   {"N", 12, 8},   {"O", 20, 9},   {"S", 62, 5}};
         // Roman numerals
         struct RomanDef
         {
-            const char* str;
-            int val;
+            const char* str{nullptr};
+            int val{0};
         };
         static constexpr RomanDef romans[] = {
             {"XXVI", 26}, {"XXV", 25},   {"XXIV", 24}, {"XXIII", 23}, {"XXII", 22}, {"XXI", 21}, {"XX", 20},
@@ -649,7 +649,7 @@ double PhotoIonizationSolver::solveIonizationBalance(double T, double ne, const 
     const double eHeIII = PhotoIonizationRates::xiHIHeIII(T);
     struct Coefficients
     {
-        double beta, alpha, xiHI, chiHII, xiHeI, chiHeII;
+        double beta{0.}, alpha{0.}, xiHI{0.}, chiHII{0.}, xiHeI{0.}, chiHeII{0.};
     };
     std::array<Coefficients, VernerCrossSections::numIons> coefficients{};
     for (int e = 2; e < nElements; e++)

@@ -76,9 +76,9 @@ namespace
             }
 
         private:
-            double _r;       // starting coordinate
-            bool _parallel;  // true if the direction component is considered to be zero
-            double _inv;     // reciprocal of the direction component, or zero if _parallel is true
+            double _r{0.};          // starting coordinate
+            bool _parallel{false};  // true if the direction component is considered to be zero
+            double _inv{0.};        // reciprocal of the direction component, or zero if _parallel is true
         };
 
         Axis _x, _y, _z;
@@ -398,6 +398,7 @@ int SphericalClumpBVH::nearestClumpAlongRay(Position r0, Direction k, double& sB
     double sLimit = sBest;
     int bestIndex = -1;
 
+    // the data members have no default value, to avoid the time for initializing the complete stack on each call
     struct StackEntry
     {
         int nodeIndex;
@@ -529,8 +530,8 @@ SphericalClumpBVH::LeafStatistics SphericalClumpBVH::leafStatistics() const
 
     struct StackEntry
     {
-        int nodeIndex;
-        int depth;
+        int nodeIndex{0};
+        int depth{0};
     };
     vector<StackEntry> stack;
     stack.push_back({0, 0});

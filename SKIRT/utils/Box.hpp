@@ -27,7 +27,7 @@ class Box
 public:
     /** The default constructor creates an empty box at the origin, i.e. it initializes all box
         coordinates to zero. */
-    Box() : _xmin(0), _ymin(0), _zmin(0), _xmax(0), _ymax(0), _zmax(0) {}
+    Box() {}
 
     /** This constructor initializes the box coordinates to the values provided as arguments. */
     Box(double xmin, double ymin, double zmin, double xmax, double ymax, double zmax)
@@ -253,7 +253,7 @@ protected:
 
 private:
     /** These data members represent the cartesian vector components */
-    double _xmin, _ymin, _zmin, _xmax, _ymax, _zmax;
+    double _xmin{0.}, _ymin{0.}, _zmin{0.}, _xmax{0.}, _ymax{0.}, _zmax{0.};
 };
 
 //////////////////////////////////////////////////////////////////////

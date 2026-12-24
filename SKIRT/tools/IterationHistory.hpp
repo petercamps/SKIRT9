@@ -177,12 +177,12 @@ private:
     struct ScalarEntry
     {
         ScalarSeries series;
-        Lifetime lifetime;
+        Lifetime lifetime{Lifetime::Loop};
     };
     struct WindowEntry
     {
         CellWindow window;
-        Lifetime lifetime;
+        Lifetime lifetime{Lifetime::Loop};
     };
 
     Loop _loop{Loop::None};

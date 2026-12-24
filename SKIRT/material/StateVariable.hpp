@@ -205,11 +205,11 @@ private:
     // the StateVariableList class assigns the custom index
     friend class StateVariableList;
 
-    Identifier _identifier;
-    int _customIndex;
+    Identifier _identifier{Identifier::Custom};
+    int _customIndex{0};
     string _description;
     string _quantity;
-    char _format;
+    char _format{'e'};
     string _name;
     QuantityKind _kind{QuantityKind::Intensive};
     bool _isArray{false};

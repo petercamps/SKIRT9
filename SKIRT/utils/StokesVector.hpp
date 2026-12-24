@@ -29,7 +29,7 @@ public:
     // -------- constructors and setters ----------
 
     /** The default constructor initializes the Stokes vector to an unpolarized state. */
-    StokesVector() : _polarized(false), _Q(0), _U(0), _V(0), _normal(0, 0, 0, false) {}
+    StokesVector() {}
 
     /** This constructor initializes the Stokes vector to the specified parameter values, after
         normalizing them through division by \f$I\f$. If \f$I=0\f$, the Stokes vector is set to an
@@ -163,9 +163,9 @@ public:
     void applyMueller(double S11, double S12, double S33, double S34);
 
 private:
-    bool _polarized;
-    double _Q, _U, _V;
-    Direction _normal;
+    bool _polarized{false};
+    double _Q{0.}, _U{0.}, _V{0.};
+    Direction _normal{0., 0., 0., false};
 };
 
 //////////////////////////////////////////////////////////////////////

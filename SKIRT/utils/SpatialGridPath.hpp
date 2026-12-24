@@ -120,14 +120,14 @@ public:
         explicit absorption, the scattering and absorption optical depth are stored separately. */
     class Segment
     {
-        int _m;               // cell index
-        double _ds;           // distance within the cell
-        double _s;            // cumulative distance until cell exit
-        double _tauExtOrSca;  // cumulative extinction or scattering optical depth at cell exit
-        double _tauAbs;       // cumulative absorption optical depth at cell exit or zero
+        int _m{0};                // cell index
+        double _ds{0.};           // distance within the cell
+        double _s{0.};            // cumulative distance until cell exit
+        double _tauExtOrSca{0.};  // cumulative extinction or scattering optical depth at cell exit
+        double _tauAbs{0.};       // cumulative absorption optical depth at cell exit or zero
 
     public:
-        Segment(int m, double ds, double s) : _m(m), _ds(ds), _s(s), _tauExtOrSca{0.}, _tauAbs{0.} {}
+        Segment(int m, double ds, double s) : _m(m), _ds(ds), _s(s) {}
         int m() const { return _m; }
         double ds() const { return _ds; }
         double s() const { return _s; }

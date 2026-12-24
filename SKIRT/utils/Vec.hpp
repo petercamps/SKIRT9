@@ -22,11 +22,11 @@ class Vec
 {
 protected:
     /** These data members represent the cartesian vector components */
-    double _x, _y, _z;
+    double _x{0.}, _y{0.}, _z{0.};
 
 public:
     /** This is the default constructor; all vector components are initialized to zero. */
-    Vec() : _x(0.), _y(0.), _z(0.) {}
+    Vec() {}
 
     /** This constructor initializes the vector components to the values provided as arguments. */
     Vec(double x, double y, double z) : _x(x), _y(y), _z(z) {}

@@ -89,7 +89,7 @@ Box SphericalCell::boundingBox() const
     // values are specified rather than the angles themselves.
     struct EqBox
     {
-        double xmin, ymin, xmax, ymax;
+        double xmin{0.}, ymin{0.}, xmax{0.}, ymax{0.};
 
         EqBox(double r, double sintheta, double cosphi, double sinphi)
             : xmin(r * sintheta * cosphi), ymin(r * sintheta * sinphi), xmax(xmin), ymax(ymin)

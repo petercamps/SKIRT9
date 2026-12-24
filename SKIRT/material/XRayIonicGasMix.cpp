@@ -110,16 +110,16 @@ namespace
         {}
 
         int ionIndex{-1};                    // index of the ion in the user-specified ion list
-        int Z;                               // atomic number
-        int N;                               // number of electrons
-        int n;                               // principal quantum number of the shell
-        int l;                               // orbital quantum number of the subshell
-        double Eth;                          // subshell ionization threshold energy (eV)
-        double E0;                           // fit parameter (eV)
-        double sigma0;                       // fit parameter (Mb = 10^-22 m^2)
-        double ya;                           // fit parameter (1)
-        double P;                            // fit parameter (1)
-        double yw;                           // fit parameter (1)
+        int Z{0};                            // atomic number
+        int N{0};                            // number of electrons
+        int n{0};                            // principal quantum number of the shell
+        int l{0};                            // orbital quantum number of the subshell
+        double Eth{0.};                      // subshell ionization threshold energy (eV)
+        double E0{0.};                       // fit parameter (eV)
+        double sigma0{0.};                   // fit parameter (Mb = 10^-22 m^2)
+        double ya{0.};                       // fit parameter (1)
+        double P{0.};                        // fit parameter (1)
+        double yw{0.};                       // fit parameter (1)
         static constexpr double Emax = 5e5;  // maximum energy for validity of the formula (eV)
 
         double Es{0.};        // thermal energy dispersion at the threshold energy (eV); set after construction
@@ -155,14 +155,14 @@ namespace
     {
         FluorescenceResource(const Array& a) : Z(a[0]), N(a[1]), n(a[2]), l(a[3]), omega(a[4]), E(a[5]), W(a[6]) {}
 
-        int paIndex{-1};  // index of the photo-absorption transition
-        int Z;            // atomic number
-        int N;            // number of electrons
-        int n;            // principal quantum number of the shell with the hole
-        int l;            // orbital quantum number of the subshell with the hole
-        double omega;     // fluorescence yield (1)
-        double E;         // (central) energy of the emitted photon (eV)
-        double W;         // FWHM of the Lorentz shape for the emitted photon (eV), or zero
+        int paIndex{-1};   // index of the photo-absorption transition
+        int Z{0};          // atomic number
+        int N{0};          // number of electrons
+        int n{0};          // principal quantum number of the shell with the hole
+        int l{0};          // orbital quantum number of the subshell with the hole
+        double omega{0.};  // fluorescence yield (1)
+        double E{0.};      // (central) energy of the emitted photon (eV)
+        double W{0.};      // FWHM of the Lorentz shape for the emitted photon (eV), or zero
     };
 
     // resource data for line transitions
@@ -175,14 +175,14 @@ namespace
         int ionIndex{-1};        // index of the corresponding ion in the user-specified ion list
         double scatterProb{-1};  // total probability that resonant absorption leads to re-emission
 
-        int Z;            // atomic number
-        int N;            // number of electrons
-        int lineIndex;    // line index used to identify this transition
-        double lowerJ;    // total angular momentum of the lower level
-        double upperJ;    // total angular momentum of the upper level
-        double lam;       // transition wavelength (m)
-        double A;         // Einstein A coefficient (1/s)
-        double lamGamma;  // lambda times natural line width (m)
+        int Z{0};             // atomic number
+        int N{0};             // number of electrons
+        int lineIndex{0};     // line index used to identify this transition
+        double lowerJ{0.};    // total angular momentum of the lower level
+        double upperJ{0.};    // total angular momentum of the upper level
+        double lam{0.};       // transition wavelength (m)
+        double A{0.};         // Einstein A coefficient (1/s)
+        double lamGamma{0.};  // lambda times natural line width (m)
 
         double section(double lambda, double vth) const
         {
@@ -199,11 +199,11 @@ namespace
 
         int ionIndex{-1};  // index of the corresponding ion in the user-specified ion list
 
-        int Z;           // atomic number
-        int N;           // number of electrons
-        int upperIndex;  // index of the absorbed transition
-        int lowerIndex;  // index of the emitted transition after branching
-        double prob;     // branching probability from the upper transition to the lower transition
+        int Z{0};           // atomic number
+        int N{0};           // number of electrons
+        int upperIndex{0};  // index of the absorbed transition
+        int lowerIndex{0};  // index of the emitted transition after branching
+        double prob{0.};    // branching probability from the upper transition to the lower transition
     };
 
     // This function loads data from a resource file, only keeping the required data for the present ions.

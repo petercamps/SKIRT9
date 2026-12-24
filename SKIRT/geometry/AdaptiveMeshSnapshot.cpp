@@ -175,8 +175,8 @@ public:
     const Array& properties() { return _properties; }
 
 private:
-    int _Nx, _Ny, _Nz;           // number of grid cells in each direction; zero for leaf nodes
-    int _m;                      // Morton order index for the cell represented by this leaf node; -1 for nonleaf nodes
+    int _Nx{0}, _Ny{0}, _Nz{0};  // number of grid cells in each direction; zero for leaf nodes
+    int _m{-1};                  // Morton order index for the cell represented by this leaf node; -1 for nonleaf nodes
     vector<const Node*> _nodes;  // pointers to children (nonleaf nodes) or neighbors (leaf nodes)
     Array _properties;           // user-defined properties
 };

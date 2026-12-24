@@ -53,9 +53,9 @@ void GaussianLinesSED::getWavelengthsAndLuminosities(Array& lambdav, Array& pv) 
     // center wavelength so that the lines can be specified in any order
     struct Line
     {
-        double lambda;  // center wavelength
-        double sigma;   // dispersion in wavelength units
-        double L;       // relative luminosity
+        double lambda{0.};  // center wavelength
+        double sigma{0.};   // dispersion in wavelength units
+        double L{0.};       // relative luminosity
     };
     vector<Line> linev(numLines);
     for (size_t i = 0; i != numLines; ++i)

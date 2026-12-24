@@ -219,7 +219,7 @@ private:
     // initialized by setupSelfBefore()
     vector<SecondarySource*> _sources;  // list of secondary sources managed by this class
     vector<double> _wv;                 // the configured weight for each of these sources
-    double _xi;                         // the configured secondary source bias
+    double _xi{0.};                     // the configured secondary source bias
 
     // initialized by installLaunchCallBack()
     vector<ProbePhotonPacketInterface*> _callbackv;  // interfaces to be invoked for each packet launch

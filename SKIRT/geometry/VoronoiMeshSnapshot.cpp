@@ -54,8 +54,8 @@ namespace
     class SerializedRead
     {
     private:
-        const double* _data;
-        const double* _end;
+        const double* _data{nullptr};
+        const double* _end{nullptr};
 
     public:
         SerializedRead(const vector<double>& data) : _data(data.data()), _end(data.data() + data.size()) {}
@@ -238,18 +238,18 @@ namespace
 class VoronoiMeshSnapshot::Node
 {
 private:
-    int _m;        // index in _cells to the site defining the split at this node
-    int _axis;     // split axis for this node (0,1,2)
-    Node* _up;     // ptr to the parent node
-    Node* _left;   // ptr to the left child node
-    Node* _right;  // ptr to the right child node
+    int _m{0};              // index in _cells to the site defining the split at this node
+    int _axis{0};           // split axis for this node (0,1,2)
+    Node* _up{nullptr};     // ptr to the parent node
+    Node* _left{nullptr};   // ptr to the left child node
+    Node* _right{nullptr};  // ptr to the right child node
 
     // returns the square of its argument
     static double sqr(double x) { return x * x; }
 
 public:
     // constructor stores the specified site index and child pointers (which may be null)
-    Node(int m, int depth, Node* left, Node* right) : _m(m), _axis(depth % 3), _up(nullptr), _left(left), _right(right)
+    Node(int m, int depth, Node* left, Node* right) : _m(m), _axis(depth % 3), _left(left), _right(right)
     {
         if (_left) _left->setParent(this);
         if (_right) _right->setParent(this);

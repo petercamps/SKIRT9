@@ -503,10 +503,9 @@ namespace ElectronScatteringHelper
 
     // ---- free-bound Compton scattering helper ----
 
-    FreeBoundComptonHelper::FreeBoundComptonHelper(SimulationItem* item) : _free(item), _bound(item)
-    {
-        _random = item->find<Random>();
-    }
+    FreeBoundComptonHelper::FreeBoundComptonHelper(SimulationItem* item)
+        : _free(item), _bound(item), _random(item->find<Random>())
+    {}
 
     ////////////////////////////////////////////////////////////////////
 

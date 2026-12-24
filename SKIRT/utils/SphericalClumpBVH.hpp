@@ -27,7 +27,7 @@ public:
         radius. */
     class Clump
     {
-        double _x, _y, _z, _r;
+        double _x{0.}, _y{0.}, _z{0.}, _r{0.};
 
     public:
         /** This constructor initializes the clump to the given center coordinates and radius. */
@@ -112,11 +112,11 @@ public:
 private:
     struct Node
     {
-        Box box;         // union of the bounding boxes of all clumps in this node's subtree
-        int left;        // index into _nodes of the left child, or -1 if this is a leaf
-        int right;       // index into _nodes of the right child, or -1 if this is a leaf
-        int firstIndex;  // for a leaf: start of this leaf's range in _index
-        int numIndices;  // for a leaf: number of clumps in this leaf; 0 for an interior node
+        Box box;            // union of the bounding boxes of all clumps in this node's subtree
+        int left{-1};       // index into _nodes of the left child, or -1 if this is a leaf
+        int right{-1};      // index into _nodes of the right child, or -1 if this is a leaf
+        int firstIndex{0};  // for a leaf: start of this leaf's range in _index
+        int numIndices{0};  // for a leaf: number of clumps in this leaf; 0 for an interior node
 
         Node(const Box& box_, int left_, int right_, int firstIndex_, int numIndices_)
             : box(box_), left(left_), right(right_), firstIndex(firstIndex_), numIndices(numIndices_)
@@ -133,7 +133,7 @@ private:
     vector<int> _index;
 
     // pointer to array with clumps, passed on when bulk-loading the BVH
-    const vector<Clump>* _clumps;
+    const vector<Clump>* _clumps{nullptr};
 
     // largest depth of any leaf in the tree (the root has depth zero), determined during the build
     int _maxDepth{0};

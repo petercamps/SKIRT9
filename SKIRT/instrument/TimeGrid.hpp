@@ -50,7 +50,7 @@ protected:
     class Bin
     {
     private:
-        double _left, _time, _right;
+        double _left{0.}, _time{0.}, _right{0.};
 
     public:
         Bin(double left, double time, double right) : _left{left}, _time{time}, _right{right} {}

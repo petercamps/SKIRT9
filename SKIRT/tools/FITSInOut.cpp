@@ -40,8 +40,8 @@ void FITSInOut::read(const string& filepath, Array& data, int& nx, int& ny, int&
     if (status) report_error(filepath, "opening", status);
 
     // Get the dimensions of the data
-    int naxis;
-    long naxes[3];
+    int naxis = 0;
+    long naxes[3] = {0, 0, 0};
     ffgidm(fptr, &naxis, &status);
     ffgisz(fptr, 3, naxes, &status);
     if (status) report_error(filepath, "reading", status);

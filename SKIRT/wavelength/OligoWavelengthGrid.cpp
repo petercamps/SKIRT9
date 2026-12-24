@@ -9,9 +9,9 @@
 ////////////////////////////////////////////////////////////////////
 
 OligoWavelengthGrid::OligoWavelengthGrid(SimulationItem* parent, const vector<double>& wavelengths)
+    : _wavelengths(wavelengths)
 {
     parent->addChild(this);
-    _wavelengths = wavelengths;
     setup();
 }
 
