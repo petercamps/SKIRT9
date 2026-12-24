@@ -24,7 +24,7 @@ public:
         result. This template function works for any source container type with indexed random
         access (specifically including std::vector), and for any item types, as long as the source
         items can be assigned to or converted to double. */
-    template<class V> static inline Array array(const V& sourcev)
+    template<class V> static Array array(const V& sourcev)
     {
         size_t n = sourcev.size();
         Array resultv(n);
@@ -37,7 +37,7 @@ public:
         with indexed random access (specifically including std::vector), and for any item types, as
         long as the source items can be assigned to or converted to double. */
     template<class V, typename = std::enable_if_t<!CompileTimeUtils::isNumericArgList<V>()>>
-    static inline void assign(Array& targetv, const V& sourcev)
+    static void assign(Array& targetv, const V& sourcev)
     {
         size_t n = sourcev.size();
         targetv.resize(n);
@@ -48,7 +48,7 @@ public:
         destination array, resizing the destination array if necessary. */
     template<typename... Values,
              typename = std::enable_if_t<sizeof...(Values) != 0 && CompileTimeUtils::isFloatArgList<Values...>()>>
-    static inline void assign(Array& targetv, Values... values)
+    static void assign(Array& targetv, Values... values)
     {
         targetv.resize(sizeof...(Values));
         assignValues(0, targetv, values...);
@@ -56,9 +56,8 @@ public:
 
 private:
     // recursively assign values from double arguments to Array
-    static inline void assignValues(size_t /*index*/, Array& /*target*/) {}
-    template<typename... Values>
-    static inline void assignValues(size_t index, Array& target, double value, Values... values)
+    static void assignValues(size_t /*index*/, Array& /*target*/) {}
+    template<typename... Values> static void assignValues(size_t index, Array& target, double value, Values... values)
     {
         target[index] = value;
         assignValues(index + 1, target, values...);
@@ -68,17 +67,17 @@ private:
 
 public:
     /** This function sorts the values in the specified array. */
-    static inline void sort(Array& xv) { std::sort(begin(xv), end(xv)); }
+    static void sort(Array& xv) { std::sort(begin(xv), end(xv)); }
 
     /** This template function sorts a sequence of items given as a std::vector<T> where T is any
         built-in or user-defined type that implements the less-than operator (including the
         standard numeric types). */
-    template<typename T> static inline void sort(std::vector<T>& xv) { std::sort(xv.begin(), xv.end()); }
+    template<typename T> static void sort(std::vector<T>& xv) { std::sort(xv.begin(), xv.end()); }
 
     /** This template function sorts and removes duplicates from a sequence of items given as a
         std::vector<T> where T is any built-in or user-defined type that implements the less-than
         operator (including the standard numeric types). */
-    template<typename T> static inline void unique(std::vector<T>& xv)
+    template<typename T> static void unique(std::vector<T>& xv)
     {
         std::sort(xv.begin(), xv.end());
         size_t n = std::unique(xv.begin(), xv.end()) - xv.begin();
@@ -104,7 +103,7 @@ public:
         sequence contains at least one element, and that the elements are sorted in ascending
         order. If this is not the case, the result is undefined. The algorithm is adapted from the
         Numerical Recipes in C++ handbook. */
-    template<typename T> static inline int locate(const std::vector<T>& xv, const T& x)
+    template<typename T> static int locate(const std::vector<T>& xv, const T& x)
     {
         int n = xv.size();
         if (x < xv[0]) return -1;
@@ -127,7 +126,7 @@ public:
 
     /** This function is an implementation detail and not intended for public use. See the
         description of the locate() function for more information. */
-    static inline int locateBasicImpl(const Array& xv, double x, int n)
+    static int locateBasicImpl(const Array& xv, double x, int n)
     {
         int jl = -1;
         int ju = n;
@@ -165,7 +164,7 @@ public:
         <TD>\f$N-1\f$</TD> <TD>Out-of-range values are considered to be inside the corresponding
         outermost bin</TD></TR> <TR><TD>locateFail()</TD> <TD>\f$-1\f$</TD> <TD>\f$-1\f$</TD>
         <TD>Out-of-range values are indicated with a negative index</TD></TR> </TABLE> */
-    static inline int locate(const Array& xv, double x)
+    static int locate(const Array& xv, double x)
     {
         int n = xv.size();
         if (x == xv[n - 1]) return n - 2;
@@ -174,7 +173,7 @@ public:
 
     /** This function performs a binary search on the ordered sequence of double values in an
         array. See the description of the locate() function for more information. */
-    static inline int locateClip(const Array& xv, double x)
+    static int locateClip(const Array& xv, double x)
     {
         int n = xv.size();
         if (x < xv[0]) return 0;
@@ -183,7 +182,7 @@ public:
 
     /** This function performs a binary search on the ordered sequence of double values in an
         array. See the description of the locate() function for more information. */
-    static inline int locateFail(const Array& xv, double x)
+    static int locateFail(const Array& xv, double x)
     {
         int n = xv.size();
         if (x > xv[n - 1]) return -1;
@@ -200,7 +199,7 @@ public:
         x_{\text{min}} + (x_{\text{max}}-x_{\text{min}})\,\frac{i}{N} \qquad i=0,\ldots,N. \f] The
         function returns the bin width, i.e. the distance between two adjacent border points, given
         by \f$(x_{\text{max}}-x_{\text{min}})/N\f$. */
-    static inline double buildLinearGrid(Array& xv, double xmin, double xmax, int n)
+    static double buildLinearGrid(Array& xv, double xmin, double xmax, int n)
     {
         xv.resize(n + 1);
         double dx = (xmax - xmin) / n;
@@ -218,7 +217,7 @@ public:
         {\cal{R}}^{1/(N-1)} \f$. It is easy to check that the ratio between the widths of the last
         and first bins is indeed \f${\cal{R}}\f$: \f[ \frac{ x_N-x_{N-1} }{ x_1-x_0 } = \frac{
         q^{N-1} - q^N }{ 1-q } = q^{N-1} = {\cal{R}}. \f] */
-    static inline void buildPowerLawGrid(Array& xv, double xmin, double xmax, int n, double ratio)
+    static void buildPowerLawGrid(Array& xv, double xmin, double xmax, int n, double ratio)
     {
         if (fabs(ratio - 1.) < 1e-3)
         {
@@ -253,7 +252,7 @@ public:
         {\cal{R}}^{1/(M-1)} \f$. The ratio between the widths of the outermost and the innermost
         bins is for this case \f[ \frac{ x_{2M-1}-x_{2M-2} }{ x_M-x_{M-1} } = \frac{ q^{M-1} - q^M
         }{ 1-q } = q^{M-1} = {\cal{R}}. \f] */
-    static inline void buildSymmetricPowerLawGrid(Array& xv, double xmin, double xmax, int n, double ratio)
+    static void buildSymmetricPowerLawGrid(Array& xv, double xmin, double xmax, int n, double ratio)
     {
         if (fabs(ratio - 1.) < 1e-3)
         {
@@ -297,7 +296,7 @@ public:
         appropriately. The grid's border points are calculated according to \f[ x_i =
         x_{\text{min}} \left( \frac{x_{\text{max}}}{x_{\text{min}}} \right)^{i/N} \qquad
         i=0,\ldots,N. \f] */
-    static inline void buildLogGrid(Array& xv, double xmin, double xmax, int n)
+    static void buildLogGrid(Array& xv, double xmin, double xmax, int n)
     {
         xv.resize(n + 1);
         double logxmin = log(xmin);
@@ -311,7 +310,7 @@ public:
         are stored in the provided array, which is resized appropriately. The grid's border points
         are calculated according to \f$x_0=0\f$ and \f[ x_i = x_{\text{min}} \left(
         \frac{x_{\text{max}}}{x_{\text{min}}} \right)^{(i-1)/(N-1)} \qquad i=1,\ldots,N. \f] */
-    static inline void buildZeroLogGrid(Array& xv, double xmin, double xmax, int n)
+    static void buildZeroLogGrid(Array& xv, double xmin, double xmax, int n)
     {
         xv.resize(n + 1);  // this also initializes xv[0] to zero
         double logxmin = log(xmin);
@@ -325,7 +324,7 @@ public:
     /** This function computes the interpolated value of a one-dimensional function, given its
         values at the edges of an interval. Both the axes coordinate \f$x\f$ and the function value
         \f$f(x)\f$ are interpolated linearly. */
-    static inline double interpolateLinLin(double x, double x1, double x2, double f1, double f2)
+    static double interpolateLinLin(double x, double x1, double x2, double f1, double f2)
     {
         return f1 + ((x - x1) / (x2 - x1)) * (f2 - f1);
     }
@@ -335,7 +334,7 @@ public:
         logarithmically, and thus \f$x_1\f$ and \f$x_2\f$ must have positive values. If this is not
         the case, the function returns zero. The function value \f$f(x)\f$ is interpolated
         linearly. */
-    static inline double interpolateLogLin(double x, double x1, double x2, double f1, double f2)
+    static double interpolateLogLin(double x, double x1, double x2, double f1, double f2)
     {
         if (x1 <= 0 || x2 <= 0) return 0;
         return f1 + log(x / x1) / log(x2 / x1) * (f2 - f1);
@@ -346,7 +345,7 @@ public:
         logarithmically, and thus all arguments must have positive values. If the function values
         \f$f(x_1)\f$ and/or \f$f(x_2)\f$ are not positive, the function returns zero. The other
         values are not verified. */
-    static inline double interpolateLogLog(double x, double x1, double x2, double f1, double f2)
+    static double interpolateLogLog(double x, double x1, double x2, double f1, double f2)
     {
         if (f1 <= 0 || f2 <= 0)
         {
@@ -370,7 +369,7 @@ public:
         they each contain at least two elements, and that \f$x_k\f$ elements are sorted in
         ascending order. If this is not the case, the result is undefined. */
     template<double interpolateFunction(double, double, double, double, double)>
-    static inline double value(double x, const Array& xv, const Array& yv)
+    static double value(double x, const Array& xv, const Array& yv)
     {
         int i = NR::locateFail(xv, x);
         if (i < 0) return 0.;
@@ -391,7 +390,7 @@ public:
         they each contain at least two elements, and that \f$x_k\f$ elements are sorted in
         ascending order. If this is not the case, the result is undefined. */
     template<double interpolateFunction(double, double, double, double, double)>
-    static inline double clampedValue(double x, const Array& xv, const Array& yv)
+    static double clampedValue(double x, const Array& xv, const Array& yv)
     {
         int n = xv.size();
         int i = NR::locate(xv, x);
@@ -408,7 +407,7 @@ public:
         using the function specified as template argument. The interpolation functions provided by
         this namespace can be passed as a template argument for this purpose. */
     template<double interpolateFunction(double, double, double, double, double)>
-    static inline Array resample(const Array& xresv, const Array& xoriv, const Array& yoriv)
+    static Array resample(const Array& xresv, const Array& xoriv, const Array& yoriv)
     {
         int n = xresv.size();
         Array yresv(n);
@@ -425,7 +424,7 @@ public:
         specified as template argument. The interpolation functions provided by this namespace can
         be passed as a template argument for this purpose. */
     template<double interpolateFunction(double, double, double, double, double)>
-    static inline Array clampedResample(const Array& xresv, const Array& xoriv, const Array& yoriv)
+    static Array clampedResample(const Array& xresv, const Array& xoriv, const Array& yoriv)
     {
         int n = xresv.size();
         Array yresv(n);
@@ -443,7 +442,7 @@ public:
         distribution. In this version of the function, the source distribution is specified as an
         array with at least one element; the target array is resized appropriately and replaced by
         the cumulative distribution. */
-    static inline double cdf(Array& Pv, const Array& pv)
+    static double cdf(Array& Pv, const Array& pv)
     {
         int n = pv.size();
         Pv.resize(n + 1);  // also sets Pv[0] to zero
@@ -462,7 +461,7 @@ public:
         specified as a separate argument. The source function is called once for each index
         \f$i=0,\dots,N-1\f$. The target array is resized appropriately and replaced by the
         cumulative distribution. */
-    template<typename Functor> static inline double cdf(Array& Pv, int n, Functor pv)
+    template<typename Functor> static double cdf(Array& Pv, int n, Functor pv)
     {
         Pv.resize(n + 1);  // also sets Pv[0] to zero
         for (int i = 0; i < n; i++) Pv[i + 1] = Pv[i] + pv(i);
@@ -494,7 +493,7 @@ public:
         integration is performed accordingly. In all other cases, piece-wise linear behavior is
         assumed and regular trapezium-rule integration is used. */
     template<double interpolateFunction(double, double, double, double, double)>
-    static inline double cdf(Array& xv, Array& pv, Array& Pv, const Array& inxv, const Array& inpv, Range xrange)
+    static double cdf(Array& xv, Array& pv, Array& Pv, const Array& inxv, const Array& inpv, Range xrange)
     {
         // copy the relevant portion of the axis grid
         size_t minRight = std::upper_bound(begin(inxv), end(inxv), xrange.min()) - begin(inxv);

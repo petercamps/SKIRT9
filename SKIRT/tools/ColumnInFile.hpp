@@ -216,21 +216,21 @@ private:
 
     // recursively assign values from Array to double& arguments; used in variadic readRow()
     template<typename... Values>
-    static inline void assignValues(size_t index, const Array& result, double& value, Values&... values)
+    static void assignValues(size_t index, const Array& result, double& value, Values&... values)
     {
         value = result[index];
         assignValues(index + 1, result, values...);
     }
-    static inline void assignValues(size_t /*index*/, const Array& /*result*/) {}
+    static void assignValues(size_t /*index*/, const Array& /*result*/) {}
 
     // recursively assign columns from vector to Array& arguments; used in variadic readAllColumns()
     template<typename... Columns>
-    static inline void assignColumns(size_t index, vector<Array>& result, Array& column, Columns&... columns)
+    static void assignColumns(size_t index, vector<Array>& result, Array& column, Columns&... columns)
     {
         column = std::move(result[index]);
         assignColumns(index + 1, result, columns...);
     }
-    static inline void assignColumns(size_t /*index*/, vector<Array>& /*result*/) {}
+    static void assignColumns(size_t /*index*/, vector<Array>& /*result*/) {}
 
     //======================== Data Members ========================
 

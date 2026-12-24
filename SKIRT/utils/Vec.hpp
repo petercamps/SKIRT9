@@ -26,13 +26,13 @@ protected:
 
 public:
     /** This is the default constructor; all vector components are initialized to zero. */
-    inline Vec() : _x(0.), _y(0.), _z(0.) {}
+    Vec() : _x(0.), _y(0.), _z(0.) {}
 
     /** This constructor initializes the vector components to the values provided as arguments. */
-    inline Vec(double x, double y, double z) : _x(x), _y(y), _z(z) {}
+    Vec(double x, double y, double z) : _x(x), _y(y), _z(z) {}
 
     /** This function sets the vector components to the values provided as arguments. */
-    inline void set(double x, double y, double z)
+    void set(double x, double y, double z)
     {
         _x = x;
         _y = y;
@@ -40,7 +40,7 @@ public:
     }
 
     /** This function sets all vector components to a value of zero. */
-    inline void clear()
+    void clear()
     {
         _x = 0.;
         _y = 0.;
@@ -49,34 +49,34 @@ public:
 
     /** This function returns true if all components of the vector are trivially zero, and false
         otherwise. */
-    inline bool isNull() const { return _x == 0. && _y == 0. && _z == 0.; }
+    bool isNull() const { return _x == 0. && _y == 0. && _z == 0.; }
 
     /** This function returns the \em x component of the vector. */
-    inline double x() const { return _x; }
+    double x() const { return _x; }
 
     /** This function returns the \em y component of the vector. */
-    inline double y() const { return _y; }
+    double y() const { return _y; }
 
     /** This function returns the \em z component of the vector. */
-    inline double z() const { return _z; }
+    double z() const { return _z; }
 
     /** This function returns the norm of the vector. */
-    inline double norm() const { return sqrt(_x * _x + _y * _y + _z * _z); }
+    double norm() const { return sqrt(_x * _x + _y * _y + _z * _z); }
 
     /** This function returns the squared norm of the vector. */
-    inline double norm2() const { return _x * _x + _y * _y + _z * _z; }
+    double norm2() const { return _x * _x + _y * _y + _z * _z; }
 
     /** This static function returns the dot product (inner product) of two vectors. */
-    inline static double dot(Vec a, Vec b) { return a._x * b._x + a._y * b._y + a._z * b._z; }
+    static double dot(Vec a, Vec b) { return a._x * b._x + a._y * b._y + a._z * b._z; }
 
     /** This static function returns the vector product (outer product) of two vectors. */
-    inline static Vec cross(Vec a, Vec b)
+    static Vec cross(Vec a, Vec b)
     {
         return Vec(a._y * b._z - a._z * b._y, a._z * b._x - a._x * b._z, a._x * b._y - a._y * b._x);
     }
 
     /** This operator adds another vector to this one. */
-    inline Vec& operator+=(Vec v)
+    Vec& operator+=(Vec v)
     {
         _x += v._x;
         _y += v._y;
@@ -85,7 +85,7 @@ public:
     }
 
     /** This operator subtracts another vector from this one. */
-    inline Vec& operator-=(Vec v)
+    Vec& operator-=(Vec v)
     {
         _x -= v._x;
         _y -= v._y;
@@ -94,7 +94,7 @@ public:
     }
 
     /** This operator multiplies this vector by a scalar. */
-    inline Vec& operator*=(double s)
+    Vec& operator*=(double s)
     {
         _x *= s;
         _y *= s;
@@ -103,7 +103,7 @@ public:
     }
 
     /** This operator divides this vector by a scalar. */
-    inline Vec& operator/=(double s)
+    Vec& operator/=(double s)
     {
         _x /= s;
         _y /= s;

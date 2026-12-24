@@ -27,27 +27,27 @@ class Box
 public:
     /** The default constructor creates an empty box at the origin, i.e. it initializes all box
         coordinates to zero. */
-    inline Box() : _xmin(0), _ymin(0), _zmin(0), _xmax(0), _ymax(0), _zmax(0) {}
+    Box() : _xmin(0), _ymin(0), _zmin(0), _xmax(0), _ymax(0), _zmax(0) {}
 
     /** This constructor initializes the box coordinates to the values provided as arguments. */
-    inline Box(double xmin, double ymin, double zmin, double xmax, double ymax, double zmax)
+    Box(double xmin, double ymin, double zmin, double xmax, double ymax, double zmax)
         : _xmin(xmin), _ymin(ymin), _zmin(zmin), _xmax(xmax), _ymax(ymax), _zmax(zmax)
     {}
 
     /** This constructor initializes the box coordinates to the components of the provided Vec
         objects, respectively specifying the minimum and maximum position. */
-    inline Box(Vec rmin, Vec rmax)
+    Box(Vec rmin, Vec rmax)
         : _xmin(rmin.x()), _ymin(rmin.y()), _zmin(rmin.z()), _xmax(rmax.x()), _ymax(rmax.y()), _zmax(rmax.z())
     {}
 
     /** This function returns a reference to the receiving box object. It is useful for explicitly
         retrieving the box object from instances of classes based on Box. */
-    inline const Box& extent() const { return *this; }
+    const Box& extent() const { return *this; }
 
     /** This function stores the \f$(x_\text{min},y_\text{min},z_\text{min},
         \,x_\text{max},y_\text{max},z_\text{max})\f$ coordinates of the box in the provided
         arguments. */
-    inline void extent(double& xmin, double& ymin, double& zmin, double& xmax, double& ymax, double& zmax) const
+    void extent(double& xmin, double& ymin, double& zmin, double& xmax, double& ymax, double& zmax) const
     {
         xmin = _xmin;
         ymin = _ymin;
@@ -58,66 +58,66 @@ public:
     }
 
     /** This function returns the minimum position \f${\bf{r}}_\text{min}\f$ of the box. */
-    inline Vec rmin() const { return Vec(_xmin, _ymin, _zmin); }
+    Vec rmin() const { return Vec(_xmin, _ymin, _zmin); }
 
     /** This function returns the maximum position \f${\bf{r}}_\text{max}\f$ of the box. */
-    inline Vec rmax() const { return Vec(_xmax, _ymax, _zmax); }
+    Vec rmax() const { return Vec(_xmax, _ymax, _zmax); }
 
     /** This function returns the \f$x_\text{min}\f$ coordinate of the box. */
-    inline double xmin() const { return _xmin; }
+    double xmin() const { return _xmin; }
 
     /** This function returns the \f$y_\text{min}\f$ coordinate of the box. */
-    inline double ymin() const { return _ymin; }
+    double ymin() const { return _ymin; }
 
     /** This function returns the \f$z_\text{min}\f$ coordinate of the box. */
-    inline double zmin() const { return _zmin; }
+    double zmin() const { return _zmin; }
 
     /** This function returns the \f$x_\text{max}\f$ coordinate of the box. */
-    inline double xmax() const { return _xmax; }
+    double xmax() const { return _xmax; }
 
     /** This function returns the \f$y_\text{max}\f$ coordinate of the box. */
-    inline double ymax() const { return _ymax; }
+    double ymax() const { return _ymax; }
 
     /** This function returns the \f$z_\text{max}\f$ coordinate of the box. */
-    inline double zmax() const { return _zmax; }
+    double zmax() const { return _zmax; }
 
     /** This function returns the widths \f$(x_\text{max}-x_\text{min},
         y_\text{max}-y_\text{min}, z_\text{max}-z_\text{min})\f$ of the box as a Vec object. */
-    inline Vec widths() const { return Vec(_xmax - _xmin, _ymax - _ymin, _zmax - _zmin); }
+    Vec widths() const { return Vec(_xmax - _xmin, _ymax - _ymin, _zmax - _zmin); }
 
     /** This function returns the width \f$x_\text{max}-x_\text{min}\f$ of the box. */
-    inline double xwidth() const { return _xmax - _xmin; }
+    double xwidth() const { return _xmax - _xmin; }
 
     /** This function returns the width \f$y_\text{max}-y_\text{min}\f$ of the box. */
-    inline double ywidth() const { return _ymax - _ymin; }
+    double ywidth() const { return _ymax - _ymin; }
 
     /** This function returns the width \f$z_\text{max}-z_\text{min}\f$ of the box. */
-    inline double zwidth() const { return _zmax - _zmin; }
+    double zwidth() const { return _zmax - _zmin; }
 
     /** This function returns true if the position \f${\bf{r}}\f$ is inside the box, false
         otherwise. */
-    inline bool contains(Vec r) const
+    bool contains(Vec r) const
     {
         return r.x() >= _xmin && r.x() <= _xmax && r.y() >= _ymin && r.y() <= _ymax && r.z() >= _zmin && r.z() <= _zmax;
     }
 
     /** This function returns true if the position \f$(x,y,z)\f$ is inside the box, false
         otherwise. */
-    inline bool contains(double x, double y, double z) const
+    bool contains(double x, double y, double z) const
     {
         return x >= _xmin && x <= _xmax && y >= _ymin && y <= _ymax && z >= _zmin && z <= _zmax;
     }
 
     /** This function returns true if the position \f${\bf{r}}\f$ is inside the box, at a distance
         larger than the specified margin from each of its walls, and false otherwise. */
-    inline bool containsWithMargin(Vec r, double margin) const
+    bool containsWithMargin(Vec r, double margin) const
     {
         return r.x() - _xmin > margin && _xmax - r.x() > margin && r.y() - _ymin > margin && _ymax - r.y() > margin
                && r.z() - _zmin > margin && _zmax - r.z() > margin;
     }
 
     /** This function returns true if the given box is inside this box, false otherwise. */
-    inline bool contains(const Box& box) const
+    bool contains(const Box& box) const
     {
         return xmin() <= box.xmin() && xmax() >= box.xmax() && ymin() <= box.ymin() && ymax() >= box.ymax()
                && zmin() <= box.zmin() && zmax() >= box.zmax();
@@ -125,12 +125,12 @@ public:
 
     /** This function returns the volume \f$(x_\text{max}-x_\text{min}) \times
         (y_\text{max}-y_\text{min}) \times (z_\text{max}-z_\text{min})\f$ of the box. */
-    inline double volume() const { return (_xmax - _xmin) * (_ymax - _ymin) * (_zmax - _zmin); }
+    double volume() const { return (_xmax - _xmin) * (_ymax - _ymin) * (_zmax - _zmin); }
 
     /** This function returns the length of the diagonal of the box, i.e. \f$\sqrt{
         (x_\text{max}-x_\text{min})^2 + (y_\text{max}-y_\text{min})^2 +
         (z_\text{max}-z_\text{min})^2 }\f$. */
-    inline double diagonal() const
+    double diagonal() const
     {
         return sqrt((_xmax - _xmin) * (_xmax - _xmin) + (_ymax - _ymin) * (_ymax - _ymin)
                     + (_zmax - _zmin) * (_zmax - _zmin));
@@ -140,10 +140,10 @@ public:
         \f[ x=\tfrac12 (x_\text{min}+x_\text{max}) \f]
         \f[ y=\tfrac12 (y_\text{min}+y_\text{max}) \f]
         \f[ z=\tfrac12 (x_\text{min}+z_\text{max}) \f] */
-    inline Vec center() const { return Vec(0.5 * (_xmin + _xmax), 0.5 * (_ymin + _ymax), 0.5 * (_zmin + _zmax)); }
+    Vec center() const { return Vec(0.5 * (_xmin + _xmax), 0.5 * (_ymin + _ymax), 0.5 * (_zmin + _zmax)); }
 
     /** This function returns the surface area of the box. */
-    inline double surfaceArea() const
+    double surfaceArea() const
     {
         double dx = xwidth();
         double dy = ywidth();
@@ -156,7 +156,7 @@ public:
         \f[ y=y_\text{min}+y_\text{frac}\times(y_\text{max}-y_\text{min}) \f]
         \f[ z=z_\text{min}+z_\text{frac}\times(z_\text{max}-z_\text{min}) \f]
         The specified fractions must be between zero and one; this is \em not checked by the function. */
-    inline Vec fracPos(double xfrac, double yfrac, double zfrac) const
+    Vec fracPos(double xfrac, double yfrac, double zfrac) const
     {
         return Vec(_xmin + xfrac * (_xmax - _xmin), _ymin + yfrac * (_ymax - _ymin), _zmin + zfrac * (_zmax - _zmin));
     }
@@ -168,7 +168,7 @@ public:
         Each of the fractions is specified as the quotient of two integers; the integers are
         converted to floating point before the division is made. The quotients must be between zero
         and one; this is \em not checked by the function. */
-    inline Vec fracPos(int xd, int yd, int zd, int xn, int yn, int zn) const
+    Vec fracPos(int xd, int yd, int zd, int xn, int yn, int zn) const
     {
         return Vec(_xmin + xd * (_xmax - _xmin) / xn, _ymin + yd * (_ymax - _ymin) / yn,
                    _zmin + zd * (_zmax - _zmin) / zn);
@@ -178,7 +178,7 @@ public:
         be partitioned in a given number of cells in each spatial direction. The numbers of cells
         must be positive. A position outside the box yields the indices of the nearest border
         cell. */
-    inline void cellIndices(int& i, int& j, int& k, Vec r, int nx, int ny, int nz) const
+    void cellIndices(int& i, int& j, int& k, Vec r, int nx, int ny, int nz) const
     {
         i = std::clamp(static_cast<int>(nx * (r.x() - _xmin) / (_xmax - _xmin)), 0, nx - 1);
         j = std::clamp(static_cast<int>(ny * (r.y() - _ymin) / (_ymax - _ymin)), 0, ny - 1);
@@ -187,7 +187,7 @@ public:
 
     /** This function returns true if the given box and this box have a non-zero intersection,
         false otherwise. Touching counts as intersection. */
-    inline bool intersects(const Box& box) const
+    bool intersects(const Box& box) const
     {
         if (xmax() < box.xmin() || box.xmax() < xmin()) return false;
         if (ymax() < box.ymin() || box.ymax() < ymin()) return false;
@@ -224,7 +224,7 @@ public:
 
     /** This function extends the receiving box so that it contains both the specified and the
         original box. */
-    inline void extend(const Box& box)
+    void extend(const Box& box)
     {
         _xmin = std::min(_xmin, box.xmin());
         _ymin = std::min(_ymin, box.ymin());
