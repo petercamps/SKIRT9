@@ -14,8 +14,8 @@ namespace
 
     // ---- hydrogen ----
 
-    /** HI photoionization cross-section [cm^2] over [13.6, 50000] eV. */
-    inline double sigmaHI(double E)
+    // HI photoionization cross-section [cm^2] over [13.6, 50000] eV.
+    double sigmaHI(double E)
     {
         if (E < VernerCrossSections::HI_eV || E > 50000.) return 0.;
         double x = E / 0.4298;
@@ -25,8 +25,8 @@ namespace
 
     // ---- helium ----
 
-    /** HeI photoionization cross-section [cm^2] over [24.59, 50000] eV. */
-    inline double sigmaHeI(double E)
+    // HeI photoionization cross-section [cm^2] over [24.59, 50000] eV.
+    double sigmaHeI(double E)
     {
         if (E < VernerCrossSections::HeI_eV || E > 50000.) return 0.;
         double x = E / 13.61 - 0.4434;
@@ -35,8 +35,8 @@ namespace
         return 9.492e-16 * (xm1 * xm1 + 4.157521) * pow(y, -3.906) / pow(1. + sqrt(y / 1.469), 3.188);
     }
 
-    /** HeII photoionization cross-section [cm^2] over [54.42, 50000] eV. */
-    inline double sigmaHeII(double E)
+    // HeII photoionization cross-section [cm^2] over [54.42, 50000] eV.
+    double sigmaHeII(double E)
     {
         if (E < VernerCrossSections::HeII_eV || E > 50000.) return 0.;
         double x = E / 1.72;
@@ -46,8 +46,8 @@ namespace
 
     // ---- carbon ----
 
-    /** CI photoionization cross-section [cm^2] over [11.26, 291] eV. */
-    inline double sigmaCI(double E)
+    // CI photoionization cross-section [cm^2] over [11.26, 291] eV.
+    double sigmaCI(double E)
     {
         if (E < VernerCrossSections::CI_eV || E > 291.) return 0.;
         double x = E / 2.144 - 1.133;
@@ -56,8 +56,8 @@ namespace
         return 5.027e-16 * (xm1 * xm1 + 0.0083850649) * pow(y, -2.9495) / pow(1. + sqrt(y / 62.16), 5.101);
     }
 
-    /** CII photoionization cross-section [cm^2] over [24.38, 307.6] eV. */
-    inline double sigmaCII(double E)
+    // CII photoionization cross-section [cm^2] over [24.38, 307.6] eV.
+    double sigmaCII(double E)
     {
         if (E < VernerCrossSections::CII_eV || E > 307.6) return 0.;
         double x = E / 0.4058 - 49.29;
@@ -66,8 +66,8 @@ namespace
         return 8.709e-18 * (xm1 * xm1 + 4.380649) * pow(y, -1.211) / pow(1. + sqrt(y / 126.1), 8.578);
     }
 
-    /** CIII photoionization cross-section [cm^2] over [47.89, 328.9] eV. */
-    inline double sigmaCIII(double E)
+    // CIII photoionization cross-section [cm^2] over [47.89, 328.9] eV.
+    double sigmaCIII(double E)
     {
         if (E < VernerCrossSections::CIII_eV || E > 328.9) return 0.;
         double x = E / 4.614 - 0.004378;
@@ -76,8 +76,8 @@ namespace
         return 1.539e-14 * (xm1 * xm1 + 35.070084) * pow(y, 2.465) / pow(1. + sqrt(y / 1.737), 15.93);
     }
 
-    /** CIV photoionization cross-section [cm^2] over [64.49, 352.2] eV. */
-    inline double sigmaCIV(double E)
+    // CIV photoionization cross-section [cm^2] over [64.49, 352.2] eV.
+    double sigmaCIV(double E)
     {
         if (E < VernerCrossSections::CIV_eV || E > 352.2) return 0.;
         double x = E / 3.506;
@@ -85,8 +85,8 @@ namespace
         return 1.068e-16 * xm1 * xm1 * pow(x, -1.7715) / pow(1. + sqrt(x / 14.36), 7.457);
     }
 
-    /** CV photoionization cross-section [cm^2] over [392.1, 50000] eV. */
-    inline double sigmaCV(double E)
+    // CV photoionization cross-section [cm^2] over [392.1, 50000] eV.
+    double sigmaCV(double E)
     {
         if (E < VernerCrossSections::CV_eV || E > 50000.) return 0.;
         double x = E / 46.24;
@@ -94,8 +94,8 @@ namespace
         return 2.344e-16 * xm1 * xm1 * pow(x, -4.2095) / pow(1. + sqrt(x / 21.83), 2.581);
     }
 
-    /** CVI photoionization cross-section [cm^2] over [490, 50000] eV. */
-    inline double sigmaCVI(double E)
+    // CVI photoionization cross-section [cm^2] over [490, 50000] eV.
+    double sigmaCVI(double E)
     {
         if (E < VernerCrossSections::CVI_eV || E > 50000.) return 0.;
         double x = E / 15.48;
@@ -105,8 +105,8 @@ namespace
 
     // ---- nitrogen ----
 
-    /** NI photoionization cross-section [cm^2] over [14.53, 404.8] eV. */
-    inline double sigmaNI(double E)
+    // NI photoionization cross-section [cm^2] over [14.53, 404.8] eV.
+    double sigmaNI(double E)
     {
         if (E < VernerCrossSections::NI_eV || E > 404.8) return 0.;
         double x = E / 4.034 - 0.8598;
@@ -115,8 +115,8 @@ namespace
         return 8.235e-16 * (xm1 * xm1 + 0.0082755409) * pow(y, -3.536) / pow(1. + sqrt(y / 80.33), 3.928);
     }
 
-    /** NII photoionization cross-section [cm^2] over [29.6, 423.6] eV. */
-    inline double sigmaNII(double E)
+    // NII photoionization cross-section [cm^2] over [29.6, 423.6] eV.
+    double sigmaNII(double E)
     {
         if (E < VernerCrossSections::NII_eV || E > 423.6) return 0.;
         double x = E / 0.06128 - 428.;
@@ -125,8 +125,8 @@ namespace
         return 1.944e-18 * (xm1 * xm1 + 108.7849) * pow(y, -1.1135) / pow(1. + sqrt(y / 816.3), 8.773);
     }
 
-    /** NIII photoionization cross-section [cm^2] over [47.45, 447.3] eV. */
-    inline double sigmaNIII(double E)
+    // NIII photoionization cross-section [cm^2] over [47.45, 447.3] eV.
+    double sigmaNIII(double E)
     {
         if (E < VernerCrossSections::NIII_eV || E > 447.3) return 0.;
         double x = E / 0.242 - 187.7;
@@ -135,8 +135,8 @@ namespace
         return 9.375e-19 * (xm1 * xm1 + 3.4225) * pow(y, -0.922) / pow(1. + sqrt(y / 278.8), 9.156);
     }
 
-    /** NIV photoionization cross-section [cm^2] over [77.47, 475.3] eV. */
-    inline double sigmaNIV(double E)
+    // NIV photoionization cross-section [cm^2] over [77.47, 475.3] eV.
+    double sigmaNIV(double E)
     {
         if (E < VernerCrossSections::NIV_eV || E > 475.3) return 0.;
         double x = E / 5.494 - 0.006415;
@@ -145,8 +145,8 @@ namespace
         return 1.69e-14 * (xm1 * xm1 + 62.473216) * pow(y, 3.03) / pow(1. + sqrt(y / 1.714), 17.06);
     }
 
-    /** NV photoionization cross-section [cm^2] over [97.89, 504.3] eV. */
-    inline double sigmaNV(double E)
+    // NV photoionization cross-section [cm^2] over [97.89, 504.3] eV.
+    double sigmaNV(double E)
     {
         if (E < VernerCrossSections::NV_eV || E > 504.3) return 0.;
         double x = E / 4.471;
@@ -154,8 +154,8 @@ namespace
         return 8.376e-17 * xm1 * xm1 * pow(x, -2.4985) / pow(1. + sqrt(x / 32.97), 6.003);
     }
 
-    /** NVI photoionization cross-section [cm^2] over [552.1, 50000] eV. */
-    inline double sigmaNVI(double E)
+    // NVI photoionization cross-section [cm^2] over [552.1, 50000] eV.
+    double sigmaNVI(double E)
     {
         if (E < VernerCrossSections::NVI_eV || E > 50000.) return 0.;
         double x = E / 69.43;
@@ -163,8 +163,8 @@ namespace
         return 1.519e-16 * xm1 * xm1 * pow(x, -4.3425) / pow(1. + sqrt(x / 26.27), 2.315);
     }
 
-    /** NVII photoionization cross-section [cm^2] over [667.1, 50000] eV. */
-    inline double sigmaNVII(double E)
+    // NVII photoionization cross-section [cm^2] over [667.1, 50000] eV.
+    double sigmaNVII(double E)
     {
         if (E < VernerCrossSections::NVII_eV || E > 50000.) return 0.;
         double x = E / 21.08;
@@ -174,8 +174,8 @@ namespace
 
     // ---- oxygen ----
 
-    /** OI photoionization cross-section [cm^2] over [13.62, 538] eV. */
-    inline double sigmaOI(double E)
+    // OI photoionization cross-section [cm^2] over [13.62, 538] eV.
+    double sigmaOI(double E)
     {
         if (E < VernerCrossSections::OI_eV || E > 538.) return 0.;
         double x = E / 1.24 - 8.698;
@@ -184,8 +184,8 @@ namespace
         return 1.745e-15 * (xm1 * xm1 + 0.0057592921) * pow(y, 3.32) / pow(1. + sqrt(y / 3.784), 17.64);
     }
 
-    /** OII photoionization cross-section [cm^2] over [35.12, 558.1] eV. */
-    inline double sigmaOII(double E)
+    // OII photoionization cross-section [cm^2] over [35.12, 558.1] eV.
+    double sigmaOII(double E)
     {
         if (E < VernerCrossSections::OII_eV || E > 558.1) return 0.;
         double x = E / 1.386 - 21.31;
@@ -194,8 +194,8 @@ namespace
         return 5.967e-17 * (xm1 * xm1 + 0.0003740356) * pow(y, -1.0285) / pow(1. + sqrt(y / 31.75), 8.943);
     }
 
-    /** OIII photoionization cross-section [cm^2] over [54.94, 584] eV. */
-    inline double sigmaOIII(double E)
+    // OIII photoionization cross-section [cm^2] over [54.94, 584] eV.
+    double sigmaOIII(double E)
     {
         if (E < VernerCrossSections::OIII_eV || E > 584.) return 0.;
         double x = E / 0.1723 - 0.003839;
@@ -204,8 +204,8 @@ namespace
         return 6.753e-16 * (xm1 * xm1 + 0.01418481) * pow(y, -2.089) / pow(1. + sqrt(y / 385.2), 6.822);
     }
 
-    /** OIV photoionization cross-section [cm^2] over [77.41, 614.4] eV. */
-    inline double sigmaOIV(double E)
+    // OIV photoionization cross-section [cm^2] over [77.41, 614.4] eV.
+    double sigmaOIV(double E)
     {
         if (E < VernerCrossSections::OIV_eV || E > 614.4) return 0.;
         double x = E / 0.2044 - 332.8;
@@ -214,8 +214,8 @@ namespace
         return 8.659e-19 * (xm1 * xm1 + 9.878449) * pow(y, -1.1075) / pow(1. + sqrt(y / 493.1), 8.785);
     }
 
-    /** OV photoionization cross-section [cm^2] over [113.9, 649.1] eV. */
-    inline double sigmaOV(double E)
+    // OV photoionization cross-section [cm^2] over [113.9, 649.1] eV.
+    double sigmaOV(double E)
     {
         if (E < VernerCrossSections::OV_eV || E > 649.1) return 0.;
         double x = E / 2.854 - 0.03036;
@@ -224,8 +224,8 @@ namespace
         return 1.642e-14 * (xm1 * xm1 + 804.2896) * pow(y, 7.735) / pow(1. + sqrt(y / 1.792), 26.47);
     }
 
-    /** OVI photoionization cross-section [cm^2] over [138.1, 683.7] eV. */
-    inline double sigmaOVI(double E)
+    // OVI photoionization cross-section [cm^2] over [138.1, 683.7] eV.
+    double sigmaOVI(double E)
     {
         if (E < VernerCrossSections::OVI_eV || E > 683.7) return 0.;
         double x = E / 7.824;
@@ -233,8 +233,8 @@ namespace
         return 6.864e-17 * xm1 * xm1 * pow(x, -2.7525) / pow(1. + sqrt(x / 32.1), 5.495);
     }
 
-    /** OVII photoionization cross-section [cm^2] over [739.3, 50000] eV. */
-    inline double sigmaOVII(double E)
+    // OVII photoionization cross-section [cm^2] over [739.3, 50000] eV.
+    double sigmaOVII(double E)
     {
         if (E < VernerCrossSections::OVII_eV || E > 50000.) return 0.;
         double x = E / 87.09;
@@ -242,8 +242,8 @@ namespace
         return 1.329e-16 * xm1 * xm1 * pow(x, -4.332) / pow(1. + sqrt(x / 25.35), 2.336);
     }
 
-    /** OVIII photoionization cross-section [cm^2] over [871.4, 50000] eV. */
-    inline double sigmaOVIII(double E)
+    // OVIII photoionization cross-section [cm^2] over [871.4, 50000] eV.
+    double sigmaOVIII(double E)
     {
         if (E < VernerCrossSections::OVIII_eV || E > 50000.) return 0.;
         double x = E / 27.54;
@@ -253,8 +253,8 @@ namespace
 
     // ---- neon ----
 
-    /** NeI photoionization cross-section [cm^2] over [21.56, 870.1] eV. */
-    inline double sigmaNeI(double E)
+    // NeI photoionization cross-section [cm^2] over [21.56, 870.1] eV.
+    double sigmaNeI(double E)
     {
         if (E < VernerCrossSections::NeI_eV || E > 870.1) return 0.;
         double x = E / 4.87 - 0.04236;
@@ -263,8 +263,8 @@ namespace
         return 4.287e-15 * (xm1 * xm1 + 0.05924356) * pow(y, -1.3225) / pow(1. + sqrt(y / 5.798), 8.355);
     }
 
-    /** NeII photoionization cross-section [cm^2] over [40.96, 883.1] eV. */
-    inline double sigmaNeII(double E)
+    // NeII photoionization cross-section [cm^2] over [40.96, 883.1] eV.
+    double sigmaNeII(double E)
     {
         if (E < VernerCrossSections::NeII_eV || E > 883.1) return 0.;
         double x = E / 12.47 - 1.52;
@@ -273,8 +273,8 @@ namespace
         return 1.583e-15 * (xm1 * xm1 + 0.0043007364) * pow(y, -1.595) / pow(1. + sqrt(y / 3.935), 7.81);
     }
 
-    /** NeIII photoionization cross-section [cm^2] over [63.46, 913.1] eV. */
-    inline double sigmaNeIII(double E)
+    // NeIII photoionization cross-section [cm^2] over [63.46, 913.1] eV.
+    double sigmaNeIII(double E)
     {
         if (E < VernerCrossSections::NeIII_eV || E > 913.1) return 0.;
         double x = E / 0.7753 - 76.54;
@@ -283,8 +283,8 @@ namespace
         return 5.708e-18 * (xm1 * xm1 + 0.21464689) * pow(y, -0.475) / pow(1. + sqrt(y / 67.25), 10.05);
     }
 
-    /** NeIV photoionization cross-section [cm^2] over [97.12, 948] eV. */
-    inline double sigmaNeIV(double E)
+    // NeIV photoionization cross-section [cm^2] over [97.12, 948] eV.
+    double sigmaNeIV(double E)
     {
         if (E < VernerCrossSections::NeIV_eV || E > 948.) return 0.;
         double x = E / 5.566 - 5.149;
@@ -293,8 +293,8 @@ namespace
         return 1.685e-15 * (xm1 * xm1 + 6.87241e-05) * pow(y, -3.972) / pow(1. + sqrt(y / 640.9), 3.056);
     }
 
-    /** NeV photoionization cross-section [cm^2] over [126.2, 987.3] eV. */
-    inline double sigmaNeV(double E)
+    // NeV photoionization cross-section [cm^2] over [126.2, 987.3] eV.
+    double sigmaNeV(double E)
     {
         if (E < VernerCrossSections::NeV_eV || E > 987.3) return 0.;
         double x = E / 1.248 - 91.69;
@@ -303,8 +303,8 @@ namespace
         return 2.43e-18 * (xm1 * xm1 + 0.46991025) * pow(y, -1.0005) / pow(1. + sqrt(y / 106.6), 8.999);
     }
 
-    /** NeVI photoionization cross-section [cm^2] over [157.9, 1031] eV. */
-    inline double sigmaNeVI(double E)
+    // NeVI photoionization cross-section [cm^2] over [157.9, 1031] eV.
+    double sigmaNeVI(double E)
     {
         if (E < VernerCrossSections::NeVI_eV || E > 1031.) return 0.;
         double x = E / 1.499 - 104.2;
@@ -313,8 +313,8 @@ namespace
         return 9.854e-19 * (xm1 * xm1 + 2.742336) * pow(y, -1.082) / pow(1. + sqrt(y / 135.), 8.836);
     }
 
-    /** NeVII photoionization cross-section [cm^2] over [207.3, 1078] eV. */
-    inline double sigmaNeVII(double E)
+    // NeVII photoionization cross-section [cm^2] over [207.3, 1078] eV.
+    double sigmaNeVII(double E)
     {
         if (E < VernerCrossSections::NeVII_eV || E > 1078.) return 0.;
         double x = E / 4.888 - 0.02536;
@@ -323,8 +323,8 @@ namespace
         return 1.198e-14 * (xm1 * xm1 + 790.1721) * pow(y, 7.25) / pow(1. + sqrt(y / 1.788), 25.5);
     }
 
-    /** NeVIII photoionization cross-section [cm^2] over [239.1, 1125] eV. */
-    inline double sigmaNeVIII(double E)
+    // NeVIII photoionization cross-section [cm^2] over [239.1, 1125] eV.
+    double sigmaNeVIII(double E)
     {
         if (E < VernerCrossSections::NeVIII_eV || E > 1125.) return 0.;
         double x = E / 10.03;
@@ -334,8 +334,8 @@ namespace
 
     // ---- magnesium (10 ions, MgI-MgX) ----
 
-    /** MgI photoionization cross-section [cm^2] over [7.646, 54.9] eV. */
-    inline double sigmaMgI(double E)
+    // MgI photoionization cross-section [cm^2] over [7.646, 54.9] eV.
+    double sigmaMgI(double E)
     {
         if (E < VernerCrossSections::MgI_eV || E > 54.9) return 0.;
         double x = E / 11.97;
@@ -344,8 +344,8 @@ namespace
         return 1.372e-10 * (xm1 * xm1 + 0.07868025) * pow(y, 2.37) / pow(1. + sqrt(y / 0.2228), 15.74);
     }
 
-    /** MgII photoionization cross-section [cm^2] over [15.04, 65.69] eV. */
-    inline double sigmaMgII(double E)
+    // MgII photoionization cross-section [cm^2] over [15.04, 65.69] eV.
+    double sigmaMgII(double E)
     {
         if (E < VernerCrossSections::MgII_eV || E > 65.69) return 0.;
         double x = E / 8.139;
@@ -353,8 +353,8 @@ namespace
         return 3.278e-18 * xm1 * xm1 * pow(x, -3.695) / pow(1. + sqrt(x / 4.341e7), 3.61);
     }
 
-    /** MgIII photoionization cross-section [cm^2] over [80.14, 1317] eV. */
-    inline double sigmaMgIII(double E)
+    // MgIII photoionization cross-section [cm^2] over [80.14, 1317] eV.
+    double sigmaMgIII(double E)
     {
         if (E < VernerCrossSections::MgIII_eV || E > 1317.) return 0.;
         double x = E / 10.86 - 4.86;
@@ -363,8 +363,8 @@ namespace
         return 5.377e-16 * (xm1 * xm1 + 6.780816) * pow(y, -1.9415) / pow(1. + sqrt(y / 9.779), 7.117);
     }
 
-    /** MgIV photoionization cross-section [cm^2] over [109.3, 1356] eV. */
-    inline double sigmaMgIV(double E)
+    // MgIV photoionization cross-section [cm^2] over [109.3, 1356] eV.
+    double sigmaMgIV(double E)
     {
         if (E < VernerCrossSections::MgIV_eV || E > 1356.) return 0.;
         double x = E / 29.12 - 0.9402;
@@ -373,8 +373,8 @@ namespace
         return 1.394e-15 * (xm1 * xm1 + 0.0018714276) * pow(y, -2.2565) / pow(1. + sqrt(y / 2.895), 6.487);
     }
 
-    /** MgV photoionization cross-section [cm^2] over [141.3, 1400] eV. */
-    inline double sigmaMgV(double E)
+    // MgV photoionization cross-section [cm^2] over [141.3, 1400] eV.
+    double sigmaMgV(double E)
     {
         if (E < VernerCrossSections::MgV_eV || E > 1400.) return 0.;
         double x = E / 0.9762 - 127.6;
@@ -383,8 +383,8 @@ namespace
         return 1.728e-18 * (xm1 * xm1 + 0.654481) * pow(y, -0.47) / pow(1. + sqrt(y / 91.84), 10.06);
     }
 
-    /** MgVI photoionization cross-section [cm^2] over [186.5, 1449] eV. */
-    inline double sigmaMgVI(double E)
+    // MgVI photoionization cross-section [cm^2] over [186.5, 1449] eV.
+    double sigmaMgVI(double E)
     {
         if (E < VernerCrossSections::MgVI_eV || E > 1449.) return 0.;
         double x = E / 1.711 - 100.7;
@@ -393,8 +393,8 @@ namespace
         return 2.185e-18 * (xm1 * xm1 + 0.40005625) * pow(y, -0.899) / pow(1. + sqrt(y / 93.5), 9.202);
     }
 
-    /** MgVII photoionization cross-section [cm^2] over [224.9, 1501] eV. */
-    inline double sigmaMgVII(double E)
+    // MgVII photoionization cross-section [cm^2] over [224.9, 1501] eV.
+    double sigmaMgVII(double E)
     {
         if (E < VernerCrossSections::MgVII_eV || E > 1501.) return 0.;
         double x = E / 3.57 - 54.52;
@@ -403,8 +403,8 @@ namespace
         return 3.104e-18 * (xm1 * xm1 + 2.022084) * pow(y, -1.0715) / pow(1. + sqrt(y / 60.6), 8.857);
     }
 
-    /** MgVIII photoionization cross-section [cm^2] over [266, 1558] eV. */
-    inline double sigmaMgVIII(double E)
+    // MgVIII photoionization cross-section [cm^2] over [266, 1558] eV.
+    double sigmaMgVIII(double E)
     {
         if (E < VernerCrossSections::MgVIII_eV || E > 1558.) return 0.;
         double x = E / 0.4884 - 534.8;
@@ -413,8 +413,8 @@ namespace
         return 6.344e-20 * (xm1 * xm1 + 0.44435556) * pow(y, -0.8075) / pow(1. + sqrt(y / 508.5), 9.385);
     }
 
-    /** MgIX photoionization cross-section [cm^2] over [328.2, 1618] eV. */
-    inline double sigmaMgIX(double E)
+    // MgIX photoionization cross-section [cm^2] over [328.2, 1618] eV.
+    double sigmaMgIX(double E)
     {
         if (E < VernerCrossSections::MgIX_eV || E > 1618.) return 0.;
         double x = E / 34.82 - 5.444;
@@ -423,8 +423,8 @@ namespace
         return 9.008e-16 * (xm1 * xm1 + 7.568001) * pow(y, 1.72) / pow(1. + sqrt(y / 1.823), 14.44);
     }
 
-    /** MgX photoionization cross-section [cm^2] over [367.5, 1675] eV. */
-    inline double sigmaMgX(double E)
+    // MgX photoionization cross-section [cm^2] over [367.5, 1675] eV.
+    double sigmaMgX(double E)
     {
         if (E < VernerCrossSections::MgX_eV || E > 1675.) return 0.;
         double x = E / 14.52;
@@ -434,8 +434,8 @@ namespace
 
     // ---- silicon (12 ions, SiI-SiXII) ----
 
-    /** SiI photoionization cross-section [cm^2] over [8.152, 106] eV. */
-    inline double sigmaSiI(double E)
+    // SiI photoionization cross-section [cm^2] over [8.152, 106] eV.
+    double sigmaSiI(double E)
     {
         if (E < VernerCrossSections::SiI_eV || E > 106.) return 0.;
         double x = E / 23.17 - 1.672e-05;
@@ -444,8 +444,8 @@ namespace
         return 2.506e-17 * (xm1 * xm1 + 0.08048569) * pow(y, -3.727) / pow(1. + sqrt(y / 20.57), 3.546);
     }
 
-    /** SiII photoionization cross-section [cm^2] over [16.35, 118.6] eV. */
-    inline double sigmaSiII(double E)
+    // SiII photoionization cross-section [cm^2] over [16.35, 118.6] eV.
+    double sigmaSiII(double E)
     {
         if (E < VernerCrossSections::SiII_eV || E > 118.6) return 0.;
         double x = E / 2.556 - 6.634;
@@ -454,8 +454,8 @@ namespace
         return 4.14e-18 * (xm1 * xm1 + 2.4649) * pow(y, 0.455) / pow(1. + sqrt(y / 13.37), 11.91);
     }
 
-    /** SiIII photoionization cross-section [cm^2] over [33.49, 131.1] eV. */
-    inline double sigmaSiIII(double E)
+    // SiIII photoionization cross-section [cm^2] over [33.49, 131.1] eV.
+    double sigmaSiIII(double E)
     {
         if (E < VernerCrossSections::SiIII_eV || E > 131.1) return 0.;
         double x = E / 0.1659 - 96.13;
@@ -464,8 +464,8 @@ namespace
         return 5.79e-22 * (xm1 * xm1 + 0.74407876) * pow(y, 1.18) / pow(1. + sqrt(y / 147.4), 13.36);
     }
 
-    /** SiIV photoionization cross-section [cm^2] over [45.14, 146.6] eV. */
-    inline double sigmaSiIV(double E)
+    // SiIV photoionization cross-section [cm^2] over [45.14, 146.6] eV.
+    double sigmaSiIV(double E)
     {
         if (E < VernerCrossSections::SiIV_eV || E > 146.6) return 0.;
         double x = E / 12.88;
@@ -473,8 +473,8 @@ namespace
         return 6.083e-18 * xm1 * xm1 * pow(x, -3.8235) / pow(1. + sqrt(x / 1.356e6), 3.353);
     }
 
-    /** SiV photoionization cross-section [cm^2] over [166.8, 1887] eV. */
-    inline double sigmaSiV(double E)
+    // SiV photoionization cross-section [cm^2] over [166.8, 1887] eV.
+    double sigmaSiV(double E)
     {
         if (E < VernerCrossSections::SiV_eV || E > 1887.) return 0.;
         double x = E / 0.7761 - 200.9;
@@ -483,8 +483,8 @@ namespace
         return 8.863e-19 * (xm1 * xm1 + 1.697809) * pow(y, -0.51) / pow(1. + sqrt(y / 154.1), 9.98);
     }
 
-    /** SiVI photoionization cross-section [cm^2] over [205.1, 1946] eV. */
-    inline double sigmaSiVI(double E)
+    // SiVI photoionization cross-section [cm^2] over [205.1, 1946] eV.
+    double sigmaSiVI(double E)
     {
         if (E < VernerCrossSections::SiVI_eV || E > 1946.) return 0.;
         double x = E / 63.05 - 1.115;
@@ -493,8 +493,8 @@ namespace
         return 7.293e-17 * (xm1 * xm1 + 8.934121e-06) * pow(y, -4.3) / pow(1. + sqrt(y / 155.8), 2.4);
     }
 
-    /** SiVII photoionization cross-section [cm^2] over [246.5, 2001] eV. */
-    inline double sigmaSiVII(double E)
+    // SiVII photoionization cross-section [cm^2] over [246.5, 2001] eV.
+    double sigmaSiVII(double E)
     {
         if (E < VernerCrossSections::SiVII_eV || E > 2001.) return 0.;
         double x = E / 0.3277 - 0.01149;
@@ -503,8 +503,8 @@ namespace
         return 6.68e-20 * (xm1 * xm1 + 10.7584) * pow(y, 2.53) / pow(1. + sqrt(y / 41.32), 16.06);
     }
 
-    /** SiVIII photoionization cross-section [cm^2] over [303.2, 2058] eV. */
-    inline double sigmaSiVIII(double E)
+    // SiVIII photoionization cross-section [cm^2] over [303.2, 2058] eV.
+    double sigmaSiVIII(double E)
     {
         if (E < VernerCrossSections::SiVIII_eV || E > 2058.) return 0.;
         double x = E / 0.7655 - 385.;
@@ -513,8 +513,8 @@ namespace
         return 3.477e-19 * (xm1 * xm1 + 2.178576e-06) * pow(y, -1.007) / pow(1. + sqrt(y / 373.3), 8.986);
     }
 
-    /** SiIX photoionization cross-section [cm^2] over [351.1, 2125] eV. */
-    inline double sigmaSiIX(double E)
+    // SiIX photoionization cross-section [cm^2] over [351.1, 2125] eV.
+    double sigmaSiIX(double E)
     {
         if (E < VernerCrossSections::SiIX_eV || E > 2125.) return 0.;
         double x = E / 0.3343 - 1036.;
@@ -523,8 +523,8 @@ namespace
         return 1.465e-19 * (xm1 * xm1 + 2.709316) * pow(y, -1.2485) / pow(1. + sqrt(y / 1404.), 8.503);
     }
 
-    /** SiX photoionization cross-section [cm^2] over [401.4, 2194] eV. */
-    inline double sigmaSiX(double E)
+    // SiX photoionization cross-section [cm^2] over [401.4, 2194] eV.
+    double sigmaSiX(double E)
     {
         if (E < VernerCrossSections::SiX_eV || E > 2194.) return 0.;
         double x = E / 0.8787 - 452.8;
@@ -533,8 +533,8 @@ namespace
         return 1.95e-19 * (xm1 * xm1 + 0.20151121) * pow(y, -1.349) / pow(1. + sqrt(y / 746.1), 8.302);
     }
 
-    /** SiXI photoionization cross-section [cm^2] over [476.1, 2268] eV. */
-    inline double sigmaSiXI(double E)
+    // SiXI photoionization cross-section [cm^2] over [476.1, 2268] eV.
+    double sigmaSiXI(double E)
     {
         if (E < VernerCrossSections::SiXI_eV || E > 2268.) return 0.;
         double x = E / 12.05 - 0.0199;
@@ -543,8 +543,8 @@ namespace
         return 1.992e-14 * (xm1 * xm1 + 572.1664) * pow(y, 6.625) / pow(1. + sqrt(y / 1.582), 24.25);
     }
 
-    /** SiXII photoionization cross-section [cm^2] over [523.5, 2336] eV. */
-    inline double sigmaSiXII(double E)
+    // SiXII photoionization cross-section [cm^2] over [523.5, 2336] eV.
+    double sigmaSiXII(double E)
     {
         if (E < VernerCrossSections::SiXII_eV || E > 2336.) return 0.;
         double x = E / 35.6;
@@ -554,8 +554,8 @@ namespace
 
     // ---- sulfur (first 4 ions, matching CHIANTI coverage) ----
 
-    /** SI photoionization cross-section [cm^2] over [10.36, 170] eV. */
-    inline double sigmaSI(double E)
+    // SI photoionization cross-section [cm^2] over [10.36, 170] eV.
+    double sigmaSI(double E)
     {
         if (E < VernerCrossSections::SI_eV || E > 170.) return 0.;
         double x = E / 18.08 - 0.9935;
@@ -564,8 +564,8 @@ namespace
         return 4.564e-14 * (xm1 * xm1 + 0.40768225) * pow(y, 1.305) / pow(1. + sqrt(y), 13.61);
     }
 
-    /** SII photoionization cross-section [cm^2] over [23.33, 184.6] eV. */
-    inline double sigmaSII(double E)
+    // SII photoionization cross-section [cm^2] over [23.33, 184.6] eV.
+    double sigmaSII(double E)
     {
         if (E < VernerCrossSections::SII_eV || E > 184.6) return 0.;
         double x = E / 8.787 - 2.782;
@@ -574,8 +574,8 @@ namespace
         return 3.136e-16 * (xm1 * xm1 + 0.54081316) * pow(y, 0.905) / pow(1. + sqrt(y / 3.442), 12.81);
     }
 
-    /** SIII photoionization cross-section [cm^2] over [34.83, 199.5] eV. */
-    inline double sigmaSIII(double E)
+    // SIII photoionization cross-section [cm^2] over [34.83, 199.5] eV.
+    double sigmaSIII(double E)
     {
         if (E < VernerCrossSections::SIII_eV || E > 199.5) return 0.;
         double x = E / 2.027 - 15.68;
@@ -584,8 +584,8 @@ namespace
         return 6.666e-18 * (xm1 * xm1 + 16.883881) * pow(y, -1.1945) / pow(1. + sqrt(y / 54.54), 8.611);
     }
 
-    /** SIV photoionization cross-section [cm^2] over [47.31, 216.4] eV. */
-    inline double sigmaSIV(double E)
+    // SIV photoionization cross-section [cm^2] over [47.31, 216.4] eV.
+    double sigmaSIV(double E)
     {
         if (E < VernerCrossSections::SIV_eV || E > 216.4) return 0.;
         double x = E / 2.173 - 19.75;
@@ -596,8 +596,8 @@ namespace
 
     // ---- iron (16 ionization stages, matching CHIANTI coverage) ----
 
-    /** FeI photoionization cross-section [cm^2] over [7.902, 66] eV. */
-    inline double sigmaFeI(double E)
+    // FeI photoionization cross-section [cm^2] over [7.902, 66] eV.
+    double sigmaFeI(double E)
     {
         if (E < VernerCrossSections::FeI_eV || E > 66.) return 0.;
         double x = E / 0.05461 - 138.2;
@@ -606,8 +606,8 @@ namespace
         return 3.062e-19 * (xm1 * xm1 + 428.0761) * pow(y, -1.5385) / pow(1. + sqrt(y / 2.671e7), 7.923);
     }
 
-    /** FeII photoionization cross-section [cm^2] over [16.19, 76.17] eV. */
-    inline double sigmaFeII(double E)
+    // FeII photoionization cross-section [cm^2] over [16.19, 76.17] eV.
+    double sigmaFeII(double E)
     {
         if (E < VernerCrossSections::FeII_eV || E > 76.17) return 0.;
         double x = E / 0.1761 - 92.72;
@@ -616,8 +616,8 @@ namespace
         return 4.365e-15 * (xm1 * xm1 + 130.1881) * pow(y, -2.898) / pow(1. + sqrt(y / 6298.), 5.204);
     }
 
-    /** FeIII photoionization cross-section [cm^2] over [30.65, 87.05] eV. */
-    inline double sigmaFeIII(double E)
+    // FeIII photoionization cross-section [cm^2] over [30.65, 87.05] eV.
+    double sigmaFeIII(double E)
     {
         if (E < VernerCrossSections::FeIII_eV || E > 87.05) return 0.;
         double x = E / 0.1698 - 176.;
@@ -626,8 +626,8 @@ namespace
         return 6.107e-18 * (xm1 * xm1 + 75.655204) * pow(y, -1.4725) / pow(1. + sqrt(y / 1555.), 8.055);
     }
 
-    /** FeIV photoionization cross-section [cm^2] over [54.8, 106.7] eV. */
-    inline double sigmaFeIV(double E)
+    // FeIV photoionization cross-section [cm^2] over [54.8, 106.7] eV.
+    double sigmaFeIV(double E)
     {
         if (E < VernerCrossSections::FeIV_eV || E > 106.7) return 0.;
         double x = E / 25.44;
@@ -635,8 +635,8 @@ namespace
         return 3.653e-16 * (xm1 * xm1 + 0.31382404) * pow(x, -2.231) / pow(1. + sqrt(x / 8.913), 6.538);
     }
 
-    /** FeV photoionization cross-section [cm^2] over [75.01, 128.8] eV. */
-    inline double sigmaFeV(double E)
+    // FeV photoionization cross-section [cm^2] over [75.01, 128.8] eV.
+    double sigmaFeV(double E)
     {
         if (E < VernerCrossSections::FeV_eV || E > 128.8) return 0.;
         double x = E / 0.7256 - 88.71;
@@ -645,8 +645,8 @@ namespace
         return 1.523e-21 * (xm1 * xm1 + 2564.4096) * pow(y, 3.335) / pow(1. + sqrt(y / 37.36), 17.67);
     }
 
-    /** FeVI photoionization cross-section [cm^2] over [99.06, 152.7] eV. */
-    inline double sigmaFeVI(double E)
+    // FeVI photoionization cross-section [cm^2] over [99.06, 152.7] eV.
+    double sigmaFeVI(double E)
     {
         if (E < VernerCrossSections::FeVI_eV || E > 152.7) return 0.;
         double x = E / 2.656 - 33.61;
@@ -655,8 +655,8 @@ namespace
         return 5.259e-19 * (xm1 * xm1 + 242.7364) * pow(y, 2.66) / pow(1. + sqrt(y / 14.5), 16.32);
     }
 
-    /** FeVII photoionization cross-section [cm^2] over [125, 178.3] eV. */
-    inline double sigmaFeVII(double E)
+    // FeVII photoionization cross-section [cm^2] over [125, 178.3] eV.
+    double sigmaFeVII(double E)
     {
         if (E < VernerCrossSections::FeVII_eV || E > 178.3) return 0.;
         double x = E / 5.059 - 0.4546;
@@ -665,8 +665,8 @@ namespace
         return 2.42e-14 * (xm1 * xm1 + 6.330256e-06) * pow(y, -4.313) / pow(1. + sqrt(y / 48500.), 2.374);
     }
 
-    /** FeVIII photoionization cross-section [cm^2] over [151.1, 205.5] eV. */
-    inline double sigmaFeVIII(double E)
+    // FeVIII photoionization cross-section [cm^2] over [151.1, 205.5] eV.
+    double sigmaFeVIII(double E)
     {
         if (E < VernerCrossSections::FeVIII_eV || E > 205.5) return 0.;
         double x = E / 0.07098 - 2542.;
@@ -675,8 +675,8 @@ namespace
         return 1.979e-17 * (xm1 * xm1 + 46569.64) * pow(y, -2.125) / pow(1. + sqrt(y / 17450.), 6.75);
     }
 
-    /** FeIX photoionization cross-section [cm^2] over [233.6, 921.1] eV. */
-    inline double sigmaFeIX(double E)
+    // FeIX photoionization cross-section [cm^2] over [233.6, 921.1] eV.
+    double sigmaFeIX(double E)
     {
         if (E < VernerCrossSections::FeIX_eV || E > 921.1) return 0.;
         double x = E / 6.741 - 24.94;
@@ -685,8 +685,8 @@ namespace
         return 2.687e-17 * (xm1 * xm1 + 5.697769e-08) * pow(y, -2.355) / pow(1. + sqrt(y / 180.7), 6.29);
     }
 
-    /** FeX photoionization cross-section [cm^2] over [262.1, 959] eV. */
-    inline double sigmaFeX(double E)
+    // FeX photoionization cross-section [cm^2] over [262.1, 959] eV.
+    double sigmaFeX(double E)
     {
         if (E < VernerCrossSections::FeX_eV || E > 959.) return 0.;
         double x = E / 68.86 - 1.19e-05;
@@ -695,8 +695,8 @@ namespace
         return 6.47e-17 * (xm1 * xm1 + 7.717284e-08) * pow(y, -3.4445) / pow(1. + sqrt(y / 20.62), 4.111);
     }
 
-    /** FeXI photoionization cross-section [cm^2] over [290.2, 998.3] eV. */
-    inline double sigmaFeXI(double E)
+    // FeXI photoionization cross-section [cm^2] over [290.2, 998.3] eV.
+    double sigmaFeXI(double E)
     {
         if (E < VernerCrossSections::FeXI_eV || E > 998.3) return 0.;
         double x = E / 8.284 - 29.71;
@@ -705,8 +705,8 @@ namespace
         return 3.281e-18 * (xm1 * xm1 + 0.10751841) * pow(y, -1.2145) / pow(1. + sqrt(y / 53.6), 8.571);
     }
 
-    /** FeXII photoionization cross-section [cm^2] over [330.8, 1039] eV. */
-    inline double sigmaFeXII(double E)
+    // FeXII photoionization cross-section [cm^2] over [330.8, 1039] eV.
+    double sigmaFeXII(double E)
     {
         if (E < VernerCrossSections::FeXII_eV || E > 1039.) return 0.;
         double x = E / 6.295 - 46.71;
@@ -715,8 +715,8 @@ namespace
         return 1.738e-18 * (xm1 * xm1 + 0.09585216) * pow(y, -1.4815) / pow(1. + sqrt(y / 113.), 8.037);
     }
 
-    /** FeXIII photoionization cross-section [cm^2] over [361, 1081] eV. */
-    inline double sigmaFeXIII(double E)
+    // FeXIII photoionization cross-section [cm^2] over [361, 1081] eV.
+    double sigmaFeXIII(double E)
     {
         if (E < VernerCrossSections::FeXIII_eV || E > 1081.) return 0.;
         double x = E / 0.1317 - 2170.;
@@ -725,8 +725,8 @@ namespace
         return 2.791e-21 * (xm1 * xm1 + 0.48135844) * pow(y, -0.6045) / pow(1. + sqrt(y / 2487.), 9.791);
     }
 
-    /** FeXIV photoionization cross-section [cm^2] over [392.2, 1125] eV. */
-    inline double sigmaFeXIV(double E)
+    // FeXIV photoionization cross-section [cm^2] over [392.2, 1125] eV.
+    double sigmaFeXIV(double E)
     {
         if (E < VernerCrossSections::FeXIV_eV || E > 1125.) return 0.;
         double x = E / 0.8509 - 450.5;
@@ -735,8 +735,8 @@ namespace
         return 1.454e-19 * (xm1 * xm1 + 0.24373969) * pow(y, -1.467) / pow(1. + sqrt(y / 1239.), 8.066);
     }
 
-    /** FeXV photoionization cross-section [cm^2] over [457, 1181] eV. */
-    inline double sigmaFeXV(double E)
+    // FeXV photoionization cross-section [cm^2] over [457, 1181] eV.
+    double sigmaFeXV(double E)
     {
         if (E < VernerCrossSections::FeXV_eV || E > 1181.) return 0.;
         double x = E / 0.05555 - 0.0002706;
@@ -745,8 +745,8 @@ namespace
         return 2.108e-16 * (xm1 * xm1 + 3.553225e-06) * pow(y, -2.4835) / pow(1. + sqrt(y / 20450.), 6.033);
     }
 
-    /** FeXVI photoionization cross-section [cm^2] over [489.3, 1216] eV. */
-    inline double sigmaFeXVI(double E)
+    // FeXVI photoionization cross-section [cm^2] over [489.3, 1216] eV.
+    double sigmaFeXVI(double E)
     {
         if (E < VernerCrossSections::FeXVI_eV || E > 1216.) return 0.;
         double x = E / 28.73;

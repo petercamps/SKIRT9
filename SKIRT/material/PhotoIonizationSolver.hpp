@@ -27,7 +27,7 @@
 
     The solver is designed as a standalone utility class (not a SimulationItem) so it can be
     embedded as an inline ion-balance helper by any material mix that needs first-principles
-    photoionisation. The interface accepts a prior state (T_prior, ion fractions) as the
+    photoionization. The interface accepts a prior state (T_prior, ion fractions) as the
     initial estimate, which accelerates convergence. All internal computations use CGS units
     (cm^-3 for densities, erg/s/cm^3 for rates, eV for energies). */
 class PhotoIonizationSolver final
@@ -53,11 +53,11 @@ public:
     /** Result of solving the ionization and thermal equilibrium for a single cell. */
     struct CellResult
     {
-        double Teq = 1e4;              ///< equilibrium temperature [K]
-        double ne = 0.;                ///< electron number density [cm^-3]
-        double heatingRate = 0.;       ///< photoheating rate [erg s^-1 cm^-3]
-        double coolingRate = 0.;       ///< cooling rate [erg s^-1 cm^-3]
-        double ionFracs[totalStages];  ///< ion fractions for all species (sum per element = 1)
+        double Teq = 1e4;                // equilibrium temperature [K]
+        double ne = 0.;                  // electron number density [cm^-3]
+        double heatingRate = 0.;         // photoheating rate [erg s^-1 cm^-3]
+        double coolingRate = 0.;         // cooling rate [erg s^-1 cm^-3]
+        double ionFracs[totalStages]{};  // ion fractions for all species (sum per element = 1)
     };
 
     //======== Construction =======
@@ -172,36 +172,35 @@ private:
 
     //======== Wavelength grid data =======
 
-    int _numBins = 0;              ///< number of wavelength bins
-    vector<double> _lambda;        ///< wavelength bin centers [m]
-    vector<double> _dlambda;       ///< wavelength bin widths [m]
-    vector<double> _energy;        ///< photon energy per bin [eV]
-    vector<double> _energyErg;     ///< photon energy per bin [erg]
-    vector<double> _opacitySigma;  ///< cross sections at the opacity grid [cm^2], point-major
-    vector<double> _sigma;         ///< sigma(ion, _energy[i]) [cm^2], bin-major, fixed after initialize()
+    int _numBins = 0;              // number of wavelength bins
+    vector<double> _lambda;        // wavelength bin centers [m]
+    vector<double> _dlambda;       // wavelength bin widths [m]
+    vector<double> _energy;        // photon energy per bin [eV]
+    vector<double> _energyErg;     // photon energy per bin [erg]
+    vector<double> _opacitySigma;  // cross sections at the opacity grid [cm^2], point-major
+    vector<double> _sigma;         // sigma(ion, _energy[i]) [cm^2], bin-major, fixed after initialize()
 
     //======== Effective stage counts (may be capped by maxIonizationEnergy) =======
 
-    int _nStagesEff[numElements] = {2, 3,  7,  8, 9,
-                                    9, 11, 13, 5, 17};  ///< effective stages per element (default = full)
+    int _nStagesEff[numElements] = {2, 3, 7, 8, 9, 9, 11, 13, 5, 17};  // effective stages per element (default = full)
 
     //======== Metal cooling table data =======
 
-    static constexpr int _metalOffset = 5;                            ///< first metal ionFracs index (CI)
-    static constexpr int _numMetalIons = totalStages - _metalOffset;  ///< 55 metal ion stages
+    static constexpr int _metalOffset = 5;                            // first metal ionFracs index (CI)
+    static constexpr int _numMetalIons = totalStages - _metalOffset;  // 55 metal ion stages
 
-    bool _hasCoolingTable = false;  ///< whether a cooling table is loaded
-    int _coolNT = 0;                ///< number of T grid points
-    int _coolNNe = 0;               ///< number of ne grid points
-    vector<double> _coolLogT;       ///< log10(T/K) grid
-    vector<double> _coolLogNe;      ///< log10(ne/cm^-3) grid
-    vector<double> _coolData;       ///< cooling[ion][iT][iNe] flattened, [erg/s per ion]
-    vector<int> _stabIdxForIon;     ///< maps ionFracs index -> .stab quantity index (-1 if none)
+    bool _hasCoolingTable = false;  // whether a cooling table is loaded
+    int _coolNT = 0;                // number of T grid points
+    int _coolNNe = 0;               // number of ne grid points
+    vector<double> _coolLogT;       // log10(T/K) grid
+    vector<double> _coolLogNe;      // log10(ne/cm^-3) grid
+    vector<double> _coolData;       // cooling[ion][iT][iNe] flattened, [erg/s per ion]
+    vector<int> _stabIdxForIon;     // maps ionFracs index -> .stab quantity index (-1 if none)
 
     //======== Cosmic-ray background heating =======
 
-    bool _cosmicRayHeating = false;  ///< whether to include CR background heating
-    double _cosmicRayScale = 1.0;    ///< multiplicative scale factor for CR heating rate
+    bool _cosmicRayHeating = false;  // whether to include CR background heating
+    double _cosmicRayScale = 1.0;    // multiplicative scale factor for CR heating rate
 };
 
 //////////////////////////////////////////////////////////////////////

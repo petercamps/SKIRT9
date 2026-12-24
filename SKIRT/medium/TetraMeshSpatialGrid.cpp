@@ -41,7 +41,7 @@ namespace
     }
 
     // get the vertices around a face in clockwise order viewed from opposite vertex
-    inline std::array<int, 3> clockwiseVertices(int face)
+    std::array<int, 3> clockwiseVertices(int face)
     {
         std::array<int, 3> cv = {(face + 3) % 4, (face + 2) % 4, (face + 1) % 4};
         // if face is even we should swap two edges

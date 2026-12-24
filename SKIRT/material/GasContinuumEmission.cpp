@@ -4,6 +4,7 @@
 ///////////////////////////////////////////////////////////////// */
 
 #include "GasContinuumEmission.hpp"
+#include <array>
 
 ////////////////////////////////////////////////////////////////////
 
@@ -4028,7 +4029,7 @@ namespace
     // ================================================================
 
     // 4-point Lagrange interpolation
-    static inline double lagrange4(const double* x, const double* y, double xval)
+    double lagrange4(const double* x, const double* y, double xval)
     {
         double result = 0.0;
         for (int i = 0; i < 4; ++i)
@@ -4052,18 +4053,17 @@ namespace
         int i_u = static_cast<int>(gfInvStepDex * (log_u - gfMinLogU));
         if (i_u > gfBufU) i_u = gfBufU;
 
-        double gff_u[4];
+        std::array<double, 4> gff_u;
         for (int i = 0; i < 4; ++i) gff_u[i] = lagrange4(&gf_x_g[i_g], &gff_vH14[i_u + i][i_g], log_gamma2);
 
-        return lagrange4(&gf_x_u[i_u], gff_u, log_u);
+        return lagrange4(&gf_x_u[i_u], gff_u.data(), log_u);
     }
 
     // ===== Generic free-bound (templated by table dimensions) =====
 
     template<int nTs, int nEs, int nthresh>
-    static inline double HZ_fb_generic(double T, double w_angstrom, const double (&log_T)[nTs],
-                                       const double (&E_ryd)[nEs], const double (&E_thresh)[nthresh],
-                                       const double (&coeff)[nTs][nEs], double inv_dlogT)
+    double HZ_fb_generic(double T, double w_angstrom, const double (&log_T)[nTs], const double (&E_ryd)[nEs],
+                         const double (&E_thresh)[nthresh], const double (&coeff)[nTs][nEs], double inv_dlogT)
     {
         const double E = E_w / w_angstrom;  // Energy [Ryd]
         if (E <= E_ryd[0]) return 0.0;      // Below minimum energy
@@ -4172,9 +4172,9 @@ namespace
     // ===== Two-photon rate =====
 
     template<int nTs, int nEs>
-    static inline double HZ_2p_rate_generic(double T, double ne, double nion, const double (&log_T)[nTs],
-                                            const double (&log_ne)[nEs], const double (&alpha_eff)[nTs][nEs],
-                                            double inv_dlogT, double inv_dlogne, double nu_12, double A_2q, double mNuc)
+    double HZ_2p_rate_generic(double T, double ne, double nion, const double (&log_T)[nTs], const double (&log_ne)[nEs],
+                              const double (&alpha_eff)[nTs][nEs], double inv_dlogT, double inv_dlogne, double nu_12,
+                              double A_2q, double mNuc)
     {
         const double logT = std::log10(T), logne = std::log10(ne > 1.0 ? ne : 1.0);
 

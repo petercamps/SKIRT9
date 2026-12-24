@@ -55,14 +55,14 @@ namespace
     constexpr int nIonsXS[] = {1, 2, 6, 7, 8, 8, 10, 12, 4, 16};
 
     // safe division: a/b, returns 0 if b ~ 0
-    inline double safediv(double a, double b)
+    double safediv(double a, double b)
     {
         return (b > 1e-300) ? a / b : 0.;
     }
 
     // Total thermally-averaged free-free Gaunt factor from van Hoof et al. (2014)
     // gamma2 = Z^2 * Ry / (kT) where Ry = 2.1799e-11 erg = 13.606 eV
-    inline double totalGauntFactor(double gamma2)
+    double totalGauntFactor(double gamma2)
     {
         if (gamma2 <= 1e-6)
         {
@@ -417,7 +417,7 @@ double PhotoIonizationSolver::interpolateMetalCooling(int ionFracsIdx, double T,
 
     // Bilinear interpolation in log space on the cooling values (which can be zero)
     // Use log(Lambda) for interpolation where Lambda > 0, linear otherwise
-    auto getVal = [&](int jT, int jNe) -> double {
+    auto getVal = [this, ionSlot](int jT, int jNe) -> double {
         return _coolData[ionSlot * (_coolNT * _coolNNe) + jT * _coolNNe + jNe];
     };
 
@@ -563,7 +563,7 @@ double PhotoIonizationSolver::computeCoolingRate(double T, const double ionFracs
             int ns = effNS[e];
             for (int s = 1; s < ns; s++)  // skip neutral stage
             {
-                double Z2 = double(s) * double(s);
+                double Z2 = s * s;
                 double gamma2 = Z2 * Ry_erg / kT;
                 double gff = totalGauntFactor(gamma2);
                 cooling += 1.42e-27 * gff * sqrtT * ne * nElem * ionFracs[off + s] * Z2;
@@ -760,7 +760,7 @@ double PhotoIonizationSolver::solveIonizationBalance(double T, double ne, const 
             }
 
             // accumulate electron contribution
-            for (int s = 1; s < ns; s++) xe += metalAbundances[e - 2] * double(s) * ionFracs[off + s];
+            for (int s = 1; s < ns; s++) xe += metalAbundances[e - 2] * s * ionFracs[off + s];
         }
 
         // stability: average with previous, enforce minimum electron fraction

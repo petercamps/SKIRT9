@@ -23,10 +23,8 @@
 #include "StringUtils.hpp"
 #include "TextInFile.hpp"
 #include "VoigtProfile.hpp"
-#include <cmath>
-#include <map>
 #include <set>
-#include <tuple>
+#include <unordered_map>
 #include <unordered_set>
 
 ////////////////////////////////////////////////////////////////////
@@ -215,7 +213,7 @@ namespace
     // The function uses an set of unique ion indices to quickly check if an ion is present.
     // These indices must be calculated from the AtomUtils::ionIndex() function.
     template<class S, int C>
-    vector<S> loadPresent(SimulationItem* item, string filename, string description,
+    vector<S> loadPresent(SimulationItem* item, const string& filename, const string& description,
                           const std::unordered_set<int>& ionSet)
     {
         vector<S> result;
@@ -248,12 +246,9 @@ namespace
 
 XRayIonicGasMix::XRayIonicGasMix(SimulationItem* parent, string ions, vector<double> abundances, double temperature,
                                  ElectronScattering electronScattering, bool resonantScattering, bool setup)
+    : _ions(std::move(ions)), _abundances(std::move(abundances)), _temperature(temperature),
+      _electronScattering(electronScattering), _resonantScattering(resonantScattering)
 {
-    _ions = ions;
-    _abundances = abundances;
-    _temperature = temperature;
-    _electronScattering = electronScattering;
-    _resonantScattering = resonantScattering;
     if (setup)
     {
         parent->addChild(this);
@@ -338,7 +333,7 @@ void XRayIonicGasMix::setupSelfBefore()
             loadPresent<BranchResource, 5>(this, "Ionic_BR.txt", "resonant branching probabilities", ionSet);
 
     // yields for recombination for each value of N
-    std::map<int, StoredTable<3>> recoResources;
+    std::unordered_map<int, StoredTable<3>> recoResources;
     for (int N : usedN)
     {
         string rrFilename = branchRrFilename(N);
@@ -346,7 +341,7 @@ void XRayIonicGasMix::setupSelfBefore()
             recoResources.emplace(N, StoredTable<3>(this, rrFilename, "Z(1),Index(1),T(K)", "Y(1)"));
     }
 
-    if (recoResources.size() == 0) find<Log>()->warning("No recombination resources found");
+    if (recoResources.empty()) find<Log>()->warning("No recombination resources found");
 
     // ------------ preprocess resources ------------
 

@@ -28,6 +28,12 @@ public:
         startup from a single thread. */
     SimulationItemRegistry(const string& version, const string& format);
 
+    /** The copy constructor is deleted because instances of this class cannot be copied. */
+    SimulationItemRegistry(const SimulationItemRegistry&) = delete;
+
+    /** The assignment operator is deleted because instances of this class cannot be copied. */
+    SimulationItemRegistry& operator=(const SimulationItemRegistry&) = delete;
+
     /** This static function returns a pointer to the 'SKIRT' schema definition. Ownership remains
         with the registry. This function is thread-safe and may called at any time after
         construction and before destruction of the SimulationItemRegistry instance. */

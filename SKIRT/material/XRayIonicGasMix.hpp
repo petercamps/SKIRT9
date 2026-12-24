@@ -466,7 +466,7 @@ public:
                              ElectronScattering electronScattering, bool resonantScattering, bool setup);
 
     /** The destructor destructs the phase function helpers that were created during setup. */
-    ~XRayIonicGasMix();
+    ~XRayIonicGasMix() override;
 
     //======== Private support functions =======
 
@@ -605,27 +605,27 @@ private:
 
     struct IonParam
     {
-        int Z;  // atomic number
-        int N;  // number of electrons
+        int Z{0};  // atomic number
+        int N{0};  // number of electrons
     };
     // Compton scattering -> IonParam
     // Fluorescence (+RR) -> FluorescenceParam
     struct FluorescenceParam
     {
-        double vth;     // thermal velocity (m/s)
-        double lambda;  // wavelength (m)
-        double width;   // width (eV)
+        double vth{0.};     // thermal velocity (m/s)
+        double lambda{0.};  // wavelength (m)
+        double width{0.};   // width (eV)
     };
     // Resonant scattering -> ResonantParam
     struct ResonantParam
     {
-        int ionIndex;
-        int lineIndex;          // line index
-        double vth;             // thermal velocity (m/s)
-        double lambda;          // wavelength (m)
-        double a;               // Voigt parameter
-        double dipoleFraction;  // Probability for dipole phase function
-        Array cumBranchingv;    // normalized cumulative branching
+        int ionIndex{0};
+        int lineIndex{0};           // line index
+        double vth{0.};             // thermal velocity (m/s)
+        double lambda{0.};          // wavelength (m)
+        double a{0.};               // Voigt parameter
+        double dipoleFraction{0.};  // Probability for dipole phase function
+        Array cumBranchingv;        // normalized cumulative branching
     };
 
     int _numIons{0};  // number of ions
