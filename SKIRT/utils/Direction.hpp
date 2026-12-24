@@ -84,9 +84,7 @@ public:
         calculations in case the caller has already ensured normalization. */
     void set(double kx, double ky, double kz, bool normalize)
     {
-        _x = kx;
-        _y = ky;
-        _z = kz;
+        Vec::set(kx, ky, kz);
         if (normalize) this->normalize();
     }
 
@@ -99,23 +97,21 @@ public:
         calculations in case the caller has already ensured normalization. */
     void set(Vec k, bool normalize)
     {
-        _x = k.x();
-        _y = k.y();
-        _z = k.z();
+        Vec::set(k.x(), k.y(), k.z());
         if (normalize) this->normalize();
     }
 
     /** This function returns the direction coordinate \f$k_x\f$. It is equivalent to the function
         x() inherited from the Vec class. */
-    double kx() const { return _x; }
+    double kx() const { return x(); }
 
     /** This function returns the direction coordinate \f$k_y\f$. It is equivalent to the function
         y() inherited from the Vec class. */
-    double ky() const { return _y; }
+    double ky() const { return y(); }
 
     /** This function returns the direction coordinate \f$k_z\f$. It is equivalent to the function
         z() inherited from the Vec class. */
-    double kz() const { return _z; }
+    double kz() const { return z(); }
 
     /** This function returns the three cartesian coordinates \f$(k_x,k_y,k_z)\f$ of the direction.
         Note that these cartesian coordinates are also directly accessible through the functions
@@ -129,7 +125,7 @@ public:
     void spherical(double& theta, double& phi) const;
 
     /** This operator returns the opposite direction (negating each coordinate). */
-    Direction operator-() const { return Direction(-_x, -_y, -_z, false); }
+    Direction operator-() const { return Direction(-x(), -y(), -z(), false); }
 
     /** Disable this compound assignment operator inherited from Vec because it breaks the
         normalization. */

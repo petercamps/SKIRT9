@@ -102,16 +102,17 @@ void ClumpySphericalSpatialGrid::setupSelfAfter()
 
     // draws numSamples additional samples uniformly inside the clump's sphere and tallies, for
     // each, which structured cell it lands in; typically only a handful of cells are touched, so
-    // a linear-scan association list is lighter than a dense per-clump array of size _Ncells
+    // a linear-scan association list is lighter than a dense per-clump array with an element for
+    // each structured cell
     auto sampleAndTally = [this, rnd](const Clump& clump, int numSamples, vector<std::pair<int, int>>& hits) {
         for (int n = 0; n != numSamples; ++n)
         {
             Position p = rnd->positionInSphere(clump.center(), clump.radius());
             double r, theta, phi;
             p.spherical(r, theta, phi);
-            int i = NR::locateClip(_rv, r);
-            int j = NR::locateClip(_thetav, theta);
-            int k = NR::locateClip(_phiv, phi);
+            int i = NR::locateClip(rv(), r);
+            int j = NR::locateClip(thetav(), theta);
+            int k = NR::locateClip(phiv(), phi);
             int s = index(i, j, k);
 
             bool found = false;
@@ -158,7 +159,7 @@ void ClumpySphericalSpatialGrid::setupSelfAfter()
         for (auto [cell, count] : hits)
         {
             double fraction = static_cast<double>(count) / totalSamples;
-            _cellVolume[cell] -= clumpVolume * fraction;
+            setCellVolume(cell, StructuredSphereSpatialGrid::volume(cell) - clumpVolume * fraction);
 
             // if this cell is entirely inside the clump, its true remaining volume is exactly
             // zero regardless of what the Monte Carlo estimate above suggests; overriding it here
@@ -169,12 +170,13 @@ void ClumpySphericalSpatialGrid::setupSelfAfter()
             getCoords(cell, rmin, thetamin, phimin, rmax, thetamax, phimax);
             if (Quadrics::isSphericalCellInSphere(rmin, rmax, thetamin, thetamax, phimin, phimax, clump.center(),
                                                   clump.radius()))
-                _cellVolume[cell] = 0.;
+                setCellVolume(cell, 0.);
         }
     }
 
     // clamp away any negative volumes caused by Monte Carlo noise or near-coincident boundaries
-    for (double& v : _cellVolume) v = max(v, 0.);
+    int numStructuredCells = StructuredSphereSpatialGrid::numCells();
+    for (int s = 0; s != numStructuredCells; ++s) setCellVolume(s, max(StructuredSphereSpatialGrid::volume(s), 0.));
 
     // inform the user
     log->info("Summary:");
@@ -203,7 +205,7 @@ void ClumpySphericalSpatialGrid::setupSelfAfter()
     {
         double smallestClumpRadius = DBL_MAX;
         for (const Clump& clump : _clumps) smallestClumpRadius = min(smallestClumpRadius, clump.radius());
-        _eps = min(_eps, 0.1 * smallestClumpRadius);
+        setEps(min(eps(), 0.1 * smallestClumpRadius));
     }
 }
 
@@ -218,7 +220,7 @@ ClumpySphericalSpatialGrid::~ClumpySphericalSpatialGrid()
 
 int ClumpySphericalSpatialGrid::numCells() const
 {
-    return _numClumps + _Ncells;
+    return _numClumps + StructuredSphereSpatialGrid::numCells();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -268,12 +270,12 @@ Position ClumpySphericalSpatialGrid::randomPositionInCell(int m) const
     if (m >= 0 && m < _numClumps) return random()->positionInSphere(_clumps[m].center(), _clumps[m].radius());
 
     int s = m - _numClumps;
-    if (s < 0 || s >= _Ncells) return Position();
+    if (s < 0 || s >= StructuredSphereSpatialGrid::numCells()) return Position();
 
     // if this cell has no free volume left -- most commonly because it is entirely inside a
     // single clump, detected exactly during setup -- no rejection-sampled candidate could ever be
     // accepted, so fall back directly to the cell's nominal center instead of looping forever
-    if (_cellVolume[s] <= 0.) return StructuredSphereSpatialGrid::centralPositionInCell(s);
+    if (StructuredSphereSpatialGrid::volume(s) <= 0.) return StructuredSphereSpatialGrid::centralPositionInCell(s);
 
     // safety net for the one configuration setup does not check for exactly: a cell fully covered
     // not by a single clump but by the union of several disjoint ones, leaving a nonzero but
@@ -298,7 +300,7 @@ class ClumpySphericalSpatialGrid::MySegmentGenerator : public PathSegmentGenerat
     int _i{-1}, _j{-1}, _k{-1};  // structured bin indices; meaningful only while not inside a clump
 
 public:
-    MySegmentGenerator(const ClumpySphericalSpatialGrid* grid) : _grid(grid), _eps(grid->_eps) {}
+    MySegmentGenerator(const ClumpySphericalSpatialGrid* grid) : _grid(grid), _eps(grid->eps()) {}
 
     // determines and sets the indices i, j and k of the structured cell containing the current position
     //   i is set to -1 if the position is inside rmin and to Nr if the position is outside rmax
@@ -309,10 +311,10 @@ public:
     {
         double radius, theta, phi;
         r().spherical(radius, theta, phi);
-        _i = NR::locate(_grid->_rv, radius);
-        _j = NR::locateClip(_grid->_thetav, theta);
-        _k = NR::locateClip(_grid->_phiv, phi);
-        return _i < _grid->_Nr;
+        _i = NR::locate(_grid->rv(), radius);
+        _j = NR::locateClip(_grid->thetav(), theta);
+        _k = NR::locateClip(_grid->phiv(), phi);
+        return _i < _grid->Nr();
     }
 
     // sets the state to outside and returns false
@@ -324,17 +326,20 @@ public:
 
     // returns the distance to the first intersection between the current path and the radial
     // boundary sphere with given bin index, or 0 if there is none
-    double firstIntersectionRadialBoundary(int i) { return Quadrics::firstIntersectionSphere(r(), k(), _grid->_rv[i]); }
+    double firstIntersectionRadialBoundary(int i)
+    {
+        return Quadrics::firstIntersectionSphere(r(), k(), _grid->rv()[i]);
+    }
 
     // returns the distance to the first intersection between the current path and the cone with
     // given bin index, or 0 if there is none (the degenerate cone with zero cosine is treated separately)
-    double firstIntersectionCone(int j) { return Quadrics::firstIntersectionCone(r(), k(), _grid->_cv[j]); }
+    double firstIntersectionCone(int j) { return Quadrics::firstIntersectionCone(r(), k(), _grid->cv()[j]); }
 
     // returns the distance to the intersection between the current path and the meridional plane
     // with the given bin index, or 0 if there is none
     double intersectionMeridionalPlane(int kbin)
     {
-        return Quadrics::intersectionMeridionalPlane(r(), k(), _grid->_sinv[kbin], _grid->_cosv[kbin]);
+        return Quadrics::intersectionMeridionalPlane(r(), k(), _grid->sinv()[kbin], _grid->cosv()[kbin]);
     }
 
     bool next() override
@@ -364,7 +369,7 @@ public:
                 // if necessary, try moving the path inside the grid
                 if (r().norm() > _grid->maxRadius())
                 {
-                    double ds = firstIntersectionRadialBoundary(_grid->_Nr);
+                    double ds = firstIntersectionRadialBoundary(_grid->Nr());
                     if (ds <= 0.) return abortPath();
 
                     propagater(ds + _eps);
@@ -469,7 +474,7 @@ private:
             }
 
             // lower angular boundary (not applicable to lowest cell)
-            if (jcur < _grid->_Ntheta - 1)
+            if (jcur < _grid->Ntheta() - 1)
             {
                 double s = firstIntersectionCone(jcur + 1);
                 if (s > 0 && s < ds)
@@ -489,7 +494,7 @@ private:
                     ds = s;
                     _i = icur;
                     _j = jcur;
-                    _k = kcur > 0 ? kcur - 1 : _grid->_Nphi - 1;  // scroll from -pi to pi
+                    _k = kcur > 0 ? kcur - 1 : _grid->Nphi() - 1;  // scroll from -pi to pi
                 }
             }
 
@@ -501,7 +506,7 @@ private:
                     ds = s;
                     _i = icur;
                     _j = jcur;
-                    _k = (kcur + 1) % _grid->_Nphi;  // scroll from pi to -pi
+                    _k = (kcur + 1) % _grid->Nphi();  // scroll from pi to -pi
                 }
             }
 
@@ -527,7 +532,7 @@ private:
             {
                 setSegment(_grid->_numClumps + _grid->index(icur, jcur, kcur), ds);
                 propagater(ds + _eps);
-                if (_i >= _grid->_Nr) setState(State::Outside);
+                if (_i >= _grid->Nr()) setState(State::Outside);
             }
         }
 

@@ -16,7 +16,7 @@
     writing the code in terms of the range components. */
 class Range
 {
-protected:
+private:
     double _min{0.}, _max{0.};
 
 public:

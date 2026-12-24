@@ -17,22 +17,16 @@ Direction::Direction(double theta, double phi)
     }
     else if (theta <= eps)
     {
-        _x = 0;
-        _y = 0;
-        _z = 1;
+        Vec::set(0., 0., 1.);
     }
     else if (theta >= M_PI - eps)
     {
-        _x = 0;
-        _y = 0;
-        _z = -1;
+        Vec::set(0., 0., -1.);
     }
     else
     {
         double sintheta = sin(theta);
-        _x = sintheta * cos(phi);
-        _y = sintheta * sin(phi);
-        _z = cos(theta);
+        Vec::set(sintheta * cos(phi), sintheta * sin(phi), cos(theta));
     }
 }
 
@@ -40,20 +34,20 @@ Direction::Direction(double theta, double phi)
 
 void Direction::cartesian(double& kx, double& ky, double& kz) const
 {
-    kx = _x;
-    ky = _y;
-    kz = _z;
+    kx = x();
+    ky = y();
+    kz = z();
 }
 
 //////////////////////////////////////////////////////////////////////
 
 void Direction::spherical(double& theta, double& phi) const
 {
-    theta = acos(_z);
-    if (_x == 0 && _y == 0)
+    theta = acos(z());
+    if (x() == 0 && y() == 0)
         phi = 0;
     else
-        phi = atan2(_y, _x);
+        phi = atan2(y(), x());
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -63,9 +57,7 @@ void Direction::normalize()
     double s = norm();
     if (s > 0.)
     {
-        _x /= s;
-        _y /= s;
-        _z /= s;
+        Vec::set(x() / s, y() / s, z() / s);
     }
     else
     {

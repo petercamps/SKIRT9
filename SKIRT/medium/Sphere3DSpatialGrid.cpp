@@ -17,7 +17,7 @@ class Sphere3DSpatialGrid::MySegmentGenerator : public PathSegmentGenerator
     int _i{-1}, _j{-1}, _k{-1};  // bin indices
 
 public:
-    MySegmentGenerator(const Sphere3DSpatialGrid* grid) : _grid(grid), _eps(grid->_eps) {}
+    MySegmentGenerator(const Sphere3DSpatialGrid* grid) : _grid(grid), _eps(grid->eps()) {}
 
     // determines and sets the indices i, j and k of the cell containing the current position
     //   i is set to -1 if the position is inside rmin and to Nr if the position is outside rmax
@@ -28,10 +28,10 @@ public:
     {
         double radius, theta, phi;
         r().spherical(radius, theta, phi);
-        _i = NR::locate(_grid->_rv, radius);
-        _j = NR::locateClip(_grid->_thetav, theta);
-        _k = NR::locateClip(_grid->_phiv, phi);
-        return _i < _grid->_Nr;
+        _i = NR::locate(_grid->rv(), radius);
+        _j = NR::locateClip(_grid->thetav(), theta);
+        _k = NR::locateClip(_grid->phiv(), phi);
+        return _i < _grid->Nr();
     }
 
     // sets the state to outside and returns false
@@ -43,17 +43,17 @@ public:
 
     // returns the distance to the first intersection (or 0 if there is no intersection) between
     // the current path and the sphere with given bin index
-    double firstIntersectionSphere(int i) { return Quadrics::firstIntersectionSphere(r(), k(), _grid->_rv[i]); }
+    double firstIntersectionSphere(int i) { return Quadrics::firstIntersectionSphere(r(), k(), _grid->rv()[i]); }
 
     // returns the distance to the first intersection (or 0 if there is no intersection) between
     // the current path and the cone with given bin index
-    double firstIntersectionCone(int j) { return Quadrics::firstIntersectionCone(r(), k(), _grid->_cv[j]); }
+    double firstIntersectionCone(int j) { return Quadrics::firstIntersectionCone(r(), k(), _grid->cv()[j]); }
 
     // returns the distance to the intersection (or 0 if there is no intersection) between the
     // current path and the meridional plane with the given bin index
     double intersectionMeridionalPlane(int kbin)
     {
-        return Quadrics::intersectionMeridionalPlane(r(), k(), _grid->_sinv[kbin], _grid->_cosv[kbin]);
+        return Quadrics::intersectionMeridionalPlane(r(), k(), _grid->sinv()[kbin], _grid->cosv()[kbin]);
     }
 
     bool next() override
@@ -68,7 +68,7 @@ public:
                 if (r().norm() > _grid->maxRadius())
                 {
                     // find intersection; abort if there is none
-                    double ds = firstIntersectionSphere(_grid->_Nr);
+                    double ds = firstIntersectionSphere(_grid->Nr());
                     if (ds <= 0.) return abortPath();
 
                     // propagate the path to the intersection; abort in case of numerical inaccuracies
@@ -142,7 +142,7 @@ public:
                     }
 
                     // lower angular boundary (not applicable to lowest cell)
-                    if (jcur < _grid->_Ntheta - 1)
+                    if (jcur < _grid->Ntheta() - 1)
                     {
                         double s = firstIntersectionCone(jcur + 1);
                         if (s > 0 && s < ds)
@@ -162,7 +162,7 @@ public:
                             ds = s;
                             _i = icur;
                             _j = jcur;
-                            _k = kcur > 0 ? kcur - 1 : _grid->_Nphi - 1;  //scroll from -pi to pi
+                            _k = kcur > 0 ? kcur - 1 : _grid->Nphi() - 1;  //scroll from -pi to pi
                         }
                     }
 
@@ -174,7 +174,7 @@ public:
                             ds = s;
                             _i = icur;
                             _j = jcur;
-                            _k = (kcur + 1) % _grid->_Nphi;  //scroll from pi to -pi
+                            _k = (kcur + 1) % _grid->Nphi();  //scroll from pi to -pi
                         }
                     }
 
@@ -184,7 +184,7 @@ public:
                     // add a segment to the path
                     setSegment(_grid->index(icur, jcur, kcur), ds);
                     propagater(ds + _eps);
-                    if (_i >= _grid->_Nr) setState(State::Outside);
+                    if (_i >= _grid->Nr()) setState(State::Outside);
                 }
 
                 // if we're inside the hole, skip to the hole radius in one empty segment step

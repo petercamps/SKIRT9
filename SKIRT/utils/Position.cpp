@@ -13,18 +13,14 @@ Position::Position(double u, double v, double w, CoordinateSystem coordtype) : V
     {
         case CoordinateSystem::CARTESIAN:
         {
-            _x = u;
-            _y = v;
-            _z = w;
+            set(u, v, w);
             break;
         }
         case CoordinateSystem::CYLINDRICAL:
         {
             double R = u;
             double phi = v;
-            _x = R * cos(phi);
-            _y = R * sin(phi);
-            _z = w;
+            set(R * cos(phi), R * sin(phi), w);
             break;
         }
         case CoordinateSystem::SPHERICAL:
@@ -36,9 +32,7 @@ Position::Position(double u, double v, double w, CoordinateSystem coordtype) : V
             double sintheta = sin(theta);
             double cosphi = cos(phi);
             double sinphi = sin(phi);
-            _x = r * sintheta * cosphi;
-            _y = r * sintheta * sinphi;
-            _z = r * costheta;
+            set(r * sintheta * cosphi, r * sintheta * sinphi, r * costheta);
             break;
         }
     }
@@ -63,23 +57,23 @@ double Position::radius() const
 
 double Position::cylRadius() const
 {
-    return sqrt(_x * _x + _y * _y);
+    return sqrt(x() * x() + y() * y());
 }
 
 //////////////////////////////////////////////////////////////////////
 
 double Position::height() const
 {
-    return _z;
+    return z();
 }
 
 //////////////////////////////////////////////////////////////////////
 
 void Position::cartesian(double& x, double& y, double& z) const
 {
-    x = _x;
-    y = _y;
-    z = _z;
+    x = Vec::x();
+    y = Vec::y();
+    z = Vec::z();
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -94,8 +88,8 @@ void Position::spherical(double& r, double& theta, double& phi) const
     }
     else
     {
-        theta = acos(_z / r);
-        phi = atan2(_y, _x);
+        theta = acos(z() / r);
+        phi = atan2(y(), x());
     }
 }
 
@@ -104,8 +98,8 @@ void Position::spherical(double& r, double& theta, double& phi) const
 void Position::cylindrical(double& R, double& phi, double& z) const
 {
     R = cylRadius();
-    phi = atan2(_y, _x);
-    z = _z;
+    phi = atan2(y(), x());
+    z = Vec::z();
 }
 
 //////////////////////////////////////////////////////////////////////

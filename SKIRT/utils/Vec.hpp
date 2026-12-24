@@ -20,7 +20,7 @@
     components. */
 class Vec
 {
-protected:
+private:
     /** These data members represent the cartesian vector components */
     double _x{0.}, _y{0.}, _z{0.};
 

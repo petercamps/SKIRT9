@@ -30,6 +30,11 @@ class WavelengthGrid;
     can call the getters declared in this class to retrieve the information, without needing to
     know about ConfigurationSetup or link against the (many) other classes it depends on.
 
+    The data members are protected rather than private, as a deliberate exception to the coding
+    guidelines. Together, Configuration and ConfigurationSetup serve as a single class, and the
+    data members are set only in the implementation files of these two classes. Adding a setter for
+    each of the many data members would not make it any easier to find where they are set.
+
     The Configuration class is based on SimulationItem so that it can be part of a simulation item
     hierarchy, however it is not discoverable because it is not intended to be selected or
     configured by the user. */

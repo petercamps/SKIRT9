@@ -22,8 +22,8 @@
 class SpatialGridPlotFile::PlainFile : public TextOutFile
 {
 public:
+    using TextOutFile::out;
     using TextOutFile::TextOutFile;
-    std::ofstream& out() { return _out; }
 };
 
 ////////////////////////////////////////////////////////////////////

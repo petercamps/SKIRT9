@@ -134,14 +134,18 @@ private:
         template writeRow() functions. */
     void writeRowPrivate(size_t n, const double* values);
 
+protected:
+    /** This function returns a reference to the output stream for the regular file, so that a
+        subclass can write to it directly. The stream is not open if the text is collected for a
+        bundle, or if the calling process is not the root. */
+    std::ofstream& out() { return _out; }
+
     //======================== Data Members ========================
 
-protected:
-    // can be used by subclasses
+private:
     Units* _units{nullptr};  // for conversion to output units
     std::ofstream _out;      // the output stream
 
-private:
     // used for column formatting
     size_t _ncolumns{0};
     vector<char> _formats;

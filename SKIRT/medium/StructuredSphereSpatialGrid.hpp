@@ -76,10 +76,11 @@ public:
         grid. */
     int numCells() const override;
 
-    /** This function returns the volume of the structured cell with index \f$m\f$, using the
-        nominal volume cached during setup. The volume is calculated as \f[ V = \frac{1}{3}
+    /** This function returns the volume of the structured cell with index \f$m\f$, as cached
+        during setup. The nominal volume is calculated as \f[ V = \frac{1}{3}
         \left(r_{i+1}^3-r_i^3\right) \left(\cos\theta_j-\cos\theta_{j+1}\right)
-        \left(\varphi_{k+1}-\varphi_k\right). \f]. */
+        \left(\varphi_{k+1}-\varphi_k\right). \f] A subclass may replace this value for some of the
+        cells through the setCellVolume() function. */
     double volume(int m) const override;
 
     /** This function returns the "diagonal" of the structured cell with index \f$m\f$. It
@@ -166,9 +167,53 @@ protected:
     bool getCoords(int m, double& rmin, double& thetamin, double& phimin, double& rmax, double& thetamax,
                    double& phimax) const;
 
+    /** This function returns the number of radial bins \f$N_r\f$ in the structured grid. */
+    int Nr() const { return _Nr; }
+
+    /** This function returns the number of polar bins \f$N_\theta\f$ in the structured grid. */
+    int Ntheta() const { return _Ntheta; }
+
+    /** This function returns the number of azimuthal bins \f$N_\varphi\f$ in the structured
+        grid. */
+    int Nphi() const { return _Nphi; }
+
+    /** This function returns the \f$N_r+1\f$ radial bin borders \f$r_i\f$. */
+    const Array& rv() const { return _rv; }
+
+    /** This function returns the \f$N_\theta+1\f$ polar bin borders \f$\theta_j\f$. */
+    const Array& thetav() const { return _thetav; }
+
+    /** This function returns the \f$N_\varphi+1\f$ azimuthal bin borders \f$\varphi_k\f$. */
+    const Array& phiv() const { return _phiv; }
+
+    /** This function returns the cosines of the polar bin borders, \f$\cos\theta_j\f$. */
+    const Array& cv() const { return _cv; }
+
+    /** This function returns the sines of the azimuthal bin borders, \f$\sin\varphi_k\f$. */
+    const Array& sinv() const { return _sinv; }
+
+    /** This function returns the cosines of the azimuthal bin borders, \f$\cos\varphi_k\f$. */
+    const Array& cosv() const { return _cosv; }
+
+    /** This function returns the small distance used for progressing a path across a cell
+        boundary. */
+    double eps() const { return _eps; }
+
+    /** This function sets the small distance used for progressing a path across a cell boundary. A
+        subclass that superposes additional internal geometry on the structured grid may call this
+        function, after calling this class's setupSelfAfter() function, to replace the default
+        value by a smaller one. */
+    void setEps(double eps) { _eps = eps; }
+
+    /** This function sets the volume of the structured cell with index \f$m\f$, which must be
+        within range. A subclass that reduces the volume of some cells by overlapping internal
+        geometry may call this function, after calling this class's setupSelfAfter() function, to
+        replace the nominal volume of a cell by the volume that remains. */
+    void setCellVolume(int m, double volume) { _cellVolume[m] = volume; }
+
     //======================== Data Members ========================
 
-protected:
+private:
     int _Nr{0};
     int _Ntheta{0};
     int _Nphi{0};
@@ -181,9 +226,8 @@ protected:
     Array _cosv;
     double _eps{0.};
 
-    // the nominal volume of each structured cell (index m, 0 <= m < _Ncells), cached during setup;
-    // a subclass that reduces some cells' volume by overlapping internal geometry may adjust this
-    // array in place after calling this class's setupSelfAfter()
+    // the volume of each structured cell (index m, 0 <= m < _Ncells), cached during setup;
+    // this is the nominal volume, unless a subclass replaces it through setCellVolume()
     vector<double> _cellVolume;
 };
 
