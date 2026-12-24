@@ -22,6 +22,7 @@
 #include "SelfHeatingRebalancer.hpp"
 #include "SimulationItem.hpp"
 #include "SpatialGrid.hpp"
+#include "ThreadLocalMember.hpp"
 #include <functional>
 class Configuration;
 class DynamicRefinementOptions;
@@ -740,18 +741,25 @@ public:
         the luminosity leaving the spatial domain at the end of the path.
 
         The additions happen in a thread-safe way, so that this function can be called from
-        multiple parallel threads, even for paths crossing the same cells. */
+        multiple parallel threads, even for paths crossing the same cells. For the radiation field,
+        this is accomplished through atomic operations. Threads that update the same memory
+        location at the same time slow each other down. This is much more likely for the
+        dust-absorbed luminosity, with a single value per cell, than for the radiation field, with a
+        value for each wavelength bin in each cell. If the spatial grid has at most 100000 cells,
+        each thread therefore accumulates the dust-absorbed luminosities in its own array. The
+        communicateRadiationField() function adds these arrays at the end of the segment. */
     void storeRadiationField(bool primary, const PhotonPacket* pp);
 
     /** This function accumulates the radiation field and the dust-absorbed luminosities between
-        multiple processes. In simulation modes that record the radiation field, the function
-        should be called in serial code after finishing a simulation segment (i.e. after a before
-        set of photon packets has been launched) and before querying the radiation field's
-        contents. If the \em primary flag is true, the primary table is synchronized; otherwise the
-        temporary secondary table is synchronized and its contents is copied into the stable
-        secondary table. The function also determines the fraction of the dust-absorbed luminosity
-        of the segment that was absorbed at wavelengths outside the radiation field wavelength grid
-        (see the dustAbsorbedFractionOutsideGrid() function). */
+        multiple processes, after adding the dust-absorbed luminosities accumulated by each thread
+        (see the storeRadiationField() function). In simulation modes that record the radiation
+        field, the function should be called in serial code after finishing a simulation segment
+        (i.e. after a set of photon packets has been launched) and before querying the radiation
+        field's contents. If the \em primary flag is true, the primary table is synchronized;
+        otherwise the temporary secondary table is synchronized and its contents is copied into the
+        stable secondary table. The function also determines the fraction of the dust-absorbed
+        luminosity of the segment that was absorbed at wavelengths outside the radiation field
+        wavelength grid (see the dustAbsorbedFractionOutsideGrid() function). */
     void communicateRadiationField(bool primary);
 
     /** This function returns true if the medium system accumulates the luminosity absorbed by dust
@@ -1114,6 +1122,10 @@ private:
     double _labsOutside2c{0.};     // part of _labs2c absorbed outside the radiation field wavelength grid
     double _fractionOutside1{0.};  // fraction of _labs1 absorbed outside the grid, after communication
     double _fractionOutside2{0.};  // fraction of _labs2 absorbed outside the grid, after communication
+
+    // the dust-absorbed luminosity accumulated by each thread during the current simulation segment, for a small number
+    // of cells; each array has an entry for each cell during the segment, and is empty between segments
+    ThreadLocalMember<vector<double>> _threadLabs;
 
     // relevant if a dynamic refinement criterion or a dynamic medium state recipe uses the noise of the radiation field
     // each array holds, for each cell, the radiation field summed over all wavelength bins for each batch of photon

@@ -40,6 +40,10 @@ namespace
 
     // number of interleaved batches of photon packets for estimating the noise of the radiation field in each cell
     constexpr int numNoiseBatches = 8;
+
+    // maximum number of cells for which each thread accumulates the dust-absorbed luminosity in its own array;
+    // with more cells, threads rarely update the same cell at the same time, and the arrays would take much memory
+    constexpr size_t maxCellsForThreadLabs = 100000;
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -1485,6 +1489,21 @@ void MediumSystem::storeRadiationField(bool primary, const PhotonPacket* pp)
     size_t batch = noise ? pp->historyIndex() % numNoiseBatches : 0;
     double LabsOutside = 0.;  // the part of the absorbed luminosity along the path outside the wavelength grid
 
+    // for a small number of cells, accumulate the dust-absorbed luminosity in an array for the current thread, so that
+    // threads do not contend for the same cells; these arrays are flushed in communicateRadiationField()
+    vector<double>* threadLabs = nullptr;
+    if (!labs.empty() && labs.size() <= maxCellsForThreadLabs)
+    {
+        threadLabs = _threadLabs.local();
+        if (threadLabs->empty()) threadLabs->resize(labs.size());
+    }
+    auto addLabs = [&labs, threadLabs](int m, double Labs) {
+        if (threadLabs)
+            (*threadLabs)[m] += Labs;
+        else
+            LockFree::add(labs[m], Labs);
+    };
+
     // the rebalance tallies for this path, which are active only for dust emission during a rebalanced iteration
     // (in which case the dust absorption opacity is always active as well); the launched luminosity is added for the
     // first path of the photon packet only
@@ -1520,7 +1539,7 @@ void MediumSystem::storeRadiationField(bool primary, const PhotonPacket* pp)
                 if (dust.active())
                 {
                     double Labs = dust.opacity(m) * Lds;
-                    LockFree::add(labs[m], Labs);
+                    addLabs(m, Labs);
                     if (ell < 0) LabsOutside += Labs;
                     if (tally) tally.absorb(m, Labs);
                 }
@@ -1558,7 +1577,7 @@ void MediumSystem::storeRadiationField(bool primary, const PhotonPacket* pp)
                     if (dust.active())
                     {
                         double Labs = dust.opacity(m) * Lds;
-                        LockFree::add(labs[m], Labs);
+                        addLabs(m, Labs);
                         if (ell < 0) LabsOutside += Labs;
                         if (tally) tally.absorb(m, Labs);
                     }
@@ -1593,6 +1612,14 @@ namespace
 
 void MediumSystem::communicateRadiationField(bool primary)
 {
+    // add the dust-absorbed luminosities accumulated by each thread, if any, and empty the arrays for the next segment
+    vector<double>& labs = primary ? _labs1 : _labs2c;
+    for (auto threadLabs : _threadLabs.all())
+    {
+        for (size_t m = 0; m != threadLabs->size(); ++m) labs[m] += (*threadLabs)[m];
+        threadLabs->clear();
+    }
+
     if (primary)
     {
         ProcessManager::sumToAll(_rf1.data());
