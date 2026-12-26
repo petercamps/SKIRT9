@@ -293,8 +293,13 @@ bool MonteCarloSimulation::isDustEmissionConverged(double Lemitted)
     primary.set(Lp);
     secondary.set(Ls);
     emitted.set(Lemitted);
-    if (dustOnly && Lp > 0.) deficit.set((Ls - Lemitted + Lp) / Lp);
-    if (Lemitted > 0.) fraction.set(Ls / Lemitted);
+
+    // the escaping fraction is taken from the rebalance tallies if possible, because it may be much smaller than the
+    // noise on the difference between the emitted and absorbed secondary luminosity
+    double escaping = mediumSystem()->escapingDustEmissionFraction();
+    if (escaping < 0.) escaping = Lemitted > 0. ? 1. - Ls / Lemitted : 0.;
+    if (dustOnly && Lp > 0.) deficit.set(1. - escaping * Lemitted / Lp);
+    if (Lemitted > 0.) fraction.set(1. - escaping);
 
     // the secondary change is the mean relative change per iteration of the absorbed secondary luminosity over the
     // last w iterations, excluding the first iteration of the loop, which lacks dust self-heating; it is available

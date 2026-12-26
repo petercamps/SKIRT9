@@ -23,18 +23,18 @@
     If the simulation iterates over secondary emission, the dust absorbs part of its own emission,
     and is heated by it. Several options control when the iteration loop is considered to have
     converged with regard to this dust self-heating. In each iteration, the simulation determines
-    the absorbed primary luminosity \f$L_\mathrm{p}\f$, i.e. the luminosity of the primary
-    radiation absorbed by the dust; the absorbed secondary luminosity \f$L_\mathrm{s}(n)\f$, i.e.
-    the luminosity of the dust emission launched in iteration \f$n\f$ that is absorbed by the dust;
-    and the emitted dust luminosity \f$L_\mathrm{e}(n)\f$. It then calculates the luminosity
-    deficit \f$\delta(n) = (L_\mathrm{s}(n) - L_\mathrm{e}(n) + L_\mathrm{p}) / L_\mathrm{p}\f$,
-    i.e. the relative amount by which the escaping dust luminosity falls short of the absorbed
-    primary luminosity, which it must equal once the solution has converged, and the secondary
-    change \f$c(n) = |L_\mathrm{s}(n) - L_\mathrm{s}(n-k)| / (k\,L_\mathrm{s}(n))\f$ with
-    \f$k=\min(w,n-2)\f$, i.e. the mean relative change of the absorbed secondary luminosity per
-    iteration over the last \f$w\f$ iterations, where \f$w\f$ is the value of the \em
-    numConvergenceIterations property, excluding the first iteration of the loop, whose dust
-    emission lacks any self-heating.
+    the absorbed primary luminosity \f$L_\mathrm{p}\f$, i.e. the luminosity of the primary radiation
+    absorbed by the dust; the absorbed secondary luminosity \f$L_\mathrm{s}(n)\f$, i.e. the
+    luminosity of the dust emission launched in iteration \f$n\f$ that is absorbed by the dust; and
+    the escaping dust luminosity \f$L_\mathrm{esc}(n)\f$, i.e. the part of the emitted dust
+    luminosity \f$L_\mathrm{e}(n)\f$ that is not absorbed. It then calculates the luminosity deficit
+    \f$\delta(n) = (L_\mathrm{p} - L_\mathrm{esc}(n)) / L_\mathrm{p}\f$, i.e. the relative amount by
+    which the escaping dust luminosity falls short of the absorbed primary luminosity, which it must
+    equal once the solution has converged, and the secondary change \f$c(n) = |L_\mathrm{s}(n) -
+    L_\mathrm{s}(n-k)| / (k\,L_\mathrm{s}(n))\f$ with \f$k=\min(w,n-2)\f$, i.e. the mean relative
+    change of the absorbed secondary luminosity per iteration over the last \f$w\f$ iterations,
+    where \f$w\f$ is the value of the \em numConvergenceIterations property, excluding the first
+    iteration of the loop, whose dust emission lacks any self-heating.
 
     The iteration over dust emission has converged if the absorbed secondary luminosity is smaller
     than the fraction \em maxFractionOfPrimary of the absorbed primary luminosity, or if at least
@@ -43,6 +43,14 @@
     and the secondary change is at most \em maxSecondaryChange. The luminosity deficit is
     meaningful only if thermal dust emission is the only form of secondary emission. If the
     simulation also has gas emission, the condition on the deficit is omitted.
+
+    In a model with very strong self-absorption, the escaping dust luminosity can be much smaller
+    than the noise on the difference \f$L_\mathrm{e}(n) - L_\mathrm{s}(n)\f$. From the second
+    iteration on, it is therefore calculated from the fraction of the dust emission that leaves the
+    spatial domain, as recorded for the rebalance discussed below. The simulation uses the
+    difference instead if the rebalance is disabled, if there is a gas medium, which may absorb part
+    of the dust emission, or if there are Doppler shifts, which change the luminosity of the photon
+    packets.
 
     <b>Rebalance of the secondary radiation field</b>
 

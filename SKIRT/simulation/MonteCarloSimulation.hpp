@@ -457,10 +457,14 @@ private:
         dust-absorbed primary and secondary luminosity of the iteration, and calculates the
         luminosity deficit (only if dust emission is the only form of secondary emission), the
         self-absorbed fraction, and the secondary change as described for the DustEmissionOptions
-        class. It records these quantities in series of the iteration history with loop lifetime,
-        logs them, and returns true if dust emission can be considered to be converged according to
-        the criteria described for the DustEmissionOptions class, and false otherwise. The function
-        also returns true if the absorbed primary or secondary luminosity is zero. */
+        class. The deficit and the self-absorbed fraction are based on the fraction of the dust
+        emission that escapes, as recorded by the self-heating rebalance tallies if available (see
+        the MediumSystem::escapingDustEmissionFraction() function), and otherwise derived from the
+        difference between the emitted and the absorbed secondary luminosity. The function records
+        these quantities in series of the iteration history with loop lifetime, logs them, and
+        returns true if dust emission can be considered to be converged according to the criteria
+        described for the DustEmissionOptions class, and false otherwise. The function also returns
+        true if the absorbed primary or secondary luminosity is zero. */
     bool isDustEmissionConverged(double Lemitted);
 
     /** If the simulation includes a medium, this function logs, for each imported primary source,

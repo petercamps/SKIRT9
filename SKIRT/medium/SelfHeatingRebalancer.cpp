@@ -44,6 +44,10 @@ namespace
     // the ratio between a pivot and the largest element in its row below which the solution is rejected
     constexpr double minPivotRatio = 1e-12;
 
+    // the relative difference between the launched luminosity and the sum of the absorbed and escaped luminosities, over
+    // all regions, above which a warning is issued; Monte Carlo noise causes a much smaller difference
+    constexpr double maxClosureDeviation = 0.005;
+
     // returns the bin index for each of the specified finite coordinates with nonnegative finite weights, for the
     // specified number of bins with borders at the exact weighted quantiles of the coordinates, so that each bin holds
     // about the same fraction of the total weight; the coordinates are sorted, and each group of equal coordinates
@@ -146,9 +150,10 @@ void SelfHeatingRebalancer::Tallies::reset(size_t K)
 ////////////////////////////////////////////////////////////////////
 
 SelfHeatingRebalancer::SelfHeatingRebalancer(int numAbsorptionRatioBins, int numHeatingRateBins,
-                                             IterationHistory* history, const SimulationItem* key, Log* log)
-    : _numRatioBins{numAbsorptionRatioBins}, _numHeatingBins{numHeatingRateBins}, _history{history}, _key{key},
-      _log{log}
+                                             bool conservesLuminosity, IterationHistory* history,
+                                             const SimulationItem* key, Log* log)
+    : _numRatioBins{numAbsorptionRatioBins}, _numHeatingBins{numHeatingRateBins},
+      _conservesLuminosity{conservesLuminosity}, _history{history}, _key{key}, _log{log}
 {}
 
 ////////////////////////////////////////////////////////////////////
@@ -257,9 +262,55 @@ SelfHeatingRebalancer::Tally SelfHeatingRebalancer::tally(int emissionCell)
 
 ////////////////////////////////////////////////////////////////////
 
+void SelfHeatingRebalancer::communicate()
+{
+    _escapingFraction = -1.;
+    if (!_active) return;
+    _active = false;
+
+    // sum the tallies over execution threads and processes
+    size_t K = _numRegions;
+    _sumv.resize(K * K + 2 * K);
+    for (const Tallies* tallies : _tallies.all())
+    {
+        if (tallies->numRegions != K) continue;
+        for (size_t i = 0; i != K * K; ++i) _sumv[i] += tallies->absorbed[i];
+        for (size_t s = 0; s != K; ++s)
+        {
+            _sumv[K * K + s] += tallies->launched[s];
+            _sumv[K * K + K + s] += tallies->escaped[s];
+        }
+    }
+    ProcessManager::sumToAll(_sumv);
+
+    // calculate the escaping fraction and verify the tally closure over all regions
+    if (_conservesLuminosity)
+    {
+        double sumAbsorbed = 0., sumLaunched = 0., sumEscaped = 0.;
+        for (size_t i = 0; i != K * K; ++i) sumAbsorbed += _sumv[i];
+        for (size_t s = 0; s != K; ++s)
+        {
+            sumLaunched += _sumv[K * K + s];
+            sumEscaped += _sumv[K * K + K + s];
+        }
+        double sum = sumAbsorbed + sumEscaped;
+        if (sum > 0.) _escapingFraction = sumEscaped / sum;
+
+        // warn only if the previous segment did not (the condition is written such that it also catches NaNs)
+        double closure = sumLaunched > 0. ? sum / sumLaunched : 1.;
+        bool deviates = !(abs(closure - 1.) <= maxClosureDeviation);
+        if (deviates && !_closureDeviates)
+            _log->warning("The absorbed and escaping dust emission add up to "
+                          + StringUtils::toString(closure * 100., 'f', 2)
+                          + "% of the launched luminosity; the dust emission results may be unreliable");
+        _closureDeviates = deviates;
+    }
+}
+
+////////////////////////////////////////////////////////////////////
+
 void SelfHeatingRebalancer::end(const vector<double>& absorbedPrimaryv, const vector<double>& absorbedSecondaryv)
 {
-    _active = false;
     if (!_rebalancing) return;
     _rebalancing = false;
     size_t K = _numRegions;
@@ -278,23 +329,27 @@ void SelfHeatingRebalancer::end(const vector<double>& absorbedPrimaryv, const ve
         return;
     }
 
-    // sum the tallies over execution threads and processes, combined in a single array to limit communication:
-    // the absorbed luminosities at indices r*K+s, followed by the launched and escaped luminosities
-    Array sumv(K * K + 2 * K);
-    for (const Tallies* tallies : _tallies.all())
+    // get the tallies summed over execution threads and processes
+    auto absorbed = [this, K](size_t r, size_t s) { return _sumv[r * K + s]; };
+    auto launched = [this, K](size_t s) { return _sumv[K * K + s]; };
+    auto escaped = [this, K](size_t s) { return _sumv[K * K + K + s]; };
+
+    // determine the luminosity to which the transfer fractions from each region are normalized, and the range of
+    // the tally closure over the regions from which luminosity was launched
+    vector<double> normv(K);
+    double minClosure = std::numeric_limits<double>::infinity();
+    double maxClosure = -minClosure;
+    for (size_t s = 0; s != K; ++s)
     {
-        if (tallies->numRegions != K) continue;
-        for (size_t i = 0; i != K * K; ++i) sumv[i] += tallies->absorbed[i];
-        for (size_t s = 0; s != K; ++s)
+        double sum = escaped(s);
+        for (size_t r = 0; r != K; ++r) sum += absorbed(r, s);
+        normv[s] = _conservesLuminosity ? sum : launched(s);
+        if (launched(s) > 0.)
         {
-            sumv[K * K + s] += tallies->launched[s];
-            sumv[K * K + K + s] += tallies->escaped[s];
+            minClosure = min(minClosure, sum / launched(s));
+            maxClosure = max(maxClosure, sum / launched(s));
         }
     }
-    ProcessManager::sumToAll(sumv);
-    auto absorbed = [&sumv, K](size_t r, size_t s) { return sumv[r * K + s]; };
-    auto launched = [&sumv, K](size_t s) { return sumv[K * K + s]; };
-    auto escaped = [&sumv, K](size_t s) { return sumv[K * K + K + s]; };
 
     // calculate the absorbed primary and secondary luminosity of each region, and the totals over all cells
     vector<double> Av(K, 0.), Cv(K, 0.);
@@ -309,25 +364,25 @@ void SelfHeatingRebalancer::end(const vector<double>& absorbedPrimaryv, const ve
         }
         totalSecondary += absorbedSecondaryv[m];
     }
-    double sumA = 0., sumC = 0., sumLaunched = 0., sumAbsorbed = 0.;
+    double sumA = 0., sumC = 0., sumNorm = 0., sumAbsorbed = 0.;
     for (size_t r = 0; r != K; ++r)
     {
         sumA += Av[r];
         sumC += Cv[r];
-        sumLaunched += launched(r);
+        sumNorm += normv[r];
         for (size_t s = 0; s != K; ++s) sumAbsorbed += absorbed(r, s);
     }
 
     // calculate the global factor, i.e. the factor of a rebalance with a single region
-    double p = sumLaunched > 0. ? sumAbsorbed / sumLaunched : 0.;
-    double globalFactor = (sumLaunched > 0. && p < 1. && sumC > 0.) ? (sumA / (1. - p) - sumA) / sumC : 1.;
+    double p = sumNorm > 0. ? sumAbsorbed / sumNorm : 0.;
+    double globalFactor = (sumNorm > 0. && p < 1. && sumC > 0.) ? (sumA / (1. - p) - sumA) / sumC : 1.;
     globalFactor = clampFactor(globalFactor);
 
     // set up the system (I - T) x = A, where T holds the transfer fractions, and solve it
     vector<double> matrixv(K * K, 0.);
     for (size_t s = 0; s != K; ++s)
     {
-        double Ls = launched(s);
+        double Ls = normv[s];
         for (size_t r = 0; r != K; ++r) matrixv[r * K + s] = (r == s ? 1. : 0.) - (Ls > 0. ? absorbed(r, s) / Ls : 0.);
     }
     vector<double> xv(Av);
@@ -355,20 +410,6 @@ void SelfHeatingRebalancer::end(const vector<double>& absorbedPrimaryv, const ve
     double rescaledSecondary = totalSecondary - sumC;
     for (size_t r = 0; r != K; ++r) rescaledSecondary += _factorv[r] * Cv[r];
     double effectiveFactor = totalSecondary > 0. ? rescaledSecondary / totalSecondary : 1.;
-
-    // determine the range of the tally closure over the regions from which luminosity was launched
-    double minClosure = std::numeric_limits<double>::infinity();
-    double maxClosure = -minClosure;
-    for (size_t s = 0; s != K; ++s)
-    {
-        if (launched(s) > 0.)
-        {
-            double sum = escaped(s);
-            for (size_t r = 0; r != K; ++r) sum += absorbed(r, s);
-            minClosure = min(minClosure, sum / launched(s));
-            maxClosure = max(maxClosure, sum / launched(s));
-        }
-    }
 
     // record the rebalance series in the iteration history
     record(NumRegions, static_cast<double>(K));

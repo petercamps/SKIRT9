@@ -64,8 +64,8 @@ class SimulationItem;
     path, and the luminosity leaving the spatial domain at the end of the path. The handle binds the
     tally object of the current execution thread to the region of the cell from which the packet
     was emitted. Each thread accumulates into its own tally object, managed through a
-    ThreadLocalMember, to avoid contention. The begin() and end() functions, which are called
-    between segments, zero and sum these objects, respectively.
+    ThreadLocalMember, to avoid contention. The begin() and communicate() functions, which are
+    called between segments, zero and sum these objects, respectively.
 
     <b>Rebalance system</b>
 
@@ -76,21 +76,39 @@ class SimulationItem;
     the system \f$(I-T)\,x=A\f$ for the emission \f$x_r\f$ of each region by Gaussian elimination
     with partial pivoting. The factor of region \f$r\f$ is \f$f_r=(x_r-A_r)/C_r\f$.
 
+    In a model with very strong self-absorption, only a tiny fraction of the dust emission escapes,
+    and the solution is governed by that fraction. Obtaining it as the difference between the
+    launched and the absorbed luminosity would drown it in noise, because the luminosity launched
+    from a region equals the sum of the absorbed and escaped luminosities only on average, as the
+    weights of the photon packets are adjusted by biasing techniques. The transfer fractions are
+    therefore normalized to the sum of the absorbed and escaped luminosities, so that the escaping
+    fraction is determined by the escaped luminosity itself. This requires that the launched
+    luminosity is conserved, i.e. that it is either absorbed by dust or escapes. If another medium
+    absorbs radiation as well, or if Doppler shifts change the luminosity of the photon packets, the
+    transfer fractions are normalized to the launched luminosity instead.
+
     The following safeguards protect against noisy or degenerate tallies. The global factor is the
     factor of a rebalance with a single region, calculated from the tallied self-absorbed fraction
-    \f$p\f$ (the absorbed luminosity divided by the launched luminosity, over all regions) as
-    \f$\left(\sum A_r/(1-p) - \sum A_r\right) / \sum C_r\f$, or one if \f$p\ge1\f$ or \f$\sum
-    C_r=0\f$. A region receives the global factor if no luminosity was launched from it, if it has
-    no absorbed secondary luminosity, or if \f$x_r<A_r\f$. If a pivot is smaller than
+    \f$p\f$ (the absorbed luminosity over all regions, normalized in the same way as the transfer
+    fractions) as \f$\left(\sum A_r/(1-p) - \sum A_r\right) / \sum C_r\f$, or one if \f$p\ge1\f$ or
+    \f$\sum C_r=0\f$. A region receives the global factor if no luminosity was launched from it, if
+    it has no absorbed secondary luminosity, or if \f$x_r<A_r\f$. If a pivot is smaller than
     \f$10^{-12}\f$ times the largest element of its row, or if any \f$x_r\f$ is negative, the
-    solution is rejected and all regions receive the global factor. Finally, all factors are
-    clamped to the range from 0.5 to 5.
+    solution is rejected and all regions receive the global factor. Finally, all factors are clamped
+    to the range from 0.5 to 5.
 
     The end() function logs a summary of the rebalance and records the corresponding series in the
     iteration history. These series include the smallest and largest tally closure over the
     regions, i.e. the absorbed plus escaped luminosity divided by the launched luminosity. Apart
-    from absorption by other media and the luminosity lost when photon packets are terminated, the
-    closure equals one within Monte Carlo noise.
+    from absorption by other media, Doppler shifts, and the luminosity lost when photon packets are
+    terminated, the closure equals one within Monte Carlo noise.
+
+    Because the transfer fractions and the escaping fraction are normalized to the sum of the
+    absorbed and escaped luminosities, they do not reveal luminosity that is lost or added by
+    mistake. If the launched luminosity should be conserved, the communicate() function therefore
+    issues a warning if the tally closure over all regions differs from one by more than 0.5%. The
+    closure of a single region is not suitable for this purpose, because it can be very noisy for a
+    region that launches only a small fraction of the luminosity.
 
     The partition, the solution, and the factors are calculated identically on all processes,
     because their inputs are identical on all processes. */
@@ -154,11 +172,14 @@ public:
 public:
     /** The constructor creates a rebalancer with the specified number of bins on the axis of the
         ratio of the absorbed secondary to the absorbed primary luminosity and on the axis of the
-        absorbed luminosity per unit dust mass. It also receives the iteration history in which the
-        rebalance series are recorded, the simulation item on which these series are keyed, and the
-        logger for the summary messages. */
-    SelfHeatingRebalancer(int numAbsorptionRatioBins, int numHeatingRateBins, IterationHistory* history,
-                          const SimulationItem* key, Log* log);
+        absorbed luminosity per unit dust mass. The \em conservesLuminosity flag must be true if the
+        luminosity launched by the dust is always either absorbed by dust or leaves the spatial
+        domain, and false if it can be absorbed by other media or be changed by Doppler shifts. The
+        constructor also receives the iteration history in which the rebalance series are recorded,
+        the simulation item on which these series are keyed, and the logger for the summary
+        messages. */
+    SelfHeatingRebalancer(int numAbsorptionRatioBins, int numHeatingRateBins, bool conservesLuminosity,
+                          IterationHistory* history, const SimulationItem* key, Log* log);
 
     //============= Rebalancing =============
 
@@ -171,9 +192,9 @@ public:
 
         If the stable absorbed secondary luminosity is zero in all cells, as is the case in the
         first iteration of a loop, the regions cannot be formed. The function then leaves the
-        tallies inactive, and the subsequent call to end() does nothing. In any case, the function
-        declares the rebalance series in the iteration history, so that they exist from the first
-        iteration of the loop, as required by the HistoryProbe. */
+        tallies inactive, and the subsequent calls to communicate() and end() do nothing. In any
+        case, the function declares the rebalance series in the iteration history, so that they
+        exist from the first iteration of the loop, as required by the HistoryProbe. */
     void begin(const vector<double>& absorbedPrimaryv, const vector<double>& absorbedSecondaryv,
                const vector<double>& dustMassv);
 
@@ -183,15 +204,32 @@ public:
         region. The function may be called from multiple execution threads in parallel. */
     Tally tally(int emissionCell);
 
+    /** If the tallies are active, this function deactivates them and sums them over execution
+        threads and processes. Otherwise it does nothing, except that the escapingFraction()
+        function no longer returns a value for an earlier segment. The function issues a warning if
+        the launched luminosity should be conserved but is not (see the class header), unless it
+        already did so for the previous segment. The function must be called in serial code after
+        the photon packets of a secondary emission segment have been launched. */
+    void communicate();
+
+    /** This function returns the fraction of the dust emission launched in the most recent
+        secondary emission segment that leaves the spatial domain, i.e. the escaped luminosity
+        divided by the sum of the absorbed and escaped luminosities, over all regions. This is much
+        less noisy than the difference between the emitted and the absorbed luminosity if only a
+        small fraction escapes. If the tallies were not active during the segment, or if the
+        launched luminosity is not conserved (see the class header), the function returns a
+        negative value to indicate that the fraction is not available. */
+    double escapingFraction() const { return _escapingFraction; }
+
     /** Unless the corresponding call to begin() found no secondary radiation field, in which case
-        it does nothing, this function deactivates the tallies, sums them over execution threads
-        and processes, solves the rebalance system, and determines the factor of each region as
-        described in the class header, based on the specified absorbed primary luminosity and
-        absorbed secondary luminosity of each cell in the current iteration. It logs a summary and
-        records the rebalance series in the iteration history. After this function returns, the
-        factor() function returns the factor for each cell, which is one if nothing was
-        rebalanced. The function must be called after the radiation field of the secondary emission
-        segment has been communicated between processes, and before the stable secondary radiation
+        it does nothing, this function solves the rebalance system and determines the factor of
+        each region as described in the class header, based on the tallies summed by the
+        communicate() function and on the specified absorbed primary luminosity and absorbed
+        secondary luminosity of each cell in the current iteration. It logs a summary and records
+        the rebalance series in the iteration history. After this function returns, the factor()
+        function returns the factor for each cell, which is one if nothing was rebalanced. The
+        function must be called after the radiation field of the secondary emission segment and the
+        tallies have been communicated between processes, and before the stable secondary radiation
         field is rescaled. */
     void end(const vector<double>& absorbedPrimaryv, const vector<double>& absorbedSecondaryv);
 
@@ -206,19 +244,26 @@ private:
     // configuration
     int _numRatioBins{0};
     int _numHeatingBins{0};
+    bool _conservesLuminosity{false};
     IterationHistory* _history{nullptr};
     const SimulationItem* _key{nullptr};
     Log* _log{nullptr};
 
     // partition and factors
     bool _rebalancing{false};  // true between begin() and end() if there is a secondary radiation field
-    bool _active{false};       // true between begin() and end() if, in addition, there is at least one region
+    bool _active{false};       // true between begin() and communicate() if, in addition, there is at least one region
     size_t _numRegions{0};     // the number of regions K
     vector<int> _regionv;      // the region index for each spatial cell, or -1
     vector<double> _factorv;   // the factor for each region, determined by end()
 
     // tallies for each execution thread
     ThreadLocalMember<Tallies> _tallies;
+
+    // tallies summed over execution threads and processes, combined in a single array to limit communication:
+    // the absorbed luminosities at indices r*K+s, followed by the launched and escaped luminosities
+    Array _sumv;
+    double _escapingFraction{-1.};  // the escaping fraction over all regions, or a negative value if not available
+    bool _closureDeviates{false};   // true if the most recent segment did not conserve the launched luminosity
 };
 
 ////////////////////////////////////////////////////////////////////

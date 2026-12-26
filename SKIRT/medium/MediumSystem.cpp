@@ -326,8 +326,12 @@ void MediumSystem::setupSelfAfter()
 
     if (_config->rebalanceSecondaryEmission() && !_labs2.empty())
     {
-        _rebalancer = std::make_unique<SelfHeatingRebalancer>(
-            _config->numAbsorptionRatioBins(), _config->numHeatingRateBins(), _history, dustEmissionOptions(), log);
+        // the luminosity launched by the dust is conserved if there is no gas that may absorb radiation and there are
+        // no Doppler shifts (electrons do not absorb radiation)
+        bool conservesLuminosity = _gas_hv.empty() && _config->hasConstantPerceivedWavelength();
+        _rebalancer =
+            std::make_unique<SelfHeatingRebalancer>(_config->numAbsorptionRatioBins(), _config->numHeatingRateBins(),
+                                                    conservesLuminosity, _history, dustEmissionOptions(), log);
     }
 
     // ----- cache info on the dust emission wavelength grid -----
@@ -1645,6 +1649,7 @@ void MediumSystem::communicateRadiationField(bool primary)
             _labs2 = _labs2c;
             _fractionOutside2 = fractionOfSum(_labsOutside2c, _labs2);
         }
+        if (_rebalancer) _rebalancer->communicate();
     }
 }
 
@@ -1663,6 +1668,13 @@ std::pair<double, double> MediumSystem::totalDustAbsorbedLuminosity() const
 double MediumSystem::dustAbsorbedFractionOutsideGrid(bool primary) const
 {
     return primary ? _fractionOutside1 : _fractionOutside2;
+}
+
+////////////////////////////////////////////////////////////////////
+
+double MediumSystem::escapingDustEmissionFraction() const
+{
+    return _rebalancer ? _rebalancer->escapingFraction() : -1.;
 }
 
 ////////////////////////////////////////////////////////////////////

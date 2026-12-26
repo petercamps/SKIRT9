@@ -759,7 +759,9 @@ public:
         otherwise the temporary secondary table is synchronized and its contents is copied into the
         stable secondary table. The function also determines the fraction of the dust-absorbed
         luminosity of the segment that was absorbed at wavelengths outside the radiation field
-        wavelength grid (see the dustAbsorbedFractionOutsideGrid() function). */
+        wavelength grid (see the dustAbsorbedFractionOutsideGrid() function). For a secondary
+        emission segment, it also deactivates the self-heating rebalance tallies, if any, and
+        accumulates them (see the beginRebalance() function). */
     void communicateRadiationField(bool primary);
 
     /** This function returns true if the medium system accumulates the luminosity absorbed by dust
@@ -785,6 +787,16 @@ public:
         heating by the absorbed radiation outside the grid. */
     double dustAbsorbedFractionOutsideGrid(bool primary) const;
 
+    /** This function returns the fraction of the dust emission launched in the most recent
+        secondary emission segment that escapes from the spatial domain, as recorded by the
+        self-heating rebalance tallies (see the SelfHeatingRebalancer::escapingFraction()
+        function). It returns a negative value if this fraction is not available, which is the case
+        if the segment was not rebalanced, if the simulation has a gas medium, which may absorb part
+        of the dust emission, or if there are Doppler shifts, which change the luminosity of the
+        photon packets. The function should be called after the communicateRadiationField() function
+        has been called for the secondary radiation field. */
+    double escapingDustEmissionFraction() const;
+
     /** This function returns true if the medium system rebalances the secondary radiation field
         after each secondary emission iteration (see the beginRebalance() function), and false
         otherwise. This is the case if the Configuration::rebalanceSecondaryEmission() function
@@ -801,7 +813,7 @@ public:
         and nothing is rebalanced in this iteration. */
     void beginRebalance();
 
-    /** This function deactivates the rebalance tallies, solves the rebalance system, and rescales
+    /** This function solves the rebalance system based on the accumulated tallies, and rescales
         the stable secondary radiation field and the stable dust-absorbed secondary luminosity of
         each spatial cell by the factor of its region (see the SelfHeatingRebalancer class). The
         rebalancer logs a summary and records the rebalance series in the iteration history. This
