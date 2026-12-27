@@ -17,7 +17,7 @@
     Draine (2001, ApJ, 548, 296) on page 296, i.e. \f[ \frac{\text{d}n_\text{D}}{\text{d}a} /
     n_\text{H}= C\, a^{-3.5} \qquad \text{for}\quad a_\text{min} \leq a \leq a_\text{max}, \f] with
     \f$C=10^{-25.13}\,\text{cm}^{2.5}\f$ for graphite and \f$C=10^{-25.11}\,\text{cm}^{2.5}\f$ for
-    silicate, and with \f$a_\text{min}=50\,\text{\AA}\f$ and \f$a_\text{max}=0.25\,\mu\text{m}\f$
+    silicate, and with \f$a_\text{min}=50\,\mathrm{Å}\f$ and \f$a_\text{max}=0.25\,\mu\text{m}\f$
     for both grain populations.
 
     For each of the populations, the user can configure the number of grain size bins used to

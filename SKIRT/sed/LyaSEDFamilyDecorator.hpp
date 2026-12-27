@@ -19,7 +19,7 @@
     and the fraction of the ionizing radiation to be converted. The template parameters passed to
     the decorator are passed on to the original %SED family without change. In the 'decorated %SED'
     templates produced by the decorator, the specified fraction of the luminosity in any original
-    %SED short of \f$\lambda_\mathrm{ion} =911.75\,\text{\AA}\f$ is replaced by emission following
+    %SED short of \f$\lambda_\mathrm{ion} =911.75\,\mathrm{Å}\f$ is replaced by emission following
     the specified Lyman-alpha %SED. The remaining fraction of ionizing radiation and all
     non-ionizing radiation in the original %SED is emitted as usual.
 

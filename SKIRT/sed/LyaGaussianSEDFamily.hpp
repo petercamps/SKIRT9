@@ -20,7 +20,7 @@
 
     The intrinsic range for the complete %SED family is taken to be approximately \f$\pm 9s\f$
     around the center for a dispersion of \f$s=1000\,\mathrm{km/s}\f$. This results in a range of
-    \f$1179 \text{\AA} \le \lambda \le 1253 \text{\AA}\f$. The source wavelength range configured
+    \f$1179\,\mathrm{Å} \le \lambda \le 1253\,\mathrm{Å}\f$. The source wavelength range configured
     by the user must fully contain this intrinsic wavelength range.
 
     Whenever a tabular form of a Gaussian %SED is requested, this class uses 100 wavelength points

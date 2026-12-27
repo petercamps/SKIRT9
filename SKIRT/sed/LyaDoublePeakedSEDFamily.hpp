@@ -23,7 +23,7 @@
 
     The intrinsic range for the complete %SED family is taken to be approximately \f$\pm 3.6s\f$
     around the center for a scale of \f$s=1000\,\mathrm{km/s}\f$. This results in a range of
-    \f$1201 \text{\AA} \le \lambda \le 1231 \text{\AA}\f$. The source wavelength range configured
+    \f$1201\,\mathrm{Å} \le \lambda \le 1231\,\mathrm{Å}\f$. The source wavelength range configured
     by the user must fully contain this intrinsic wavelength range.
 
     Whenever a tabular form of a double-peaked %SED is requested, this class uses 100 wavelength

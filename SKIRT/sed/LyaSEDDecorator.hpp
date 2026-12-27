@@ -17,7 +17,7 @@
     %SED representing the Lyman-alpha emission, called the 'Lyman-alpha %SED'; and the fraction of
     the ionizing radiation to be converted. In the 'decorated %SED' produced by this class, the
     specified fraction of the luminosity in the original %SED short of \f$\lambda_\mathrm{ion}
-    =911.75\,\text{\AA}\f$ is replaced by emission following the specified Lyman-alpha %SED. The
+    =911.75\,\mathrm{Å}\f$ is replaced by emission following the specified Lyman-alpha %SED. The
     remaining fraction of ionizing radiation and all non-ionizing radiation in the original %SED is
     emitted as usual.
 
