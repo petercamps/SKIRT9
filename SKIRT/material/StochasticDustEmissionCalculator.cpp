@@ -173,7 +173,7 @@ public:
             }
         }
 
-        // calculate the cooling rates
+        // calculate the Planck-integrated absorption cross sections and the cooling rates
         // this can take a few seconds for all populations/size bins combined,
         // so we parallelize the loop but there is no reason to log progress
         item->find<ParallelFactory>()->parallelDistributed()->call(
@@ -181,21 +181,19 @@ public:
                 size_t numLambda = lambdav.size();
                 for (size_t p = firstIndex; p != firstIndex + numIndices; ++p)
                 {
-                    if (p)  // skip p=0, leaving the corresponding value at zero
+                    PlanckFunction B(Tv[p]);
+                    double planckabs = 0.;
+                    // skip the first wavelength so we can determine a bin width
+                    for (size_t j = 1; j != numLambda; ++j)
                     {
-                        PlanckFunction B(Tv[p]);
-                        double planckabs = 0.;
-                        for (size_t j = 1; j != numLambda;
-                             ++j)  // skip the first wavelength so we can determine a bin width
-                        {
-                            double lambda = lambdav[j];
-                            double dlambda = lambdav[j] - lambdav[j - 1];
-                            planckabs += sigmaabsv[j] * B(lambda) * dlambda;
-                        }
-                        _planckabsv[p] = planckabs;
-                        double Hdiff = Hv[p] - Hv[p - 1];
-                        _CRv[p] = planckabs / Hdiff;
+                        double lambda = lambdav[j];
+                        double dlambda = lambdav[j] - lambdav[j - 1];
+                        planckabs += sigmaabsv[j] * B(lambda) * dlambda;
                     }
+                    _planckabsv[p] = planckabs;
+
+                    // there is no cooling from the lowest temperature, so leave the rate for p=0 at zero
+                    if (p) _CRv[p] = planckabs / (Hv[p] - Hv[p - 1]);
                 }
             });
         ProcessManager::sumToAll(_planckabsv);
@@ -227,11 +225,15 @@ public:
         // integrate the input side of the energy balance equation
         double inputabs = (_rfsigmaabsv * Jv * _rfdlambdav).sum();
 
-        // find the temperature corresponding to this amount of emission on the output side of the equation
-        if (inputabs > 0.)
-            return NR::clampedValue<NR::interpolateLinLin>(inputabs, _planckabsv, _grid->_Tv);
-        else
-            return 0.;
+        if (!(inputabs > 0.)) return 0.;
+
+        // find the temperature corresponding to this amount of emission on the output side of the equation;
+        // the emission is roughly a power law of the temperature, so interpolate logarithmically, because linear
+        // interpolation would underestimate the temperature of cold grains, for which the bins are relatively wide
+        if (_planckabsv[0] > 0.) return NR::clampedValue<NR::interpolateLogLog>(inputabs, _planckabsv, _grid->_Tv);
+
+        // the emission at the lowest temperatures can be zero if the simulation covers only short wavelengths
+        return NR::clampedValue<NR::interpolateLinLin>(inputabs, _planckabsv, _grid->_Tv);
     }
 
     // add the equilibrium emissivity of the population
