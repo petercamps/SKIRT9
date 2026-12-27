@@ -10,20 +10,23 @@
 
 ////////////////////////////////////////////////////////////////////
 
-/** The MeanPinteBenchmarkDustMix class represents a population of identical dust grains with a
-    size of 1 micron used for the benchmark described by Pinte et al. 2009, A&A, 498, 967P. It
-    includes scattering polarization data, assuming spherical grains, only at a single wavelength
-    of 1 micron.
+/** The MeanPinteBenchmarkDustMix class represents a population of identical dust grains used for
+    the benchmark described by Pinte et al. 2009, A&A, 498, 967P. The grains are homogeneous
+    spheres of astronomical silicate with a radius of 1 micron and a density of 3.5
+    \f$\mathrm{g}\,\mathrm{cm}^{-3}\f$. The optical properties, including the scattering asymmetry
+    parameter and the Mueller matrix coefficients, are available for wavelengths from 0.1 to 3000
+    micron.
 
-    The web site for the Pinte et al. 2009 benchmark is:
-    http://ipag.osug.fr/~pintec/benchmark/index.shtml
+    The authors of the benchmark published the opacities at 100 wavelengths, and the Mueller matrix
+    only at a wavelength of 1 micron. This data used to be available from the web site
+    http://ipag.osug.fr/~pintec/benchmark/index.shtml. The properties used by this class have been
+    calculated for a much finer wavelength grid through Mie theory, using a refractive index for
+    astronomical silicate that has been adjusted to reproduce the published opacities. At 1 micron,
+    the resulting Mueller matrix is virtually identical to the published one.
 
-    The basic optical properties for the dust mixture were downloaded from:
-    http://ipag.osug.fr/~pintec/benchmark/data/opacity.dat
-
-    The Mueller matrix coefficients for the dust mixture at 1 micron were downloaded from:
-    http://ipag.osug.fr/~pintec/benchmark/data/mueller_matrix.txt
-    */
+    The opacities vary rapidly with wavelength near the silicate features around 10 and 18 micron.
+    A simulation with dust emission thus needs a sufficiently fine wavelength grid to reproduce the
+    spectrum in this range. */
 class MeanPinteBenchmarkDustMix : public SingleGrainDustMix
 {
     /** The enumeration type indicating the scattering mode. */
@@ -35,7 +38,7 @@ class MeanPinteBenchmarkDustMix : public SingleGrainDustMix
     ENUM_END()
 
     ITEM_CONCRETE(MeanPinteBenchmarkDustMix, SingleGrainDustMix,
-                  "a Pinte 2D benchmark dust mix (mean properties, polarization at 1 micron)")
+                  "a Pinte 2D benchmark dust mix (mean properties, optionally with polarization)")
         ATTRIBUTE_TYPE_DISPLAYED_IF(MeanPinteBenchmarkDustMix, "Level2")
 
         PROPERTY_ENUM(scatteringType, ScatteringType, "the type of scattering to be implemented")
