@@ -351,7 +351,7 @@ SimulationItemRegistry::SimulationItemRegistry(const string& version, const stri
 {
     // start a new schema
     ItemRegistry::beginSchema("SKIRT", "a SKIRT parameter file", version, "ski", "skirt-simulation-hierarchy",
-                              "MonteCarloSimulation", format, "http://www.skirt.ugent.be/skirt9");
+                              "MonteCarloSimulation", format, "http://www.skirt.ugent.be/skirt10");
 
     // add the SKIRT unit definitions
     ItemRegistry::addUnitDef<SkirtUnitDef>();
