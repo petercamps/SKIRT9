@@ -80,6 +80,13 @@ class ContSED;
     sufficient to provide values for half of the inclination range. Instead, the reflected pattern
     must be included as well.
 
+    - The inclination grid must be fine enough to resolve the angular dependence of the emission.
+    The Stokes vector components are interpolated linearly between the cosine grid points, but the
+    random direction of a photon packet at launch is selected assuming a constant intensity between
+    two successive cosine grid points. For example, for an intensity proportional to the cosine of
+    the inclination in one hemisphere, the average cosine of the launch directions is 1% too low
+    with 5 grid intervals in that hemisphere, and less than 0.1% too low with 20 intervals.
+
     - The wavelength axis specifies the wavelength grid points expressed in meter, in increasing
     order. For wavelengths outside of this grid, the emission is considered to be zero.
 

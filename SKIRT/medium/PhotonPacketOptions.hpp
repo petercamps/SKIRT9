@@ -19,7 +19,7 @@
     - With or without explicit absorption. Explicit absorption allows absorption cross sections to
     be negative, which can be the case for materials that exhibit stimulated emission. Note that
     scattering cross sections never can be negative. The default behavior is not to use explicit
-    absorption, because the effects of this recent technique has not yet been well studied.
+    absorption, because the effects of this recent technique have not yet been well studied.
 
     - With or without forced scattering. Forced scattering tends to reduce noise for simulations
     with low to limited optical depths, such as for most dust models on galaxy-wide scales.
@@ -31,9 +31,15 @@
 
     The remaining three options serve to further configure the detailed behavior of the forced
     scattering photon cycle. The first two options determine when the photon life cycle will be
-    terminated, i.e. after the weight of photon packet has decreased to some insignificant fraction
-    of its original weight (luminosity) through interaction with the medium, with a given minimum
-    number of scattering events if so desired.
+    terminated, i.e. after the weight of a photon packet has decreased to some insignificant
+    fraction of its original weight (luminosity) through interaction with the medium, with a given
+    minimum number of scattering events if so desired.
+
+    Terminating a photon packet discards its remaining contribution. As a result, light that is
+    fainter than the original luminosity by more than the weight reduction factor is systematically
+    underestimated, for example after penetrating a region of high optical depth. Launching more
+    photon packets does not help, and the recorded statistics do not reveal the problem. In such
+    cases, increase the weight reduction factor.
 
     The last option configures the path length stretching mechanism. When determining the next
     interaction location of a photon packet with the medium, this technique samples in part from a
@@ -43,14 +49,25 @@
     fraction of path lengths sampled from the unphysical distribution. A value of zero disables the
     mechanism altogether.
 
-    The path length stretching mechanism cannot be used for models where the photon packet
-    wavelength may change during its life cycle, for example during scattering or as a result of
-    bulk motions in the medium. This is so because the unphysically long distances between
-    interactions would no longer correctly sample the effects on the wavelength. Also, path length
-    stretching is currently \em not implemented for photon cycles without forced scattering. In all
-    these cases, the path length stretching mechanism will automatically be disabled during setup.
-    As a result, these simulations will lack the potential optimization brought by the path length
-    technique. In particulatar, penetrating regions of high optical depth may require many
+    In each scattering event, the weight of a photon packet changes by at most a factor of
+    \f$a/(1-\xi)\f$, where \f$a\f$ is the albedo of the medium and \f$\xi\f$ is the path length
+    bias. If the bias is larger than \f$1-a\f$, the weight of some photon packets may grow, causing
+    substantial noise at high optical depth. The default value of 0.5 is appropriate for an albedo
+    up to about 0.6. For a higher albedo, use a value of about \f$1-a\f$.
+
+    The path length stretching mechanism is automatically disabled during setup in the following
+    cases:
+
+    - A scattering event can change the wavelength of the photon packet, as for Compton scattering
+    or fluorescence. The mechanism is ineffective in this case. This limitation does not apply to
+    the wavelength shifts caused by bulk motions in the medium.
+
+    - Explicit absorption is enabled. Combining both techniques is ineffective as well.
+
+    - Forced scattering is disabled. The mechanism is \em not implemented for this photon cycle.
+
+    As a result, these simulations lack the potential optimization brought by the path length
+    stretching technique. In particular, penetrating regions of high optical depth may require many
     scattering events with correspondingly longer running times. */
 class PhotonPacketOptions : public SimulationItem
 {
