@@ -74,22 +74,27 @@ bool AbstractDoublePropertyHandler::isInRange(double value) const
 {
     if (!std::isfinite(value)) return false;
 
+    // both the value and the conversion factor for its unit may have been rounded to 10 significant digits
+    constexpr double tolerance = 1e-9;
+
+    double minimum = minValue();
     if (minOpen())
     {
-        if (value <= minValue()) return false;
+        if (value <= minimum) return false;
     }
     else
     {
-        if (value < minValue()) return false;
+        if (value < minimum - tolerance * abs(minimum)) return false;
     }
 
+    double maximum = maxValue();
     if (maxOpen())
     {
-        if (value >= maxValue()) return false;
+        if (value >= maximum) return false;
     }
     else
     {
-        if (value > maxValue()) return false;
+        if (value > maximum + tolerance * abs(maximum)) return false;
     }
 
     return true;

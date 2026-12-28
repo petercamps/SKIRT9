@@ -52,11 +52,17 @@ public:
     string rangeDescription() const;
 
     /** Returns true if the given double value is finite and within the permitted value range for
-        the handled property, and false otherwise. */
+        the handled property, and false otherwise. A value that equals an open limit is outside of
+        the range. For a closed limit, the function allows a relative deviation of 1e-9 beyond the
+        limit. The toString() function writes a value with 10 significant digits, after conversion
+        to the appropriate unit. As a result, a value equal to the limit may end up just outside of
+        the range when it is read back. For example, the wavelength limit of 1 pm is written as
+        1239.841876 keV, which corresponds to a slightly shorter wavelength. */
     bool isInRange(double value) const;
 
     /** Returns true if all values in the given double list are finite and within the permitted
-        value range for the handled property, and false otherwise. */
+        value range for the handled property, and false otherwise. The limits are treated as
+        described for the function handling a single value. */
     bool isInRange(const vector<double>& value) const;
 
     /** Returns true if the specified string is non-empty and contains a valid string
