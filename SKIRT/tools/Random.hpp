@@ -146,7 +146,8 @@ public:
         function accepts a discretized version \f$P_i\f$ of the cdf sampled at a set of \f$N\f$
         points \f$x_i\f$. A uniform deviate \f$\cal{X}\f$ is generated, and the equation
         \f${\cal{X}}=P(x)\f$ is solved using linear interpolation (i.e. assuming piece-wise linear
-        behavior of the cdf (and equivalently, of the underlying pdf). */
+        behavior of the cdf, so that the underlying pdf is constant between two consecutive grid
+        points). */
     double cdfLinLin(const Array& xv, const Array& Pv);
 
     /** This function generates a random number drawn from an arbitrary probability distribution
