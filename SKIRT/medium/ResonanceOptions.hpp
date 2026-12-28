@@ -55,6 +55,22 @@ class ResonanceOptions : public SimulationItem
         strength \f$s\f$, with a default value of unity. Larger values will decrease run time and
         accuracy; smaller values will increase run time and accuracy.
 
+        <b>Warning for dusty media</b>
+
+        The acceleration skips the paths between the scattering events in the line core, and thus
+        also the absorption by dust, or by any other material, along these paths. As a result, the
+        fraction of the line radiation that escapes from a dusty medium can be substantially
+        overestimated, even with the default acceleration strength. For example, consider a static
+        sphere of neutral hydrogen with a central Lyman-alpha source, a uniform density, a
+        temperature of \f$2\times 10^4\f$ K, a radial column density of \f$2\times 10^{18}\f$
+        \f$\mathrm{cm}^{-2}\f$, and dust with a radial optical depth of 1 and an albedo of 0.4. The
+        fraction of the radiation that escapes is 0.076 without acceleration, 0.089 for the
+        variable scheme with a strength of 0.5, and 0.148 for the variable scheme with the default
+        strength of 1.
+
+        If the absorption by dust is important for the model being studied, verify that the results
+        do not change significantly when the acceleration strength is reduced.
+
         <b>Rationale for the variable scheme</b>
 
         The approximate analytical solutions for the Lyman-alpha spectrum emerging from a static
