@@ -30,7 +30,8 @@ public:
         spatial grid or later, when the media have been set up. If no medium component offers a
         scalar custom state variable with the specified name, the function throws a fatal error
         listing the names that are available. If \em mustChange is true, the function also throws
-        a fatal error if the value of the variable does not change in any iteration loop. */
+        a fatal error if the value of the variable does not change in any iteration loop, except
+        in emulation mode, because the simulation then performs no iterations. */
     void select(const SimulationItem* item, const string& name, bool mustChange);
 
     /** This function returns the value of the selected variable in the spatial cell with index

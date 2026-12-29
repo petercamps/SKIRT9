@@ -60,7 +60,8 @@ void StateVariableSelection::select(const SimulationItem* item, const string& na
     }
     if (config->hasDynamicStateRecipes()) _primary = true;
 
-    if (mustChange && !_primary && !_secondary)
+    // in emulation mode, there are no iterations, so that this is not an error
+    if (mustChange && !_primary && !_secondary && !config->emulationMode())
         throw FATALERROR("The state variable '" + name + "' of medium component " + std::to_string(_h)
                          + " does not change between iterations, because the component has no dynamic medium state");
 }
