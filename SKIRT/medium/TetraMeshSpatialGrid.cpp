@@ -850,16 +850,12 @@ private:
                 setSegment(_mr, ds);
                 _mr = faces[leavingFace]._ntetra;
 
+                // if there is no neighboring cell, the segment being returned is the last one
                 if (_mr < 0)
-                {
                     setState(State::Outside);
-                    return false;
-                }
                 else
-                {
                     _enteringFace = faces[leavingFace]._nface;
-                    return true;
-                }
+                return true;
             }
         }
     }
