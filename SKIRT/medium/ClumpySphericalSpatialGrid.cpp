@@ -5,7 +5,6 @@
 
 #include "ClumpySphericalSpatialGrid.hpp"
 #include "ColumnInFile.hpp"
-#include "Configuration.hpp"
 #include "Log.hpp"
 #include "NR.hpp"
 #include "PathSegmentGenerator.hpp"
@@ -13,6 +12,7 @@
 #include "Random.hpp"
 #include "SpatialGridPlotFile.hpp"
 #include "StringUtils.hpp"
+#include <array>
 
 //////////////////////////////////////////////////////////////////////
 
@@ -21,6 +21,49 @@ namespace
     // maximum number of clumps drawn in the 3D grid plot file, to avoid an excessively large file
     // when there are many clumps
     constexpr int MaxPlottedClumps = 100;
+
+    // number of polar angles and number of azimuth angles for calculating the overlap between a clump and a cell
+    constexpr int NumOverlapAngles = 32;
+
+    // smallest volume, relative to the nominal volume, for a structured cell that is not completely inside a clump
+    constexpr double MinVolumeFraction = 1e-3;
+
+    // Returns the volume of the overlap between a sphere that does not contain the origin, and a region with the given
+    // range of radii, cosines of the polar angle, and azimuth angles relative to the center of the sphere. The sphere
+    // is specified through the spherical coordinates r and theta of its center, and its radius. For each direction in a
+    // regular mesh, the function calculates the exact range of radii that is inside both the sphere and the region.
+    double overlapVolume(double rc, double thetac, double radius, double rmin, double rmax, double mumin, double mumax,
+                         double phimin, double phimax)
+    {
+        constexpr int N = NumOverlapAngles;
+        double dmu = (mumax - mumin) / N;
+        double dphi = (phimax - phimin) / N;
+
+        // precalculate the cosine of the azimuth angles
+        std::array<double, N> cosphiv;
+        for (int j = 0; j != N; ++j) cosphiv[j] = cos(phimin + (j + 0.5) * dphi);
+
+        double sum = 0.;
+        double c = (rc - radius) * (rc + radius);
+        for (int i = 0; i != N; ++i)
+        {
+            // the distances from the origin to the sphere in a given direction are the solutions of s^2 - 2bs + c = 0
+            double mu = mumin + (i + 0.5) * dmu;
+            double bz = rc * cos(thetac) * mu;
+            double bxy = rc * sin(thetac) * sqrt((1. - mu) * (1. + mu));
+            for (double cosphi : cosphiv)
+            {
+                double b = bz + bxy * cosphi;
+                double discriminant = b * b - c;
+                if (discriminant > 0.)
+                {
+                    double root = sqrt(discriminant);
+                    sum += Quadrics::cube(std::clamp(b - root, rmin, rmax), std::clamp(b + root, rmin, rmax));
+                }
+            }
+        }
+        return sum / 3. * dmu * dphi;
+    }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -81,102 +124,87 @@ void ClumpySphericalSpatialGrid::setupSelfAfter()
     // remember the final number of clumps, which also serves as the index offset of the structured cells
     _numClumps = _clumps.size();
 
-    // ---- for each clump, Monte Carlo sample its overlap with the structured cells ----
-    //
-    // We sample points uniformly inside the clump's own sphere (rather than inside each candidate
-    // structured cell) and determine which structured cell each sample lands in. Because every
-    // sample lands in exactly one cell, the resulting per-cell hit counts always sum exactly to
-    // the total number of samples drawn, so the fractional volume contributions derived from them
-    // always sum exactly to the clump's true volume, with no leakage even though the individual
-    // per-cell splits are Monte Carlo estimates.
-    //
-    // A single fixed sample budget per clump would grow increasingly inaccurate for a clump that
-    // straddles many small cells, since each individual cell would then receive only a small
-    // fraction of the samples. To avoid that, sampling proceeds in two phases: phase 1 draws K
-    // samples and discovers how many distinct cells N are touched; if N>1, phase 2 tops up the
-    // budget to a total of N*K samples, so that every touched cell receives on the order of K
-    // samples on average, regardless of how many cells the clump straddles.
+    // ---- for each clump, subtract its overlap with the structured cells from the volume of these cells ----
 
-    Random* rnd = random();
-    int K = find<Configuration>()->numDensitySamples();
-
-    // draws numSamples additional samples uniformly inside the clump's sphere and tallies, for
-    // each, which structured cell it lands in; typically only a handful of cells are touched, so
-    // a linear-scan association list is lighter than a dense per-clump array with an element for
-    // each structured cell
-    auto sampleAndTally = [this, rnd](const Clump& clump, int numSamples, vector<std::pair<int, int>>& hits) {
-        for (int n = 0; n != numSamples; ++n)
-        {
-            Position p = rnd->positionInSphere(clump.center(), clump.radius());
-            double r, theta, phi;
-            p.spherical(r, theta, phi);
-            int i = NR::locateClip(rv(), r);
-            int j = NR::locateClip(thetav(), theta);
-            int k = NR::locateClip(phiv(), phi);
-            int s = index(i, j, k);
-
-            bool found = false;
-            for (auto& [cell, count] : hits)
-                if (cell == s)
-                {
-                    count++;
-                    found = true;
-                    break;
-                }
-            if (!found) hits.emplace_back(s, 1);
-        }
-    };
+    int numStructuredCells = StructuredSphereSpatialGrid::numCells();
+    Array nominalVolumes(numStructuredCells);
+    for (int s = 0; s != numStructuredCells; ++s) nominalVolumes[s] = StructuredSphereSpatialGrid::volume(s);
 
     int numStraddling = 0;
-    // number of structured cells overlapped by each clump; only needed during setup, for logging
-    vector<int> numOverlappingCellsPerClump(_numClumps, 0);
-    log->info("Estimating structured-cell volumes overlapped by " + std::to_string(_numClumps) + " clumps (at least "
-              + std::to_string(K) + " samples per clump)...");
-    vector<std::pair<int, int>> hits;  // reused across clumps to avoid reallocating on every iteration
-    for (int ci = 0; ci != _numClumps; ++ci)
+    vector<int> coveredCells;  // indices of the structured cells that are completely inside a clump
+    log->info("Calculating structured-cell volumes overlapped by " + std::to_string(_numClumps) + " clumps...");
+    for (const Clump& clump : _clumps)
     {
-        const Clump& clump = _clumps[ci];
-        double clumpVolume = Quadrics::volumeSphere(clump.radius());
+        // determine the range of the clump in each spherical coordinate; because a clump is fully contained in the
+        // domain, it does not contain the origin; if it contains part of the z-axis, it covers all azimuth angles
+        double r, theta, phi;
+        Position(clump.center()).spherical(r, theta, phi);
+        double dtheta = asin(clump.radius() / r);
+        double thetamin = max(theta - dtheta, 0.);
+        double thetamax = min(theta + dtheta, M_PI);
+        double dphi = M_PI;
+        if (thetamin > 0. && thetamax < M_PI) dphi = asin(min(1., sin(dtheta) / sin(theta)));
 
-        // phase 1: draw K samples and discover how many distinct cells are touched
-        hits.clear();
-        sampleAndTally(clump, K, hits);
-        int totalSamples = K;
-
-        // phase 2: if more than one cell was touched, top up the sample budget so that every
-        // touched cell receives on the order of K samples on average
-        if (hits.size() > 1)
+        // loop over the structured cells that may overlap with these ranges
+        int imin = NR::locateClip(rv(), r - clump.radius());
+        int imax = NR::locateClip(rv(), r + clump.radius());
+        int jmin = NR::locateClip(thetav(), thetamin);
+        int jmax = NR::locateClip(thetav(), thetamax);
+        int numOverlappingCells = 0;
+        for (int k = 0; k != Nphi(); ++k)
         {
-            int extraSamples = (static_cast<int>(hits.size()) - 1) * K;
-            sampleAndTally(clump, extraSamples, hits);
-            totalSamples += extraSamples;
-        }
+            // express the azimuth range of the cell relative to the center of the clump, and limit it to the clump
+            double halfwidth = 0.5 * (phiv()[k + 1] - phiv()[k]);
+            double center = std::remainder(0.5 * (phiv()[k + 1] + phiv()[k]) - phi, 2. * M_PI);
+            double phimin = center - halfwidth;
+            double phimax = center + halfwidth;
+            if (dphi < M_PI)
+            {
+                phimin = max(phimin, -dphi);
+                phimax = min(phimax, dphi);
+            }
+            if (phimin >= phimax) continue;
 
-        int numOverlappingCells = static_cast<int>(hits.size());
-        numOverlappingCellsPerClump[ci] = numOverlappingCells;
+            for (int j = jmin; j <= jmax; ++j)
+            {
+                // limit the polar range of the cell to the clump
+                double mumax = cos(max(thetav()[j], thetamin));
+                double mumin = cos(min(thetav()[j + 1], thetamax));
+                if (mumin >= mumax) continue;
+
+                for (int i = imin; i <= imax; ++i)
+                {
+                    int s = index(i, j, k);
+                    if (Quadrics::isSphericalCellInSphere(rv()[i], rv()[i + 1], thetav()[j], thetav()[j + 1], phiv()[k],
+                                                          phiv()[k + 1], clump.center(), clump.radius()))
+                    {
+                        coveredCells.push_back(s);
+                        numOverlappingCells++;
+                    }
+                    else
+                    {
+                        double overlap =
+                            overlapVolume(r, theta, clump.radius(), rv()[i], rv()[i + 1], mumin, mumax, phimin, phimax);
+                        if (overlap > 0.)
+                        {
+                            setCellVolume(s, StructuredSphereSpatialGrid::volume(s) - overlap);
+                            numOverlappingCells++;
+                        }
+                    }
+                }
+            }
+        }
         if (numOverlappingCells > 1) numStraddling++;
-
-        for (auto [cell, count] : hits)
-        {
-            double fraction = static_cast<double>(count) / totalSamples;
-            setCellVolume(cell, StructuredSphereSpatialGrid::volume(cell) - clumpVolume * fraction);
-
-            // if this cell is entirely inside the clump, its true remaining volume is exactly
-            // zero regardless of what the Monte Carlo estimate above suggests; overriding it here
-            // sidesteps any inaccuracy in that estimate for a cell much smaller than the clump,
-            // and -- more importantly -- guarantees the exact zero that randomPositionInCell()
-            // relies on to avoid an unbounded rejection loop
-            double rmin, thetamin, phimin, rmax, thetamax, phimax;
-            getCoords(cell, rmin, thetamin, phimin, rmax, thetamax, phimax);
-            if (Quadrics::isSphericalCellInSphere(rmin, rmax, thetamin, thetamax, phimin, phimax, clump.center(),
-                                                  clump.radius()))
-                setCellVolume(cell, 0.);
-        }
     }
 
-    // clamp away any negative volumes caused by Monte Carlo noise or near-coincident boundaries
-    int numStructuredCells = StructuredSphereSpatialGrid::numCells();
-    for (int s = 0; s != numStructuredCells; ++s) setCellVolume(s, max(StructuredSphereSpatialGrid::volume(s), 0.));
+    // a structured cell that is not completely inside a clump can be reached by a path, so its volume should not be
+    // zero or negative because of the limited accuracy of the calculation
+    for (int s = 0; s != numStructuredCells; ++s)
+        setCellVolume(s, max(StructuredSphereSpatialGrid::volume(s), MinVolumeFraction * nominalVolumes[s]));
+
+    // the volume of a structured cell that is completely inside a clump is exactly zero, which also allows
+    // randomPositionInCell() to recognize it
+    for (int s : coveredCells) setCellVolume(s, 0.);
 
     // inform the user
     log->info("Summary:");
@@ -272,15 +300,14 @@ Position ClumpySphericalSpatialGrid::randomPositionInCell(int m) const
     int s = m - _numClumps;
     if (s < 0 || s >= StructuredSphereSpatialGrid::numCells()) return Position();
 
-    // if this cell has no free volume left -- most commonly because it is entirely inside a
-    // single clump, detected exactly during setup -- no rejection-sampled candidate could ever be
-    // accepted, so fall back directly to the cell's nominal center instead of looping forever
+    // if this cell has no free volume left because it is completely inside a clump, no
+    // rejection-sampled candidate could ever be accepted, so fall back directly to the cell's
+    // nominal center instead of looping forever
     if (StructuredSphereSpatialGrid::volume(s) <= 0.) return StructuredSphereSpatialGrid::centralPositionInCell(s);
 
-    // safety net for the one configuration setup does not check for exactly: a cell fully covered
-    // not by a single clump but by the union of several disjoint ones, leaving a nonzero but
-    // vanishingly small (or, due to Monte Carlo noise, nonzero but spurious) free volume; cap the
-    // number of rejection attempts and fall back to the same nominal center rather than hang
+    // safety net for a cell that is almost completely covered by one or more clumps, leaving a very
+    // small free volume; cap the number of rejection attempts and fall back to the same nominal
+    // center rather than keep trying for a long time
     constexpr int MaxAttempts = 1000;
     for (int attempt = 0; attempt != MaxAttempts; ++attempt)
     {
@@ -324,16 +351,31 @@ public:
         return false;
     }
 
-    // returns the distance to the first intersection between the current path and the radial
-    // boundary sphere with given bin index, or 0 if there is none
-    double firstIntersectionRadialBoundary(int i)
+    // returns the distance to the position where the current path enters the sphere with given bin
+    // index, being outside of this sphere, or 0 if it does not enter the sphere
+    double entryIntersectionSphere(int i) { return Quadrics::entryIntersectionSphere(r(), k(), _grid->rv()[i]); }
+
+    // returns the distance to the position where the current path leaves the sphere with given bin
+    // index, being inside this sphere
+    double exitIntersectionSphere(int i) { return Quadrics::exitIntersectionSphere(r(), k(), _grid->rv()[i]); }
+
+    // returns the distance to the intersection (or 0 if there is no intersection) between the
+    // current path and the cone with given bin index, which is the upper boundary of the current
+    // cell; the cell is outside of this cone, except below the xy-plane
+    double intersectionUpperCone(int j)
     {
-        return Quadrics::firstIntersectionSphere(r(), k(), _grid->rv()[i]);
+        double c = _grid->cv()[j];
+        return Quadrics::intersectionCone(r(), k(), c, c < 0.);
     }
 
-    // returns the distance to the first intersection between the current path and the cone with
-    // given bin index, or 0 if there is none (the degenerate cone with zero cosine is treated separately)
-    double firstIntersectionCone(int j) { return Quadrics::firstIntersectionCone(r(), k(), _grid->cv()[j]); }
+    // returns the distance to the intersection (or 0 if there is no intersection) between the
+    // current path and the cone with given bin index, which is the lower boundary of the current
+    // cell; the cell is inside this cone, except below the xy-plane
+    double intersectionLowerCone(int j)
+    {
+        double c = _grid->cv()[j];
+        return Quadrics::intersectionCone(r(), k(), c, c > 0.);
+    }
 
     // returns the distance to the intersection between the current path and the meridional plane
     // with the given bin index, or 0 if there is none
@@ -369,11 +411,13 @@ public:
                 // if necessary, try moving the path inside the grid
                 if (r().norm() > _grid->maxRadius())
                 {
-                    double ds = firstIntersectionRadialBoundary(_grid->Nr());
+                    double ds = entryIntersectionSphere(_grid->Nr());
                     if (ds <= 0.) return abortPath();
 
+                    // for a path that grazes the grid, the position can be just outside of the
+                    // outermost sphere because of round-off errors
                     propagater(ds + _eps);
-                    if (!setCellIndices()) return abortPath();
+                    if (!setCellIndices()) _i = _grid->Nr() - 1;
 
                     setEmptySegment(ds);
                     setState(State::Inside);
@@ -411,7 +455,7 @@ private:
         if (_clump >= 0)
         {
             const Clump& c = _grid->_clumps[_clump];
-            double ds = Quadrics::firstIntersectionSphere(r(), k(), c.center(), c.radius());
+            double ds = Quadrics::exitIntersectionSphere(r(), k(), c.center(), c.radius());
             if (ds <= 0.) return abortPath();
             setSegment(_clump, ds);
             propagater(ds + _eps);
@@ -438,7 +482,7 @@ private:
 
             // inner radial boundary (always nonzero)
             {
-                double s = firstIntersectionRadialBoundary(icur);
+                double s = entryIntersectionSphere(icur);
                 if (s > 0 && s < ds)
                 {
                     ds = s;
@@ -450,7 +494,7 @@ private:
 
             // outer radial boundary
             {
-                double s = firstIntersectionRadialBoundary(icur + 1);
+                double s = exitIntersectionSphere(icur + 1);
                 if (s > 0 && s < ds)
                 {
                     ds = s;
@@ -463,7 +507,7 @@ private:
             // upper angular boundary (not applicable to uppermost cell)
             if (jcur > 0)
             {
-                double s = firstIntersectionCone(jcur);
+                double s = intersectionUpperCone(jcur);
                 if (s > 0 && s < ds)
                 {
                     ds = s;
@@ -476,7 +520,7 @@ private:
             // lower angular boundary (not applicable to lowest cell)
             if (jcur < _grid->Ntheta() - 1)
             {
-                double s = firstIntersectionCone(jcur + 1);
+                double s = intersectionLowerCone(jcur + 1);
                 if (s > 0 && s < ds)
                 {
                     ds = s;
@@ -540,7 +584,7 @@ private:
         // and recalculate the bin indices (the phi bin index changes when crossing the origin)
         else
         {
-            double ds = firstIntersectionRadialBoundary(0);
+            double ds = exitIntersectionSphere(0);
             if (ds <= 0.) return abortPath();
             setEmptySegment(ds);
             propagater(ds + _eps);

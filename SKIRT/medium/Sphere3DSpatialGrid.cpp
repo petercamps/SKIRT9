@@ -41,13 +41,31 @@ public:
         return false;
     }
 
-    // returns the distance to the first intersection (or 0 if there is no intersection) between
-    // the current path and the sphere with given bin index
-    double firstIntersectionSphere(int i) { return Quadrics::firstIntersectionSphere(r(), k(), _grid->rv()[i]); }
+    // returns the distance to the position where the current path enters the sphere with given bin
+    // index, being outside of this sphere, or 0 if it does not enter the sphere
+    double entryIntersectionSphere(int i) { return Quadrics::entryIntersectionSphere(r(), k(), _grid->rv()[i]); }
 
-    // returns the distance to the first intersection (or 0 if there is no intersection) between
-    // the current path and the cone with given bin index
-    double firstIntersectionCone(int j) { return Quadrics::firstIntersectionCone(r(), k(), _grid->cv()[j]); }
+    // returns the distance to the position where the current path leaves the sphere with given bin
+    // index, being inside this sphere
+    double exitIntersectionSphere(int i) { return Quadrics::exitIntersectionSphere(r(), k(), _grid->rv()[i]); }
+
+    // returns the distance to the intersection (or 0 if there is no intersection) between the
+    // current path and the cone with given bin index, which is the upper boundary of the current
+    // cell; the cell is outside of this cone, except below the xy-plane
+    double intersectionUpperCone(int j)
+    {
+        double c = _grid->cv()[j];
+        return Quadrics::intersectionCone(r(), k(), c, c < 0.);
+    }
+
+    // returns the distance to the intersection (or 0 if there is no intersection) between the
+    // current path and the cone with given bin index, which is the lower boundary of the current
+    // cell; the cell is inside this cone, except below the xy-plane
+    double intersectionLowerCone(int j)
+    {
+        double c = _grid->cv()[j];
+        return Quadrics::intersectionCone(r(), k(), c, c > 0.);
+    }
 
     // returns the distance to the intersection (or 0 if there is no intersection) between the
     // current path and the meridional plane with the given bin index
@@ -68,12 +86,13 @@ public:
                 if (r().norm() > _grid->maxRadius())
                 {
                     // find intersection; abort if there is none
-                    double ds = firstIntersectionSphere(_grid->Nr());
+                    double ds = entryIntersectionSphere(_grid->Nr());
                     if (ds <= 0.) return abortPath();
 
-                    // propagate the path to the intersection; abort in case of numerical inaccuracies
+                    // propagate the path to the intersection; for a path that grazes the grid, the position
+                    // can be just outside of the outermost sphere because of round-off errors
                     propagater(ds + _eps);
-                    if (!setCellIndices()) return abortPath();
+                    if (!setCellIndices()) _i = _grid->Nr() - 1;
 
                     // return an empty path segment with the appropriate length
                     setEmptySegment(ds);
@@ -106,7 +125,7 @@ public:
 
                     // inner radial boundary (always nonzero)
                     {
-                        double s = firstIntersectionSphere(icur);
+                        double s = entryIntersectionSphere(icur);
                         if (s > 0 && s < ds)
                         {
                             ds = s;
@@ -118,7 +137,7 @@ public:
 
                     // outer radial boundary
                     {
-                        double s = firstIntersectionSphere(icur + 1);
+                        double s = exitIntersectionSphere(icur + 1);
                         if (s > 0 && s < ds)
                         {
                             ds = s;
@@ -131,7 +150,7 @@ public:
                     // upper angular boundary (not applicable to uppermost cell)
                     if (jcur > 0)
                     {
-                        double s = firstIntersectionCone(jcur);
+                        double s = intersectionUpperCone(jcur);
                         if (s > 0 && s < ds)
                         {
                             ds = s;
@@ -144,7 +163,7 @@ public:
                     // lower angular boundary (not applicable to lowest cell)
                     if (jcur < _grid->Ntheta() - 1)
                     {
-                        double s = firstIntersectionCone(jcur + 1);
+                        double s = intersectionLowerCone(jcur + 1);
                         if (s > 0 && s < ds)
                         {
                             ds = s;
@@ -191,7 +210,7 @@ public:
                 // and recalculate the bin indices (the phi bin index changes when crossing the origin)
                 else
                 {
-                    double ds = firstIntersectionSphere(0);
+                    double ds = exitIntersectionSphere(0);
                     if (ds <= 0.) return abortPath();
                     setEmptySegment(ds);
                     propagater(ds + _eps);

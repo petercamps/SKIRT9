@@ -167,12 +167,13 @@ public:
                 if (r().norm() > _grid->maxRadius())
                 {
                     // find intersection; abort if there is none
-                    double ds = Quadrics::firstIntersectionSphere(r(), k(), _grid->maxRadius());
+                    double ds = Quadrics::entryIntersectionSphere(r(), k(), _grid->maxRadius());
                     if (ds <= 0.) return abortPath();
 
-                    // propagate the path to the intersection; abort in case of numerical inaccuracies
+                    // propagate the path to the intersection; for a path that grazes the grid, the position
+                    // can be just outside of the outermost sphere because of round-off errors
                     propagater(ds + _eps);
-                    if (!setCellIndices()) return abortPath();
+                    if (!setCellIndices()) _i = _grid->_Nr - 1;
 
                     // return an empty path segment with the appropriate length
                     setEmptySegment(ds);
@@ -206,7 +207,7 @@ public:
                     // inner radial boundary (not applicable to innermost cell if its radius is zero)
                     if (icur > 0 || (icur == 0 && _grid->_rv[0] > 0.))
                     {
-                        double s = Quadrics::firstIntersectionSphere(r(), k(), _grid->_rv[icur]);
+                        double s = Quadrics::entryIntersectionSphere(r(), k(), _grid->_rv[icur]);
                         if (s > 0 && s < ds)
                         {
                             ds = s;
@@ -217,7 +218,7 @@ public:
 
                     // outer radial boundary
                     {
-                        double s = Quadrics::firstIntersectionSphere(r(), k(), _grid->_rv[icur + 1]);
+                        double s = Quadrics::exitIntersectionSphere(r(), k(), _grid->_rv[icur + 1]);
                         if (s > 0 && s < ds)
                         {
                             ds = s;
@@ -226,10 +227,11 @@ public:
                         }
                     }
 
-                    // upper angular boundary (not applicable to uppermost cell)
+                    // upper angular boundary (not applicable to uppermost cell);
+                    // the cell is outside of this cone, except below the xy-plane
                     if (jcur > 0)
                     {
-                        double s = Quadrics::firstIntersectionCone(r(), k(), _grid->_cv[jcur]);
+                        double s = Quadrics::intersectionCone(r(), k(), _grid->_cv[jcur], _grid->_cv[jcur] < 0.);
                         if (s > 0 && s < ds)
                         {
                             ds = s;
@@ -238,10 +240,12 @@ public:
                         }
                     }
 
-                    // lower angular boundary (not applicable to lowest cell)
+                    // lower angular boundary (not applicable to lowest cell);
+                    // the cell is inside this cone, except below the xy-plane
                     if (jcur < _grid->_Ntheta - 1)
                     {
-                        double s = Quadrics::firstIntersectionCone(r(), k(), _grid->_cv[jcur + 1]);
+                        double s =
+                            Quadrics::intersectionCone(r(), k(), _grid->_cv[jcur + 1], _grid->_cv[jcur + 1] > 0.);
                         if (s > 0 && s < ds)
                         {
                             ds = s;

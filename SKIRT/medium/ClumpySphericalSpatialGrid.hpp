@@ -80,8 +80,19 @@ class ClumpySphericalSpatialGrid : public StructuredSphereSpatialGrid
 public:
     /** This function calls the setup of the base class to build the structured grid, reads the
         input file defining the spherical clumps, and builds the data structures needed for the
-        operation of the grid, including the Monte Carlo estimate of the volume of each structured
-        cell that is reduced by one or more overlapping clumps. */
+        operation of the grid. It also calculates the volume of each structured cell that is
+        reduced by one or more overlapping clumps.
+
+        The overlap of a clump and a cell is integrated over a regular mesh of directions, seen
+        from the origin, that covers the part of the clump inside the angular boundaries of the
+        cell. For each direction, the range of radii inside both the clump and the cell is
+        calculated exactly. This method is accurate for cells larger than the clump as well as for
+        cells much smaller than the clump.
+
+        The volume of a cell that is completely inside a clump is set to zero. No path ever crosses
+        such a cell. Any other cell has a volume of at least 0.1 per cent of its nominal volume,
+        because paths can cross the cell even if almost all of it is inside a clump. A volume of
+        zero would lead to an infinite radiation field. */
     void setupSelfAfter() override;
 
     /** The destructor destroys the BVH data structure. */
@@ -96,8 +107,8 @@ public:
 
     /** This function returns the volume of the cell with index \f$m\f$. For a clump, this is the
         spherical volume. For a structured cell, this is the nominal cell volume minus the combined
-        volume of the portions of any overlapping clumps, as estimated (and cached) during setup.
-        */
+        volume of the portions of any overlapping clumps, as calculated (and cached) during setup.
+        See setupSelfAfter() for more information. */
     double volume(int m) const override;
 
     /** This function returns the diagonal of the cell with index \f$m\f$. For a clump, this is the

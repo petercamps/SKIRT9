@@ -14,11 +14,41 @@
     to the second or third power, solving a quadratic equation, and a set of elementary
     sphere/plane tests and ray/quadric intersections centered on or relative to the origin.
 
+    <b>Entering and leaving a surface</b>
+
+    A path that is followed through the cells of a spatial grid needs the distance to the first
+    intersection with each of the surfaces that bound the current cell. If the path (almost)
+    touches such a surface, the round-off errors determine whether there are zero or two
+    intersections, and whether the current position is inside or outside of the surface. If the
+    path is assumed to cross the surface from one cell to the next, but not to cross it back a tiny
+    distance further on, it continues in the wrong cells. Paths that exactly touch a surface are
+    common for a parallel projection along a coordinate axis.
+
+    To avoid this problem, there are separate functions for entering and for leaving a surface. The
+    caller knows on which side of the surface the current cell is located, so that this does not
+    need to be derived from the current position. All of these surfaces are convex, which has the
+    following consequences:
+
+    - A path that is outside of the surface can enter the surface or not. A path that just touches
+    the surface does not enter it. This is the case if the discriminant of the equation for the
+    intersections is smaller than \f$10^{-14}\f$ times the square of the distance to the origin. Any
+    part of the path inside the surface is then so close to the surface that it does not matter on
+    which side it is.
+
+    - A path that is inside the surface always leaves it, except in a direction in which the
+    surface extends to infinity. If round-off errors put the current position on or just outside of
+    the surface, the path leaves it immediately. In this case, the functions return a tiny positive
+    distance, because a value of zero indicates that there is no intersection.
+
     All implementations are provided inline in the header. */
 class Quadrics final
 {
     // small value
     static constexpr double EPS = 1e-12;
+
+    // the discriminant of the equation for the intersections of a path with a surface, relative to the terms in this
+    // discriminant, below which the path is considered to touch the surface rather than to cross it
+    static constexpr double TOUCH = 1e-14;
 
     //======================== Powers =======================
 
@@ -93,50 +123,28 @@ public:
         return 0;
     }
 
-    /** This function returns the smallest positive solution of \f$x^2 + 2bx + c = 0\f$, or zero if
-        there is no positive solution.
+    //======================== Entering and leaving a surface =======================
 
-        As in distinctSolutions(), only the root for which \f$-b\f$ and \f$\sqrt{b^2-c}\f$ have
-        the same sign is evaluated directly -- \f$-b-\sqrt{b^2-c}\f$ if \f$b>0\f$, or
-        \f$-b+\sqrt{b^2-c}\f$ if \f$b<0\f$ -- avoiding the catastrophic cancellation that
-        evaluating both roots directly would incur; the other root, when it is needed, is
-        obtained from it through Vieta's formula \f$x_1 x_2 = c\f$ rather than by evaluating the
-        numerically unsafe combination directly. */
-    static double smallestPositiveSolution(double b, double c)
+private:
+    // For a path outside of a surface, this function returns the distance to the position where it enters the surface,
+    // or zero if there is no such position. The distance is the smallest solution of x^2 + 2bx + c = 0. The path does
+    // not enter the surface if it moves away from it, or if the discriminant is smaller than the given scale times the
+    // TOUCH constant. As in distinctSolutions(), the solution is obtained from the other one to avoid cancellation.
+    static double entryDistance(double b, double c, double scale)
     {
-        if (b * b > c)  // if discriminant is negative, there are no real solutions
-        {
-            if (b > 0.)  // x1 is always negative; x2 is positive only if c<0
-            {
-                if (c < 0.)
-                {
-                    double x1 = -b - sqrt(b * b - c);
-                    return c / x1;
-                }
-            }
-            else  // x2 is always positive; x1 is positive only if c>0
-            {
-                double x2 = -b + sqrt(b * b - c);
-                if (c > 0.)
-                {
-                    double x1 = c / x2;
-                    if (x1 < x2) return x1;
-                }
-                return x2;
-            }
-        }
-        return 0.;
+        double discriminant = b * b - c;
+        if (discriminant < TOUCH * scale) return 0.;  // test this first because a path most often misses the surface
+        if (b >= 0.) return 0.;
+        return max(c / (-b + sqrt(discriminant)), DBL_MIN);
     }
 
-    /** This function returns the smallest positive solution of \f$ax^2 + 2bx + c = 0\f$, or zero
-        if there is no positive solution. If the equation degenerates to a linear equation, this
-        equation is solved instead. */
-    static double smallestPositiveSolution(double a, double b, double c)
+    // For a path inside a surface, this function returns the distance to the position where it leaves the surface. The
+    // distance is the largest solution of x^2 + 2bx + c = 0. The path leaves the surface even if round-off errors put
+    // the current position just outside, or if they cause the discriminant to be negative.
+    static double exitDistance(double b, double c)
     {
-        if (std::abs(a) > EPS) return smallestPositiveSolution(b / a, c / a);
-        double x = -0.5 * c / b;
-        if (std::isfinite(x) && x > 0.) return x;
-        return 0.;
+        double root = sqrt(max(0., b * b - c));
+        return max(b > 0. ? c / (-b - root) : -b + root, DBL_MIN);
     }
 
     //======================== Spheres =======================
@@ -230,78 +238,122 @@ public:
         return true;
     }
 
-    /** This function returns the distance to the first intersection of the ray \f$({\bf{r}}_0,
-        \hat{\bf{k}})\f$ with the sphere of given radius centered at the origin, or zero if there is no
-        intersection ahead along the ray (either no real intersection, or both intersections lie
-        behind the ray's origin).
+    /** For a path outside of the sphere of given radius centered at the origin, this function
+        returns the distance to the position where the ray \f$({\bf{r}}_0, \hat{\bf{k}})\f$ enters
+        the sphere, or zero if the ray does not enter the sphere (see the class documentation).
 
         Substituting \f${\bf{p}}(s) = {\bf{r}}_0 + s\hat{\bf{k}}\f$ into the sphere's defining
         equation \f$|{\bf{p}}|^2 = \text{radius}^2\f$ gives the quadratic \f[ s^2 + 2s\,
-        ({\bf{r}}_0\cdot\hat{\bf{k}}) + (r_0^2 - \text{radius}^2) = 0, \f] whose smallest positive
-        solution, if any, is the returned distance. */
-    static double firstIntersectionSphere(Vec r0, Vec k, double radius)
+        ({\bf{r}}_0\cdot\hat{\bf{k}}) + (r_0^2 - \text{radius}^2) = 0, \f] whose smallest
+        solution is the returned distance. */
+    static double entryIntersectionSphere(Vec r0, Vec k, double radius)
     {
-        return smallestPositiveSolution(Vec::dot(r0, k), r0.norm2() - square(radius));
+        double r2 = r0.norm2();
+        return entryDistance(Vec::dot(r0, k), r2 - square(radius), r2);
+    }
+
+    /** For a path inside the sphere of given radius centered at the origin, this function returns
+        the distance to the position where the ray \f$({\bf{r}}_0, \hat{\bf{k}})\f$ leaves the
+        sphere (see the class documentation). This distance is the largest solution of the
+        quadratic equation given for entryIntersectionSphere(). */
+    static double exitIntersectionSphere(Vec r0, Vec k, double radius)
+    {
+        return exitDistance(Vec::dot(r0, k), r0.norm2() - square(radius));
     }
 
     /** This function determines the solutions of the intersection of the ray \f$({\bf{r}}_0,
-        \hat{\bf{k}})\f$ with the sphere described in firstIntersectionSphere(), i.e. the two-root
-        counterpart of that function: it solves the same defining equation and quadratic, but
-        through distinctSolutions() rather than smallestPositiveSolution(), so that both roots are
-        returned rather than only the smallest positive one. The return value has the same meaning
-        as for distinctSolutions(): 2 for two distinct solutions (stored in x1 and x2), or 0 if
-        there are none. */
+        \hat{\bf{k}})\f$ with the sphere of given radius centered at the origin. It solves the
+        quadratic equation given for entryIntersectionSphere() through distinctSolutions(), so that
+        both roots are returned. The return value has the same meaning as for distinctSolutions():
+        2 for two distinct solutions (stored in x1 and x2), or 0 if there are none. */
     static int distinctIntersectionsSphere(Vec r0, Vec k, double radius, double& x1, double& x2)
     {
         return distinctSolutions(Vec::dot(r0, k), r0.norm2() - square(radius), x1, x2);
     }
 
-    /** This function returns the distance to the first intersection of the ray \f$({\bf{r}}_0,
-        \hat{\bf{k}})\f$ with the sphere of given center and radius, or zero if there is no
-        intersection ahead along the ray. This is the arbitrary-center counterpart of the other
-        firstIntersectionSphere() overload, obtained by translating the ray so that the sphere's
-        center coincides with the origin -- i.e. by substituting \f${\bf{r}}_0 - \text{center}\f$
-        for \f${\bf{r}}_0\f$ in that overload's defining equation. */
-    static double firstIntersectionSphere(Vec r0, Vec k, Vec center, double radius)
+    /** This is the counterpart of entryIntersectionSphere() for a sphere with an arbitrary center.
+        The ray is translated so that the sphere's center coincides with the origin. */
+    static double entryIntersectionSphere(Vec r0, Vec k, Vec center, double radius)
     {
-        return firstIntersectionSphere(r0 - center, k, radius);
+        return entryIntersectionSphere(r0 - center, k, radius);
+    }
+
+    /** This is the counterpart of exitIntersectionSphere() for a sphere with an arbitrary center.
+        The ray is translated so that the sphere's center coincides with the origin. */
+    static double exitIntersectionSphere(Vec r0, Vec k, Vec center, double radius)
+    {
+        return exitIntersectionSphere(r0 - center, k, radius);
     }
 
     //======================== Cones and meridional planes through the origin =======================
 
 public:
-    /** This function returns the distance to the first intersection of the ray \f$({\bf{r}}_0,
-        \hat{\bf{k}})\f$ with the double cone, centered on the origin and aligned with the z-axis, that
-        has the given cosine of its opening angle, or zero if there is no intersection ahead along
-        the ray. The degenerate cone with zero cosine (i.e. the xy-plane) is handled as a special
-        case.
+    /** This function returns the distance to the position where the ray \f$({\bf{r}}_0,
+        \hat{\bf{k}})\f$ crosses the cone that has its apex in the origin and is aligned with the
+        z-axis, or zero if the ray does not cross the cone (see the class documentation). The cone
+        opens toward positive z if the given cosine of its opening angle \f$\theta\f$ is positive,
+        and toward negative z if this cosine is negative. The \em inside argument indicates whether
+        the path is inside the cone, i.e. in the region around the z-axis, or outside of it, in the
+        region that includes the xy-plane. The degenerate cone with zero cosine (i.e. the xy-plane)
+        is handled as a special case, for which the \em inside argument is ignored.
 
-        Substituting \f${\bf{p}}(s) = {\bf{r}}_0 + s\hat{\bf{k}}\f$ into the cone's defining
-        equation \f$\cos^2\theta\,|{\bf{p}}|^2 = p_z^2\f$ gives the quadratic \f[ (\cos^2\theta -
-        k_z^2)\,s^2 + 2s\,(\cos^2\theta\,({\bf{r}}_0\cdot\hat{\bf{k}}) - r_{0,z}\,k_z) +
-        (\cos^2\theta\,r_0^2 - r_{0,z}^2) = 0, \f] whose smallest positive solution, if any, is the
-        returned distance. */
-    static double firstIntersectionCone(Vec r0, Vec k, double cosTheta)
+        Substituting \f${\bf{p}}(s) = {\bf{r}}_0 + s\hat{\bf{k}}\f$ into the defining equation
+        \f$\cos^2\theta\,|{\bf{p}}|^2 = p_z^2\f$ of the double cone, which opens to both sides,
+        gives the quadratic \f[ (\cos^2\theta - k_z^2)\,s^2 + 2s\,(\cos^2\theta\,({\bf{r}}_0\cdot
+        \hat{\bf{k}}) - r_{0,z}\,k_z) + (\cos^2\theta\,r_0^2 - r_{0,z}^2) = 0. \f] There are three
+        cases, depending on the first coefficient \f$a=\cos^2\theta - k_z^2\f$:
+
+        - If \f$a>0\f$, both solutions are on the same side of the xy-plane, so that the ray enters
+        and leaves the cone, as for a sphere.
+
+        - If \f$a<0\f$, there is a solution on each side of the xy-plane, and the ray crosses the
+        cone just once. It enters the cone if \f$k_z\f$ and \f$\cos\theta\f$ have the same sign, and
+        it leaves the cone otherwise.
+
+        - If \f$a\approx0\f$, the ray is parallel to the surface of the cone, and there is a single
+        solution, or none if the ray runs along the surface.
+
+        If the path is on the other side of the xy-plane than the cone, the returned distance may
+        refer to the opposite cone. The caller should therefore compare the distance to that of the
+        xy-plane. */
+    static double intersectionCone(Vec r0, Vec k, double cosTheta, bool inside)
     {
-        double c = cosTheta;
-        if (c)
-            return smallestPositiveSolution(c * c - k.z() * k.z(), c * c * Vec::dot(r0, k) - r0.z() * k.z(),
-                                            c * c * r0.norm2() - r0.z() * r0.z());
-
         // degenerate cone identical to xy-plane; intersection exists only if not parallel to it
-        if (std::abs(k.z()) < EPS) return 0.;
-        double s = -r0.z() / k.z();
-        return s > 0. ? s : 0.;
+        if (!cosTheta)
+        {
+            if (std::abs(k.z()) < EPS) return 0.;
+            double s = -r0.z() / k.z();
+            return s > 0. ? s : 0.;
+        }
+
+        double c2 = square(cosTheta);
+        double r2 = r0.norm2();
+        double a = c2 - square(k.z());
+        double b = c2 * Vec::dot(r0, k) - r0.z() * k.z();
+        double c = c2 * r2 - square(r0.z());
+
+        // the ray enters and leaves the cone, or misses it
+        if (a > EPS) return inside ? exitDistance(b / a, c / a) : entryDistance(b / a, c / a, r2 / square(a));
+
+        // the ray crosses the cone just once; there is no intersection if this already happened
+        bool enters = k.z() * cosTheta > 0.;
+        if (inside == enters) return 0.;
+        if (a < -EPS) return inside ? entryDistance(b / a, c / a, 0.) : exitDistance(b / a, c / a);
+
+        // the ray is parallel to the surface of the cone
+        double rate = inside ? b : -b;
+        if (rate <= 0. || square(rate) < TOUCH * r2) return 0.;
+        return max(-0.5 * c / b, DBL_MIN);
     }
 
     /** This function determines the solutions of the intersection of the ray \f$({\bf{r}}_0,
-        \hat{\bf{k}})\f$ with the double cone described in firstIntersectionCone(), i.e. the
-        two-root counterpart of that function: it solves the same defining equation and quadratic,
-        but through distinctSolutions() rather than smallestPositiveSolution(), so that both roots
-        (or the single root of a linearly-degenerate case) are returned rather than only the
-        smallest positive one. The degenerate cone with zero cosine (i.e. the xy-plane) is handled
-        as a special case, with at most one solution, obtained only if the ray is not parallel to
-        it. The return value has the same meaning as for distinctSolutions(): 2 for two distinct
+        \hat{\bf{k}})\f$ with the double cone, opening to both sides of the xy-plane, that is
+        centered on the origin and aligned with the z-axis, and has the given cosine of its opening
+        angle. It solves the quadratic equation given for intersectionCone() through
+        distinctSolutions(), so that both roots (or the single root of a linearly-degenerate case)
+        are returned. The degenerate cone with zero cosine (i.e. the xy-plane) is handled as a
+        special case, with at most one solution, obtained only if the ray is not parallel to it.
+        The return value has the same meaning as for distinctSolutions(): 2 for two distinct
         solutions (stored in x1 and x2), 1 for a single solution (stored in x1), or 0 for none. */
     static int distinctIntersectionsCone(Vec r0, Vec k, double cosTheta, double& x1, double& x2)
     {
@@ -334,36 +386,46 @@ public:
     //======================== Cylinders around the z-axis and horizontal planes =======================
 
 public:
-    /** This function returns the distance to the first intersection of the ray \f$({\bf{r}}_0,
-        \hat{\bf{k}})\f$ with the infinite cylinder of given radius, centered on and aligned with the
-        z-axis, or zero if there is no intersection ahead along the ray (either no real
-        intersection, both intersections lie behind the ray's origin, or the ray direction is
-        parallel to the z-axis). The squared length \f$k_x^2+k_y^2\f$ of the projection of
-        \f$\hat{\bf{k}}\f$ onto the xy-plane is passed in as kq2 rather than recomputed, because the
-        caller typically needs the first intersection with several cylinders of different radii for
-        the same ray, all sharing the same kq2.
+    /** For a path outside of the infinite cylinder of given radius, centered on and aligned with
+        the z-axis, this function returns the distance to the position where the ray
+        \f$({\bf{r}}_0, \hat{\bf{k}})\f$ enters the cylinder, or zero if the ray does not enter the
+        cylinder or is parallel to the z-axis (see the class documentation). The squared length
+        \f$k_x^2+k_y^2\f$ of the projection of \f$\hat{\bf{k}}\f$ onto the xy-plane is passed in as
+        kq2 rather than recomputed, because the caller typically needs the intersections with
+        several cylinders of different radii for the same ray, all sharing the same kq2.
 
         Substituting \f${\bf{p}}(s) = {\bf{r}}_0 + s\hat{\bf{k}}\f$ into the cylinder's defining
         equation \f$p_x^2+p_y^2 = \text{radius}^2\f$ gives the quadratic \f[ (k_x^2+k_y^2)\,s^2 +
         2s\,(r_{0,x}k_x + r_{0,y}k_y) + (r_{0,x}^2 + r_{0,y}^2 - \text{radius}^2) = 0, \f] whose
-        smallest positive solution, if any, is the returned distance; kq2 is the leading
-        coefficient \f$k_x^2+k_y^2\f$. */
-    static double firstIntersectionCylinder(Vec r0, Vec k, double kq2, double radius)
+        smallest solution is the returned distance; kq2 is the leading coefficient
+        \f$k_x^2+k_y^2\f$. */
+    static double entryIntersectionCylinder(Vec r0, Vec k, double kq2, double radius)
+    {
+        if (std::abs(kq2) < EPS) return 0.;
+        double b = r0.x() * k.x() + r0.y() * k.y();
+        double R2 = square(r0.x()) + square(r0.y());
+        return entryDistance(b / kq2, (R2 - square(radius)) / kq2, R2 / kq2);
+    }
+
+    /** For a path inside the infinite cylinder described in entryIntersectionCylinder(), this
+        function returns the distance to the position where the ray \f$({\bf{r}}_0,
+        \hat{\bf{k}})\f$ leaves the cylinder, or zero if the ray is parallel to the z-axis (see the
+        class documentation). This distance is the largest solution of the same quadratic
+        equation; kq2 has the same meaning as well. */
+    static double exitIntersectionCylinder(Vec r0, Vec k, double kq2, double radius)
     {
         if (std::abs(kq2) < EPS) return 0.;
         double b = r0.x() * k.x() + r0.y() * k.y();
         double c = square(r0.x()) + square(r0.y()) - square(radius);
-        return smallestPositiveSolution(b / kq2, c / kq2);
+        return exitDistance(b / kq2, c / kq2);
     }
 
     /** This function determines the solutions of the intersection of the ray \f$({\bf{r}}_0,
-        \hat{\bf{k}})\f$ with the infinite cylinder described in firstIntersectionCylinder(), i.e.
-        the two-root counterpart of that function: it solves the same defining equation and
-        quadratic, but through distinctSolutions() rather than smallestPositiveSolution(), so that
-        both roots are returned rather than only the smallest positive one; kq2 has the same
-        meaning as there. The return value has the same meaning as for distinctSolutions(): 2 for
-        two distinct solutions (stored in x1 and x2), or 0 if there are none, which includes the
-        case where the ray is parallel to the z-axis (kq2 is zero). */
+        \hat{\bf{k}})\f$ with the infinite cylinder described in entryIntersectionCylinder(). It
+        solves the same quadratic equation through distinctSolutions(), so that both roots are
+        returned; kq2 has the same meaning as there. The return value has the same meaning as for
+        distinctSolutions(): 2 for two distinct solutions (stored in x1 and x2), or 0 if there are
+        none, which includes the case where the ray is parallel to the z-axis (kq2 is zero). */
     static int distinctIntersectionsCylinder(Vec r0, Vec k, double kq2, double radius, double& x1, double& x2)
     {
         if (std::abs(kq2) < EPS) return 0;

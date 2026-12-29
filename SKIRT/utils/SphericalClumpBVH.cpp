@@ -429,7 +429,7 @@ int SphericalClumpBVH::nearestClumpAlongRay(Position r0, Direction k, double& sB
             {
                 int m = _index[i];
                 const Clump& c = (*_clumps)[m];
-                double s0 = Quadrics::firstIntersectionSphere(r0, k, c.center(), c.radius());
+                double s0 = Quadrics::entryIntersectionSphere(r0, k, c.center(), c.radius());
                 if (s0 > 0. && s0 < sLimit)
                 {
                     sLimit = s0;

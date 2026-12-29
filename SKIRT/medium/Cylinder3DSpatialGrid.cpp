@@ -177,12 +177,16 @@ public:
         return false;
     }
 
-    // returns the distance to the first intersection (or 0 if there is no intersection)
-    // between the current path and the cylinder with the given bin index
-    double firstIntersectionCylinder(int i)
+    // returns the distance to the position where the current path enters the cylinder with the given
+    // bin index, being outside of this cylinder, or 0 if it does not enter the cylinder
+    double entryIntersectionCylinder(int i)
     {
-        return Quadrics::firstIntersectionCylinder(r(), k(), _kq2, _grid->_Rv[i]);
+        return Quadrics::entryIntersectionCylinder(r(), k(), _kq2, _grid->_Rv[i]);
     }
+
+    // returns the distance to the position where the current path leaves the cylinder with the given
+    // bin index, being inside this cylinder, or 0 if the path is parallel to the z-axis
+    double exitIntersectionCylinder(int i) { return Quadrics::exitIntersectionCylinder(r(), k(), _kq2, _grid->_Rv[i]); }
 
     // returns the distance to the intersection (or 0 if there is no intersection)
     // between the current path and the meridional plane with the given bin index
@@ -210,17 +214,20 @@ public:
                 _kq2 = kx() * kx() + ky() * ky();
 
                 // try moving the path inside the grid; if this is impossible, return an empty path
-                // keep track of cumulative length of all subsegments
+                // keep track of cumulative length of all subsegments, and of the boundary crossed last
                 double cumds = 0.;
+                bool crossedR = false;
+                bool crossedZ = false;
 
                 // --> R direction
                 double R = sqrt(rx() * rx() + ry() * ry());
                 if (R > _grid->maxRadius())
                 {
-                    double ds = firstIntersectionCylinder(_grid->_NR);
+                    double ds = entryIntersectionCylinder(_grid->_NR);
                     if (ds <= 0.) return abortPath();
                     propagater(ds + _eps);
                     cumds += ds;
+                    crossedR = true;
                 }
 
                 // --> z direction
@@ -230,6 +237,7 @@ public:
                     if (ds <= 0.) return abortPath();
                     propagater(ds + _eps);
                     cumds += ds;
+                    crossedZ = true;
                 }
                 else if (rz() > _grid->_zv[_grid->_Nz])
                 {
@@ -237,10 +245,18 @@ public:
                     if (ds <= 0.) return abortPath();
                     propagater(ds + _eps);
                     cumds += ds;
+                    crossedZ = true;
                 }
 
-                // determine the grid cell we are in; abort in case of numerical inaccuracies
-                if (!setCellIndices()) return abortPath();
+                // determine the grid cell we are in; abort if the path passes next to the grid;
+                // because of round-off errors, the position can be just outside of the boundary crossed last,
+                // in which case the path enters the cell inside this boundary
+                if (!setCellIndices())
+                {
+                    if (crossedZ && _k < 0) _k = kz() > 0. ? 0 : _grid->_Nz - 1;
+                    if (crossedR && !crossedZ && _i == _grid->_NR) _i = _grid->_NR - 1;
+                    if (_i >= _grid->_NR || _k < 0) return abortPath();
+                }
                 setState(State::Inside);
 
                 // if the position was outside the cylinder, return an empty path segment with the cumulative length
@@ -271,7 +287,7 @@ public:
 
                     // inner radial boundary (always nonzero)
                     {
-                        double s = firstIntersectionCylinder(icur);
+                        double s = entryIntersectionCylinder(icur);
                         if (s > 0. && s < ds)
                         {
                             ds = s;
@@ -283,7 +299,7 @@ public:
 
                     // outer radial boundary
                     {
-                        double s = firstIntersectionCylinder(icur + 1);
+                        double s = exitIntersectionCylinder(icur + 1);
                         if (s > 0. && s < ds)
                         {
                             ds = s;
@@ -362,7 +378,7 @@ public:
                     // and the horizontal planes; the smallest positive intersection "distance" wins.
                     double ds = DBL_MAX;  // very large, but not infinity (so that infinite values are discarded)
                     {
-                        double s = firstIntersectionCylinder(0);
+                        double s = exitIntersectionCylinder(0);
                         if (s > 0. && s < ds)
                         {
                             ds = s;
@@ -407,7 +423,7 @@ public:
                 // and recalculate the bin indices (the phi bin index changes when crossing the origin)
                 else
                 {
-                    double ds = firstIntersectionCylinder(0);
+                    double ds = exitIntersectionCylinder(0);
                     if (ds <= 0.) return abortPath();
                     setEmptySegment(ds);
                     propagater(ds + _eps);
