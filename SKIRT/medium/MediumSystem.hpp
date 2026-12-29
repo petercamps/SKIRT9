@@ -840,7 +840,11 @@ public:
         spatial cell index, \f$V_m\f$ is the volume of the cell, and \f$(L\Delta s)_{\ell,m}\f$ has
         been accumulated over all photon packets contributing to the bin. The resulting mean
         intensity \f$J_\lambda\f$ is expressed as an amount of energy per unit of time, per unit of
-        area, per unit of wavelength, and per unit of solid angle. */
+        area, per unit of wavelength, and per unit of solid angle.
+
+        The function returns zero values for a cell with a volume of zero, such as a structured
+        cell in the ClumpySphericalSpatialGrid that is completely inside a clump. No path ever
+        crosses such a cell. */
     Array meanIntensity(int m) const;
 
     /** This function returns an estimate of the relative noise of the radiation field in the

@@ -1728,7 +1728,12 @@ Array MediumSystem::meanIntensity(int m) const
 {
     int numWavelengths = _wavelengthGrid->numBins();
     Array Jv(numWavelengths);
-    double factor = 1. / (4. * M_PI * _state.volume(m));
+
+    // a cell without a volume is never crossed by a path, so its radiation field is zero
+    double volume = _state.volume(m);
+    if (volume <= 0.) return Jv;
+
+    double factor = 1. / (4. * M_PI * volume);
     for (int ell = 0; ell < numWavelengths; ell++)
     {
         Jv[ell] = radiationField(m, ell) * factor / _wavelengthGrid->effectiveWidth(ell);
