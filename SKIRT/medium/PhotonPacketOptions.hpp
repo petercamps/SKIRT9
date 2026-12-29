@@ -35,11 +35,11 @@
     fraction of its original weight (luminosity) through interaction with the medium, with a given
     minimum number of scattering events if so desired.
 
-    Terminating a photon packet discards its remaining contribution. As a result, light that is
-    fainter than the original luminosity by more than the weight reduction factor is systematically
-    underestimated, for example after penetrating a region of high optical depth. Launching more
-    photon packets does not help, and the recorded statistics do not reveal the problem. In such
-    cases, increase the weight reduction factor.
+    Terminating a photon packet discards its remaining contribution. As a result, very faint light
+    is systematically underestimated, for example after penetrating a region of high optical depth.
+    Launching more photon packets does not help, and the recorded statistics may not reveal the
+    problem. To avoid this, the weight reduction factor should be at least ten times larger than
+    the factor by which the faintest light of interest is fainter than the original luminosity.
 
     The last option configures the path length stretching mechanism. When determining the next
     interaction location of a photon packet with the medium, this technique samples in part from a
@@ -51,9 +51,11 @@
 
     In each scattering event, the weight of a photon packet changes by at most a factor of
     \f$a/(1-\xi)\f$, where \f$a\f$ is the albedo of the medium and \f$\xi\f$ is the path length
-    bias. If the bias is larger than \f$1-a\f$, the weight of some photon packets may grow, causing
-    substantial noise at high optical depth. The default value of 0.5 is appropriate for an albedo
-    up to about 0.6. For a higher albedo, use a value of about \f$1-a\f$.
+    bias. If the bias is larger than \f$1-a\f$, the weight of some photon packets may grow. At high
+    optical depth, much of the light is then carried by rare photon packets with a very large
+    weight, so that the result is usually too low, and improves only slowly with the number of
+    photon packets. The default value of 0.5 is appropriate for an albedo up to about 0.6. For a
+    higher albedo, use a value of at most \f$1-a\f$, or about half of that at high optical depth.
 
     The path length stretching mechanism is automatically disabled during setup in the following
     cases:
@@ -62,13 +64,15 @@
     or fluorescence. The mechanism is ineffective in this case. This limitation does not apply to
     the wavelength shifts caused by bulk motions in the medium.
 
-    - Explicit absorption is enabled. Combining both techniques is ineffective as well.
+    - Explicit absorption is enabled. Combining both techniques is ineffective as well. However,
+    for media with both a high albedo and a high optical depth, explicit absorption by itself is
+    more effective than path length stretching.
 
     - Forced scattering is disabled. The mechanism is \em not implemented for this photon cycle.
 
-    As a result, these simulations lack the potential optimization brought by the path length
-    stretching technique. In particular, penetrating regions of high optical depth may require many
-    scattering events with correspondingly longer running times. */
+    Without path length stretching or explicit absorption, a simulation lacks the potential
+    optimization brought by these techniques. In particular, penetrating regions of high optical
+    depth may require many scattering events with correspondingly longer running times. */
 class PhotonPacketOptions : public SimulationItem
 {
     ITEM_CONCRETE(PhotonPacketOptions, SimulationItem, "a set of options related to the photon packet lifecycle")
