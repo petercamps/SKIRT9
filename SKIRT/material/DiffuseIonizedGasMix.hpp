@@ -16,9 +16,10 @@
 
 //////////////////////////////////////////////////////////////////////
 
-/** An instance of the DiffuseIonizedGasMix class represents diffuse ionized gas regions (HII regions,
-    diffuse ionized gas, ionization fronts) for radiative transfer simulations. The module uses a
-    hybrid approach that combines pre-computed Cloudy tables with an inline photoionization solver.
+/** An instance of the DiffuseIonizedGasMix class represents diffuse ionized gas regions (HII
+    regions, diffuse ionized gas, ionization fronts) for radiative transfer simulations. The module
+    uses a hybrid approach that combines pre-computed Cloudy tables with an inline photoionization
+    solver.
 
     <b>Applicability and naming note</b>
 
@@ -65,9 +66,14 @@
       all other lines of the inventory that fall inside the emission wavelength grid are emitted;
       if \em includeExtendedLines is set to false, only the 26 built-in lines are emitted. Both
       settings of \em includeExtendedLines require the AtomsMolecules resources, and a simulation
-      without them stops with a fatal error.
+      without them stops with a fatal error. The ratio of the [O III] 5007 and 4959 line
+      luminosities is 2.89, because both lines have the same upper level, and the O III data in
+      these resources hold transition probabilities of the same generation as those in Cloudy. The
+      relativistic corrections included by Storey & Zeippen (2000) lead to the more accurate value
+      of 2.98.
     - <b>Diffuse reemission</b> of absorbed ionizing photons follows Wood, Mathis & Ercolano (2004),
       with pre-tabulated temperature-dependent spectra for H/He Lyman continuum and He two-photon.
+      It can be turned off with the \em includeDiffuseReemission option.
 
     <b>5-Bin Radiation Field Characterization</b>
 
@@ -93,14 +99,22 @@
       The transition table uses broader shape-ratio ranges to capture the harder spectra
       near ionization fronts.
 
-    The appropriate table is automatically selected based on log U, with smooth blending in
-    overlap regions.
+    The appropriate table is automatically selected based on log U. Because the tables meet at log
+    U = -4, the values are blended smoothly within 0.3 dex on either side of this common edge.
+
+    <b>Cloudy tables versus calculated values</b>
+
+    By default, both the temperature and the opacity are taken from the tables. If \em
+    useCloudyOpacity is turned off, the opacity is instead calculated from the ion fractions of the
+    ionization balance with the Verner bound-free cross sections. If \em useCloudyTemperature is
+    turned off, each cell keeps its imported temperature or the default temperature. In this case,
+    the opacity is always calculated from the ion fractions, regardless of the value of \em
+    useCloudyOpacity, because the tabulated opacity corresponds to the tabulated temperature.
 
     <b>Required Input</b>
 
-    The input model must provide spatial distributions of:
-    - Number density
-    - Metallicity
+    The input model must provide spatial distributions of the number density and the metallicity,
+    and of the temperature if \em useCloudyTemperature is turned off.
 
     <b>STAB Table Structure</b>
 
@@ -112,19 +126,29 @@
 
     Convergence of the primary emission iterations is governed by three criteria. The per-cell
     criterion OR the plateau criterion must pass, AND the global criterion must pass:
-    - Per-cell: each cell's relative change in temperature |delta T|/T and ionization parameter
-      |delta logU|/|logU| are compared to maxChangeInIonization. A cell is "not converged" if
-      either exceeds the threshold. The fraction of not-converged cells must be below
-      maxFractionNotConvergedCells.
+    - Per-cell: a cell is "not converged" if the relative change of its temperature, |delta T|/T,
+      exceeds \em maxChangeInTemperature, or if the change of its ionization parameter, |delta
+      logU| in dex, exceeds \em maxChangeInLogU. The latter corresponds to the same relative change
+      of U for every value of U; it is ignored for cells below the log U range of the tables. The
+      fraction of not-converged cells must be below \em maxFractionNotConvergedCells. The default
+      value of \em maxChangeInLogU is chosen such that Monte Carlo noise causes only one or two
+      percent of the cells to fail in a simulation with about 400 photon packets per cell.
     - Plateau: the converged cell fraction is tracked over the last 3 iterations. If the change
-      between consecutive values is below stabilityConvergenceThreshold (a fraction, displayed as
-      percent in the log), convergence is declared even if the per-cell criterion is not met. This
-      handles cases where Monte Carlo noise prevents the per-cell fraction from reaching the target.
-    - Global: the relative change |delta sum(nHp*V)| / sum(nHp*V) in total ionized hydrogen must
-      be below maxChangeInGlobalIonizedH. This prevents false convergence when trivially-neutral
-      cells dominate the per-cell count while the ionization structure is still evolving.
+      between consecutive values is below \em stabilityConvergenceThreshold (a fraction, displayed
+      as percent in the log), convergence is declared even if the per-cell criterion is not met.
+      This handles cases where Monte Carlo noise prevents the per-cell fraction from reaching the
+      target.
+    - Global: the mean relative change per iteration of the total ionized hydrogen, N = sum(nHp*V),
+      must be below \em maxChangeInGlobalIonizedH. This prevents false convergence when
+      trivially-neutral cells dominate the per-cell count while the ionization structure is still
+      evolving. The mean change is measured over the last 3 iterations as |N(i) - N(i-3)| / (3
+      N(i)). A steady evolution keeps its full size in this measure, while Monte Carlo noise, which
+      affects only both end points, is reduced by a factor of 3. The criterion can pass only after
+      3 iterations.
 
-    All threshold properties are specified as fractions (0-1); log output displays percentages.
+    The plateau and global criteria start again when the spatial grid changes, because values for
+    different grids cannot be compared. All fractions and relative changes are specified as values
+    between 0 and 1; the log output displays percentages.
 
     <b>Gas density</b>
 
@@ -140,18 +164,21 @@
 
     <b>Density Ceiling</b>
 
-    If maxHydrogenDensity is set to a positive value, the hydrogen number density n_H is clamped
-    to that ceiling (in cm^-3) at the start of each cell update, before it is used anywhere:
-    ionization parameter (logU), ionization fractions, temperature/opacity STAB lookups, and
-    emission. This ensures self-consistency across all calculations. The default value is
-    10^5 cm^-3, matching the upper edge of the stab density axis; setting it to 0 disables
-    the ceiling.
+    If \em maxHydrogenDensity is set to a positive value, the hydrogen number density n_H of each
+    cell is limited to that ceiling (in cm^-3) when the medium state is initialized. This lowers
+    the number density of the cell itself, and thus also the gas mass and any other quantity
+    derived from it. As a result, the ionization parameter (logU), the ionization balance, the
+    temperature and opacity STAB lookups, and the emission all use the same density. If the ceiling
+    were applied to the STAB lookups only, the ionization parameter would correspond to a higher
+    density than the one used for the lookup. The default value is 10^5 cm^-3, matching the upper
+    edge of the stab density axis; setting it to 0 disables the ceiling. The log file lists the
+    number of cells affected.
 
     For opacity, cells below the minimum STAB table density are linearly scaled
     (opacity proportional to n). Cells above the maximum table density use StoredTable clamping.
     Cells with log U at or below -6.5, the lower edge of the tables, use the Verner bound-free
     opacity computed from the ion fractions of the ionization balance instead of the table, as all
-    cells do when \em useCloudyOpacity is false.
+    cells do when the tabulated opacity is not used.
 
     <b>Radiation field wavelength grid</b>
 
@@ -371,11 +398,13 @@
     emission calculation via 9 imported columns (8 metals + He); the stab
     T/kappa stay on the Gutkin baseline.
 
-    For an imported medium, the mix imports the metallicity and the temperature, followed in
-    PerCell mode by the 9 abundance columns. For a geometric medium, it uses the configured
-    default metallicity and temperature; PerCell mode then is not available. The metallicity and
-    the temperature are stored in the custom state variables with the standard names \c Z and \c
-    T.
+    For an imported medium, the mix imports the metallicity, followed by the temperature if \em
+    useCloudyTemperature is turned off, and in PerCell mode by the 9 abundance columns. For a
+    geometric medium, it uses the configured default metallicity and temperature; PerCell mode then
+    is not available. If \em useCloudyTemperature is turned on, the default temperature serves for
+    both types of media as the initial temperature, which is replaced by the tabulated value in the
+    first update of the medium state. The metallicity and the temperature are stored in the custom
+    state variables with the standard names \c Z and \c T.
 */
 class DiffuseIonizedGasMix : public EmittingGasMix
 {
@@ -396,19 +425,21 @@ class DiffuseIonizedGasMix : public EmittingGasMix
         ATTRIBUTE_DEFAULT_VALUE(defaultMetallicity, "0.02")
         ATTRIBUTE_DISPLAYED_IF(defaultMetallicity, "Level2")
 
-        PROPERTY_DOUBLE(defaultTemperature, "the fixed temperature of the gas")
+        PROPERTY_DOUBLE(defaultTemperature,
+                        "the default gas temperature, or the initial one if the Cloudy tables are used")
         ATTRIBUTE_QUANTITY(defaultTemperature, "temperature")
         ATTRIBUTE_MIN_VALUE(defaultTemperature, "[1000")
         ATTRIBUTE_MAX_VALUE(defaultTemperature, "20000]")
         ATTRIBUTE_DEFAULT_VALUE(defaultTemperature, "10000")
         ATTRIBUTE_DISPLAYED_IF(defaultTemperature, "Level2")
 
-        PROPERTY_BOOL(useCloudyTemperature, "use the Cloudy-tabulated temperature (otherwise defaultTemperature)")
+        PROPERTY_BOOL(useCloudyTemperature, "use the Cloudy-tabulated temperature rather than a fixed temperature")
         ATTRIBUTE_DEFAULT_VALUE(useCloudyTemperature, "true")
         ATTRIBUTE_DISPLAYED_IF(useCloudyTemperature, "Level3")
 
-        PROPERTY_BOOL(useCloudyOpacity, "use the Cloudy-tabulated opacity (otherwise Verner bound-free opacity)")
-        ATTRIBUTE_DEFAULT_VALUE(useCloudyOpacity, "true")
+        PROPERTY_BOOL(useCloudyOpacity, "use the Cloudy-tabulated opacity rather than the Verner bound-free opacity")
+        ATTRIBUTE_DEFAULT_VALUE(useCloudyOpacity, "useCloudyTemperature:true;false")
+        ATTRIBUTE_RELEVANT_IF(useCloudyOpacity, "useCloudyTemperature")
         ATTRIBUTE_DISPLAYED_IF(useCloudyOpacity, "Level3")
 
         // ===== Abundance specification (metals + helium, for analytical emission solver) =====
@@ -435,11 +466,17 @@ class DiffuseIonizedGasMix : public EmittingGasMix
         ATTRIBUTE_RELEVANT_IF(solarScalingC, "abundanceModeSolarScaled")
         ATTRIBUTE_DISPLAYED_IF(solarScalingC, "Level2")
 
-        PROPERTY_DOUBLE(maxChangeInIonization, "the maximum relative change in T or logU per cell for convergence")
-        ATTRIBUTE_MIN_VALUE(maxChangeInIonization, "[0")
-        ATTRIBUTE_MAX_VALUE(maxChangeInIonization, "1]")
-        ATTRIBUTE_DEFAULT_VALUE(maxChangeInIonization, "0.01")
-        ATTRIBUTE_DISPLAYED_IF(maxChangeInIonization, "Level2")
+        PROPERTY_DOUBLE(maxChangeInTemperature, "the maximum relative change of T per cell for convergence")
+        ATTRIBUTE_MIN_VALUE(maxChangeInTemperature, "[0")
+        ATTRIBUTE_MAX_VALUE(maxChangeInTemperature, "1]")
+        ATTRIBUTE_DEFAULT_VALUE(maxChangeInTemperature, "0.01")
+        ATTRIBUTE_DISPLAYED_IF(maxChangeInTemperature, "Level2")
+
+        PROPERTY_DOUBLE(maxChangeInLogU, "the maximum change of logU per cell for convergence, in dex")
+        ATTRIBUTE_MIN_VALUE(maxChangeInLogU, "[0")
+        ATTRIBUTE_MAX_VALUE(maxChangeInLogU, "10]")
+        ATTRIBUTE_DEFAULT_VALUE(maxChangeInLogU, "0.03")
+        ATTRIBUTE_DISPLAYED_IF(maxChangeInLogU, "Level2")
 
         PROPERTY_DOUBLE(maxFractionNotConvergedCells, "the maximum fraction of cells allowed to not converge")
         ATTRIBUTE_MIN_VALUE(maxFractionNotConvergedCells, "[0")
@@ -451,30 +488,24 @@ class DiffuseIonizedGasMix : public EmittingGasMix
         ATTRIBUTE_MIN_VALUE(stabilityConvergenceThreshold, "[0")
         ATTRIBUTE_MAX_VALUE(stabilityConvergenceThreshold, "1]")
         ATTRIBUTE_DEFAULT_VALUE(stabilityConvergenceThreshold, "0.005")
-        ATTRIBUTE_DISPLAYED_IF(stabilityConvergenceThreshold, "Level2")
+        ATTRIBUTE_DISPLAYED_IF(stabilityConvergenceThreshold, "Level3")
 
-        PROPERTY_DOUBLE(maxChangeInGlobalIonizedH, "the convergence threshold on the total ionized-H change")
+        PROPERTY_DOUBLE(maxChangeInGlobalIonizedH, "the maximum mean relative change of the total ionized hydrogen")
         ATTRIBUTE_MIN_VALUE(maxChangeInGlobalIonizedH, "[0")
         ATTRIBUTE_MAX_VALUE(maxChangeInGlobalIonizedH, "1]")
         ATTRIBUTE_DEFAULT_VALUE(maxChangeInGlobalIonizedH, "0.001")
         ATTRIBUTE_DISPLAYED_IF(maxChangeInGlobalIonizedH, "Level2")
 
         // Diffuse reemission
-        PROPERTY_DOUBLE(reemissionFraction, "the fraction of the theoretical re-emission probability that is realized")
-        ATTRIBUTE_MIN_VALUE(reemissionFraction, "[0")
-        ATTRIBUTE_MAX_VALUE(reemissionFraction, "1]")
-        ATTRIBUTE_DEFAULT_VALUE(reemissionFraction, "1.0")
-        ATTRIBUTE_DISPLAYED_IF(reemissionFraction, "Level3")
+        PROPERTY_BOOL(includeDiffuseReemission, "include diffuse reemission of absorbed ionizing radiation")
+        ATTRIBUTE_DEFAULT_VALUE(includeDiffuseReemission, "true")
+        ATTRIBUTE_DISPLAYED_IF(includeDiffuseReemission, "Level3")
 
-        PROPERTY_DOUBLE(transitionBlendWidth, "the blending width in logU between the standard and transition tables")
-        ATTRIBUTE_MIN_VALUE(transitionBlendWidth, "[0")
-        ATTRIBUTE_MAX_VALUE(transitionBlendWidth, "1.5]")
-        ATTRIBUTE_DEFAULT_VALUE(transitionBlendWidth, "0.3")
-        ATTRIBUTE_DISPLAYED_IF(transitionBlendWidth, "Level2")
-
-        PROPERTY_DOUBLE(maxHydrogenDensity, "the maximum hydrogen number density in cm^-3, or zero for no limit")
+        PROPERTY_DOUBLE(maxHydrogenDensity,
+                        "the maximum hydrogen number density of a cell in cm^-3, or zero for no limit")
         ATTRIBUTE_MIN_VALUE(maxHydrogenDensity, "[0")
         ATTRIBUTE_DEFAULT_VALUE(maxHydrogenDensity, "100000")
+        ATTRIBUTE_DISPLAYED_IF(maxHydrogenDensity, "Level2")
 
         PROPERTY_DOUBLE(maxEmissionWavelength, "the upper limit of the gas emission wavelength grid")
         ATTRIBUTE_QUANTITY(maxEmissionWavelength, "wavelength")
@@ -493,21 +524,16 @@ class DiffuseIonizedGasMix : public EmittingGasMix
         ATTRIBUTE_DEFAULT_VALUE(includeExtendedLines, "true")
         ATTRIBUTE_DISPLAYED_IF(includeExtendedLines, "Level3")
 
-        PROPERTY_DOUBLE(lineLuminosityFloor, "the relative luminosity floor for extended-inventory lines")
-        ATTRIBUTE_MIN_VALUE(lineLuminosityFloor, "[0")
-        ATTRIBUTE_MAX_VALUE(lineLuminosityFloor, "1]")
-        ATTRIBUTE_DEFAULT_VALUE(lineLuminosityFloor, "0")
-        ATTRIBUTE_DISPLAYED_IF(lineLuminosityFloor, "Level3")
-
     ITEM_END()
 
     //============= Construction - Setup - Destruction =============
 
 protected:
-    /** This function opens the STAB tables for temperature and opacity (Standard and Transition),
-        loads the reemission spectra table if diffuse reemission is enabled, initializes wavelength
-        boundaries for the 5-bin calculation, builds the continuum emission wavelength grid,
-        and initializes the PhotoIonizationSolver used for computing ion fractions at emission time. */
+    /** This function opens the STAB tables for temperature and opacity (Standard and Transition) if
+        they are used, loads the reemission spectra table if diffuse reemission is enabled,
+        initializes wavelength boundaries for the 5-bin calculation, builds the continuum emission
+        wavelength grid, and initializes the PhotoIonizationSolver used for computing ion fractions
+        at emission time. */
     void setupSelfBefore() override;
 
     //======== Capabilities =======
@@ -536,8 +562,9 @@ public:
 
 public:
     /** Returns descriptors for snapshot-import columns required by this material mix: the
-        metallicity and the temperature, followed, when abundanceMode=PerCell, by 9 columns: 8
-        metal n_X/n_H ratios (C, N, O, Ne, Mg, Si, S, Fe) followed by n_He/n_H. */
+        metallicity, followed by the temperature if the tabulated temperature is not used, and, when
+        abundanceMode=PerCell, by 9 columns: 8 metal n_X/n_H ratios (C, N, O, Ne, Mg, Si, S, Fe)
+        followed by n_He/n_H. */
     vector<SnapshotParameter> parameterInfo() const override;
 
     /** Returns the list of state variables used by this material mix, assembled during setup.
@@ -558,13 +585,17 @@ public:
 
     //======== Medium state updates =======
 
-    /** Updates ionization fractions, ionization parameter and 4-bin parameters based on the radiation field. */
+    /** Updates the ionization parameter, the 5-bin ratio parameters, the temperature (if the
+        tabulated temperature is used), the ionization fractions, and the opacities based on the
+        radiation field. The returned status indicates whether the cell has converged, based on the
+        relative change of the temperature and the change of the ionization parameter in dex. */
     UpdateStatus updateSpecificState(MaterialState* state, const Array& Jv) const override;
 
     /** Determines if the medium state has converged, based on the fraction of converged cells, the
-        plateau of that fraction over the last three iterations on the current grid, and the change
-        in the volume integral of the ionized hydrogen density compared to the previous iteration.
-        The fraction of converged cells is kept in a series of the iteration history with grid
+        plateau of that fraction over the last three iterations on the current grid, and the mean
+        change per iteration of the volume integral of the ionized hydrogen density over the last
+        three iterations on the current grid. The fraction of converged cells and the change of the
+        ionized hydrogen in each iteration are kept in series of the iteration history with grid
         lifetime; the volume integrals of the ionized hydrogen density and of the n_HII-weighted
         ion fractions are aggregates recorded by the medium system. The first invocation also logs
         the number of cells affected by the density ceiling and by the limits of the abundance
@@ -623,7 +654,7 @@ public:
     /** Returns the per-line luminosities [W] computed from T, ne, and ion fractions. */
     Array lineEmissionSpectrum(const MaterialState* state, const Array& Jv) const override;
 
-    /** Returns the fixed temperature used for this material. */
+    /** Returns the temperature stored in the specified material state. */
     double indicativeTemperature(const MaterialState* state, const Array& Jv) const override;
 
     //======== 5-Bin Radiation Field Characterization =======
@@ -667,7 +698,7 @@ private:
     // state variables (see the handles below); the absorption and scattering opacities follow from these two
     int _numIonizingOpacityPoints = 0;     // grid points 0 .. n-1 have lambda <= _lambdaLow
     int _firstReemissionOpacityPoint = 0;  // first grid point with _lambdaBin5 <= lambda <= _lambdaH
-    int _numReemissionOpacityPoints = 0;   // zero when reemissionFraction() is zero
+    int _numReemissionOpacityPoints = 0;   // zero without diffuse reemission
 
     // Radiation field wavelength grid caching
     Array _opacityWavelengthGrid;       // Cached wavelength grid for opacity calculations
@@ -718,7 +749,7 @@ private:
     StoredTable<8> _transitionOpacityTable;      // 8D Transition opacity: lambda,logU,logR2..5,Z,n_H
     StoredTable<3> _reemissionSpectraTable;      // 3D cumulative probability table
 
-    // Delta-map table for the multiZ stab (loaded whenever any temperature/opacity stab is on).
+    // Delta-map table for the multiZ stab (loaded whenever the temperature stab is on).
     // One StoredTable instance per quantity; both share the same underlying file resource.
     StoredTable<1> _deltaNMapTable;  // 1D map: delta_id -> delta_N (dex)
     StoredTable<1> _deltaCMapTable;  // 1D map: delta_id -> delta_C (dex)
@@ -793,6 +824,10 @@ private:
     vector<StateScalar> _metalAbundances;  // 8 per-cell metal n_X/n_H values (only when abundanceMode=PerCell)
     StateArray _opacityExt;                // extinction opacity at the ionizing grid points
     StateArray _reemissionFractions;       // effective re-emission fraction at the grid points of that range
+
+    // True if the opacity is taken from the Cloudy tables, which requires that the temperature is as well (set in
+    // setupSelfBefore)
+    bool _useTabulatedOpacity = false;
 
     // Cached lower density bound for opacity scaling (set in setupSelfBefore)
     double _nHMinOpacity = 0;

@@ -35,6 +35,10 @@ namespace
     // values are clamped here. "At the floor" is detected with `value <= _logFloor`.
     constexpr double _logFloor = -99.0;
 
+    // Half-width in logU of the range in which the standard and transition tables are blended, on either side of their
+    // common edge; the value belongs to the tables
+    constexpr double transitionBlendWidth = 0.3;
+
     // Solar reference metallicity (GASS10).
     constexpr double _solarZ = 0.014;
 
@@ -87,10 +91,12 @@ namespace
     constexpr double maxNeutralFraction = 1.0;
 
     // Ids of the iteration history series kept on behalf of the medium component: the fraction of converged cells,
-    // the aggregate of the ionized hydrogen density, and the aggregates of the n_HII-weighted ion fractions (with ids
-    // FirstIonFraction + i); and the number of iterations over which the plateau criterion requires a stable fraction
-    enum HistoryId { ConvergedFraction, IonizedHydrogen, FirstIonFraction };
+    // the aggregate of the ionized hydrogen density and its change in each iteration, and the aggregates of the
+    // n_HII-weighted ion fractions (with ids FirstIonFraction + i); the number of iterations over which the plateau
+    // criterion requires a stable fraction, and the number of iterations over which the global criterion averages
+    enum HistoryId { ConvergedFraction, IonizedHydrogen, IonizedHydrogenChange, FirstIonFraction };
     constexpr int plateauLength = 3;
+    constexpr int globalWindowLength = 3;
 
     // Diagnostic ion fraction table: maps sequential index to ionFracs[] index in PhotoIonizationSolver::CellResult.
     // ionFracsIndex = -1 means store the electron number density (in SI units) instead.
@@ -189,6 +195,9 @@ void DiffuseIonizedGasMix::setupSelfBefore()
 
     auto log = find<Log>();
 
+    // The tabulated opacity is consistent only with the tabulated temperature
+    _useTabulatedOpacity = useCloudyTemperature() && useCloudyOpacity();
+
     // Load temperature STAB tables if enabled (multiZ: Standard gains a delta_id axis,
     // Transition stays on the centre slice).
     if (useCloudyTemperature())
@@ -206,7 +215,7 @@ void DiffuseIonizedGasMix::setupSelfBefore()
     }
 
     // Load reemission spectra STAB table if diffuse reemission is enabled
-    if (reemissionFraction() > 0.0)
+    if (includeDiffuseReemission())
     {
         _reemissionSpectraTable.open(this, "DiffuseIonizedGasReemissionSpectra", "type(1),T(K),lambda(m)", "P(1)",
                                      true);
@@ -214,7 +223,7 @@ void DiffuseIonizedGasMix::setupSelfBefore()
 
     // Load opacity STAB tables if enabled (tag-subsampled, K tags in lambda axis;
     // multiZ: Standard carries a delta_id axis, Transition uses only the centre slice).
-    if (useCloudyOpacity())
+    if (_useTabulatedOpacity)
     {
         _standardOpacityTable.open(this, "DiffuseIonizedGas5Bin_Standard_multiZ_Opacity",
                                    "lambda(m),logU(1),logR2(1),logR3(1),logR4(1),logR5(1),Z(1),n_H(1/m3),delta_id(1)",
@@ -224,11 +233,11 @@ void DiffuseIonizedGasMix::setupSelfBefore()
                                      "kappa(1/m)", true);
     }
 
-    // Load DeltaMap table whenever any multiZ stab is in use, and build the dN/dC cross
+    // Load DeltaMap table whenever the multiZ stabs are in use, and build the dN/dC cross
     // axes for separable bracket+linterp reconstruction. _deltaIdCentre is the delta_id of the
     // (dN=0, dC=0) slice; _dNAxisValues holds the sorted dN grid (with corresponding
     // delta_id indices in _dNAxisDeltaIds), and similarly for dC.
-    if (useCloudyTemperature() || useCloudyOpacity())
+    if (useCloudyTemperature())
     {
         _deltaNMapTable.open(this, "DiffuseIonizedGas5Bin_Standard_multiZ_DeltaMap", "delta_id(1)", "delta_N(1)", true);
         _deltaCMapTable.open(this, "DiffuseIonizedGas5Bin_Standard_multiZ_DeltaMap", "delta_id(1)", "delta_C(1)", true);
@@ -345,7 +354,7 @@ void DiffuseIonizedGasMix::setupSelfBefore()
     // Initialize opacity wavelength grid
     initializeOpacityWavelengthGrid();
 
-    if (useCloudyOpacity())
+    if (_useTabulatedOpacity)
     {
         Array nHRange_opacity;
         _standardOpacityTable.axisArray<7>(nHRange_opacity);
@@ -623,7 +632,8 @@ Array DiffuseIonizedGasMix::lineEmissionMasses() const
 
 vector<SnapshotParameter> DiffuseIonizedGasMix::parameterInfo() const
 {
-    vector<SnapshotParameter> result{SnapshotParameter::metallicity(), SnapshotParameter::temperature()};
+    vector<SnapshotParameter> result{SnapshotParameter::metallicity()};
+    if (!useCloudyTemperature()) result.push_back(SnapshotParameter::temperature());
     if (abundanceMode() == AbundanceMode::PerCell)
     {
         // 8 metal number ratios n_X/n_H, dimensionless. Order MUST match _solarAbundances:
@@ -663,8 +673,11 @@ void DiffuseIonizedGasMix::initializeSpecificState(MaterialState* state, const A
             throw FATALERROR("DiffuseIonizedGasMix: PerCell abundance mode requires an imported medium "
                              "that provides the metallicity and the per-cell abundances");
 
-        // Resolve cell metallicity (used by all abundance/He modes below)
-        const double Z_cell = imported ? params[0] : defaultMetallicity();
+        // Resolve cell metallicity (used by all abundance/He modes below) and temperature; the imported parameters
+        // come in the order declared by parameterInfo(): Z, [T], [C, N, O, Ne, Mg, Si, S, Fe, He].
+        int paramIdx = 0;
+        const double Z_cell = imported ? params[paramIdx++] : defaultMetallicity();
+        const double T_cell = imported && !useCloudyTemperature() ? params[paramIdx++] : defaultTemperature();
 
         // Default helium: Gutkin Y(Z). PerCell mode overwrites this with the snapshot
         // column below.
@@ -684,11 +697,9 @@ void DiffuseIonizedGasMix::initializeSpecificState(MaterialState* state, const A
 
         // Set metallicity and temperature
         _metallicity(state) = Z_cell;
-        _temperature(state) = imported ? params[1] : defaultTemperature();
+        _temperature(state) = T_cell;
 
-        // Per-cell metal abundances (PerCell mode only). Snapshot params come in the order
-        // declared by parameterInfo(): Z, T, C, N, O, Ne, Mg, Si, S, Fe, [He].
-        int paramIdx = 2;
+        // Per-cell metal abundances (PerCell mode only)
         if (abundanceMode() == AbundanceMode::PerCell)
         {
             for (int i = 0; i < 8; ++i) _metalAbundances[i](state) = params[paramIdx++];
@@ -707,7 +718,7 @@ void DiffuseIonizedGasMix::initializeSpecificState(MaterialState* state, const A
             ++_numCellsPerCell;
         }
 
-        // PerCell mode reads the 9th snapshot column (n_He/n_H) here, overwriting the
+        // PerCell mode reads the last snapshot column (n_He/n_H) here, overwriting the
         // Gutkin Y(Z) baseline resolved above. SolarScaled keeps the Gutkin value.
         if (abundanceMode() == AbundanceMode::PerCell) yHe = params[paramIdx++];
         _heliumAbundance(state) = yHe;
@@ -824,16 +835,15 @@ UpdateStatus DiffuseIonizedGasMix::updateSpecificState(MaterialState* state, con
         // Update ionized H density for global convergence criterion
         _nHIonized(state) = n_H * (1.0 - _hNeutralFraction(state));
 
-        // Check per-cell convergence: cell fails if either T or logU changed significantly.
+        // Check per-cell convergence: cell fails if either T (relative change) or logU (change in dex) changed too much.
         // Only check logU for cells above the emission floor; cells below have noisy logU
         // from MC noise but contribute zero emission, so their convergence is irrelevant.
         double newT = _temperature(state);
         double changeT = (oldT > 0.) ? std::abs(newT - oldT) / oldT : 0.;
         bool logURelevant = (newLogU > _minLogUEmit);
-        double changeLogU =
-            logURelevant ? std::abs(newLogU - oldLogU) / std::max(std::abs(oldLogU), minDivisionSafe) : 0.;
+        double changeLogU = logURelevant ? std::abs(newLogU - oldLogU) : 0.;
 
-        if (changeT > maxChangeInIonization() || changeLogU > maxChangeInIonization())
+        if (changeT > maxChangeInTemperature() || changeLogU > maxChangeInLogU())
             status.updateNotConverged();
         else
             status.updateConverged();
@@ -865,14 +875,23 @@ bool DiffuseIonizedGasMix::isSpecificStateConverged(int /*numCells*/, int numUpd
     fractions.set(convergedFraction);
     bool stabilityConverged = fractions.isStable(plateauLength, stabilityConvergenceThreshold());
 
-    // Global criterion: relative change in total ionized H between consecutive iterations, compared to the current
-    // value (infinite if the current value is zero and the previous one is not, NaN and thus not converged if a value
-    // is missing). Neutral cells contribute zero to the aggregate, so this is sensitive only to ionized/front
-    // cells. Prevents fake-convergence when trivially-neutral bulk cells dominate the per-cell count.
+    // Global criterion: mean change per iteration of the total ionized H over the most recent iterations, relative to
+    // the current value. The change in each iteration is kept in a series that is cleared at the start of each
+    // iteration loop and after each grid change; because the aggregate is recorded again after a grid change, the
+    // first change on the new grid compares totals for that same grid. The mean is NaN, and thus not converged, as
+    // long as the series does not hold a value for each of the iterations. Neutral cells contribute zero to the
+    // aggregate, so this is sensitive only to ionized/front cells. Prevents fake-convergence when trivially-neutral
+    // bulk cells dominate the per-cell count.
     const auto& ionizedH = history.series(IonizedHydrogen);
     double currentTotalIonizedH = ionizedH.value(0);
     double previousTotalIonizedH = ionizedH.value(1);
-    double globalChange = ionizedH.relativeChange();
+    auto& changes = history.scalarSeries(IonizedHydrogenChange, globalWindowLength, IterationHistory::Lifetime::Grid,
+                                         "change of the ionized hydrogen");
+    changes.set(currentTotalIonizedH - previousTotalIonizedH);
+    double windowChange = 0.;
+    for (int lag = 0; lag != globalWindowLength; ++lag) windowChange += changes.value(lag);
+    double globalChange =
+        windowChange == 0. ? 0. : std::abs(windowChange) / (globalWindowLength * currentTotalIonizedH);
     bool globalConverged = globalChange <= maxChangeInGlobalIonizedH();
 
     // Overall convergence: (per-cell OR plateau) AND global ionization structure stable.
@@ -925,9 +944,9 @@ bool DiffuseIonizedGasMix::isSpecificStateConverged(int /*numCells*/, int numUpd
               + StringUtils::toString(convergedFraction * 100., 'f', 1) + "%/"
               + StringUtils::toString((1.0 - maxFractionNotConvergedCells()) * 100., 'f', 1) + "% "
               + string(standardConverged ? "PASS" : "FAIL") + " | plateau" + plateauHistory + " "
-              + string(stabilityConverged ? "PASS" : "FAIL") + " | global dnHII "
-              + StringUtils::toString(globalChange * 100., 'f', 2) + "%/"
-              + StringUtils::toString(maxChangeInGlobalIonizedH() * 100., 'f', 2) + "% "
+              + string(stabilityConverged ? "PASS" : "FAIL") + " | mean global dnHII "
+              + (std::isnan(globalChange) ? string("n/a") : StringUtils::toString(globalChange * 100., 'f', 2) + "%")
+              + "/" + StringUtils::toString(maxChangeInGlobalIonizedH() * 100., 'f', 2) + "% "
               + string(globalConverged ? "PASS" : "FAIL"));
 
     // Log n_HII-weighted mean ion fractions: <x_ion> = sum(x_ion * n_HII * V) / sum(n_HII * V)
@@ -977,14 +996,14 @@ double DiffuseIonizedGasMix::sectionAbs(double /*lambda*/) const
 
 bool DiffuseIonizedGasMix::hasScattering() const
 {
-    return reemissionFraction() > 0.0;
+    return includeDiffuseReemission();
 }
 
 ////////////////////////////////////////////////////////////////////
 
 bool DiffuseIonizedGasMix::hasScatteringDispersion() const
 {
-    return reemissionFraction() > 0.0;
+    return includeDiffuseReemission();
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -1017,7 +1036,7 @@ double DiffuseIonizedGasMix::opacityAbs(double lambda, const MaterialState* stat
 double DiffuseIonizedGasMix::opacitySca(double lambda, const MaterialState* state, const PhotonPacket*) const
 {
     // Scattering opacity equals total opacity minus absorption opacity when reemission is enabled
-    if (reemissionFraction() <= 0.0 || state->numberDensity() <= 0.) return 0.;
+    if (!includeDiffuseReemission() || state->numberDensity() <= 0.) return 0.;
 
     // Reemission only in 1-6 Ryd; precomputed scattering is zero beyond
     if (lambda > _lambdaLow) return 0.;
@@ -1046,7 +1065,7 @@ bool DiffuseIonizedGasMix::peeloffScattering(double& I, double& Q, double& U, do
     // Initialize to no scattering
     I = Q = U = V = 0.;
 
-    if (reemissionFraction() <= 0.0 || state->numberDensity() <= 0.) return false;
+    if (!includeDiffuseReemission() || state->numberDensity() <= 0.) return false;
 
     // Draw random reemission channel unless already stored
     auto scatinfo = pp->getScatteringInfo();
@@ -1098,7 +1117,7 @@ bool DiffuseIonizedGasMix::peeloffScattering(double& I, double& Q, double& U, do
 
 void DiffuseIonizedGasMix::performScattering(double lambda, const MaterialState* state, PhotonPacket* pp) const
 {
-    if (reemissionFraction() <= 0.0 || state->numberDensity() <= 0.) return;
+    if (!includeDiffuseReemission() || state->numberDensity() <= 0.) return;
 
     // Get or calculate scattering info
     auto scatinfo = pp->getScatteringInfo();
@@ -1156,16 +1175,13 @@ DisjointWavelengthGrid* DiffuseIonizedGasMix::emissionWavelengthGrid() const
 
 DiffuseIonizedGasMix::TableSelection DiffuseIonizedGasMix::selectTable(double logU) const
 {
-    // The transition table's upper logU edge was cached in setupSelfBefore.
-    const double blendWidth = transitionBlendWidth();
-
-    // The tables share data only at their common edge, _transitionLogUMax, so blend
+    // The tables share data only at their common edge, _transitionLogUMax (cached during setup), so blend
     // there and nowhere else. Below it Transition applies and clamps at its own
     // floor; Standard would clamp to the shared edge, handing near-neutral gas the
     // opacity of gas at the ionised-neutral boundary. The opacity path is not gated
     // by _minLogUEmit.
-    if (logU <= _transitionLogUMax - blendWidth) return TableSelection::Transition;
-    if (logU > _transitionLogUMax + blendWidth) return TableSelection::Standard;
+    if (logU <= _transitionLogUMax - transitionBlendWidth) return TableSelection::Transition;
+    if (logU > _transitionLogUMax + transitionBlendWidth) return TableSelection::Standard;
     return TableSelection::Blend;
 }
 
@@ -1174,16 +1190,13 @@ DiffuseIonizedGasMix::TableSelection DiffuseIonizedGasMix::selectTable(double lo
 double DiffuseIonizedGasMix::getBlendingWeight(double logU) const
 {
     // Returns weight for transition table (0 = standard only, 1 = transition only).
-    // The transition table's upper logU edge was cached in setupSelfBefore.
-    const double blendWidth = transitionBlendWidth();
-
     // Blend only at the tables' shared edge; see selectTable().
-    if (logU > _transitionLogUMax - blendWidth && logU <= _transitionLogUMax + blendWidth)
+    if (logU > _transitionLogUMax - transitionBlendWidth && logU <= _transitionLogUMax + transitionBlendWidth)
     {
-        double weight = ((_transitionLogUMax + blendWidth) - logU) / (2.0 * blendWidth);
+        double weight = ((_transitionLogUMax + transitionBlendWidth) - logU) / (2.0 * transitionBlendWidth);
         return std::clamp(weight, 0.0, 1.0);
     }
-    if (logU <= _transitionLogUMax - blendWidth) return 1.0;
+    if (logU <= _transitionLogUMax - transitionBlendWidth) return 1.0;
     return 0.0;
 }
 
@@ -1297,16 +1310,6 @@ Array DiffuseIonizedGasMix::lineEmissionSpectrum(const MaterialState* state, con
         const auto& line = registry[k];
         double nIon = line.isHeIRecomb ? nHeII : (line.isHeIIRecomb ? nHeIII : nHII);
         luminosities[i] = _gasLineEmission.recombinationLineLuminosity(k, T, ne, nIon, gammaHI, nHI, V_cm3);
-    }
-
-    // optional per-cell relative floor on the extended-inventory lines
-    if (lineLuminosityFloor() > 0.)
-    {
-        double Lmax = 0.;
-        for (int i = 0; i < _numLines; ++i) Lmax = max(Lmax, luminosities[i]);
-        double floor = lineLuminosityFloor() * Lmax;
-        for (int i = 0; i < _numLines; ++i)
-            if (_activeLines[i] >= GasLineEmission::numLines && luminosities[i] < floor) luminosities[i] = 0.;
     }
 
     return luminosities;
@@ -1985,7 +1988,7 @@ void DiffuseIonizedGasMix::initializeOpacityWavelengthGrid()
         _numIonizingOpacityPoints++;
     _firstReemissionOpacityPoint = 0;
     _numReemissionOpacityPoints = 0;
-    if (reemissionFraction() > 0.0)
+    if (includeDiffuseReemission())
     {
         while (_firstReemissionOpacityPoint < numWavelengths
                && _opacityWavelengthGrid[_firstReemissionOpacityPoint] < _lambdaBin5)
@@ -2020,7 +2023,7 @@ void DiffuseIonizedGasMix::precomputeOpacityArrays(MaterialState* state, const d
     // to avoid an over-opaque medium at low densities (StoredTable clamps to boundary)
     // At higher densities, the opacity table is held flat for consistency with the emission tables (see the class docstring).
     double densityScalingFactor = 1.0;
-    if (useCloudyOpacity() && n_H < _nHMinOpacity)
+    if (_useTabulatedOpacity && n_H < _nHMinOpacity)
     {
         densityScalingFactor = n_H / _nHMinOpacity;
     }
@@ -2029,7 +2032,7 @@ void DiffuseIonizedGasMix::precomputeOpacityArrays(MaterialState* state, const d
     // floor value and the lines are switched off), the table lookup would clamp to the edge of the table, which
     // describes partly ionized gas. These cells use the analytical opacity from the ion fractions of the
     // ionization-balance solver instead, as do all cells when the Cloudy opacity is not used.
-    const bool useAnalyticalOpacity = !useCloudyOpacity() || logU <= _minLogUEmit;
+    const bool useAnalyticalOpacity = !_useTabulatedOpacity || logU <= _minLogUEmit;
 
     // The analytical opacity uses the ion fractions of the ionization-balance solution of this state update;
     // without a solution (zero temperature) the opacity stays zero
@@ -2160,7 +2163,7 @@ void DiffuseIonizedGasMix::precomputeOpacityArrays(MaterialState* state, const d
         // effective re-emission fraction (interpolateOpacityFromState)
         opacityExt[i] = totalOpacity;
         if (i >= _firstReemissionOpacityPoint && i < _firstReemissionOpacityPoint + _numReemissionOpacityPoints)
-            fractions[i - _firstReemissionOpacityPoint] = probReemission * reemissionFraction();
+            fractions[i - _firstReemissionOpacityPoint] = probReemission;
     }
 }
 
