@@ -37,7 +37,9 @@ public:
 
 public:
     /** This function calculates and stores the bolometric luminosities for this source in each
-        spatial cell of the simulation, and returns the total bolometric luminosity. */
+        spatial cell of the simulation, and returns the total bolometric luminosity. The luminosity
+        of a cell is obtained by integrating its emission spectrum with the same log-log
+        interpolation as used for launching photon packets. */
     double prepareLuminosities() override;
 
     /** This function prepares the mapping of history indices to spatial cells, given the range of

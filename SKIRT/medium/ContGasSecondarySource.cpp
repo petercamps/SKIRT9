@@ -37,15 +37,20 @@ double ContGasSecondarySource::prepareLuminosities()
     _mix = dynamic_cast<const EmittingGasMix*>(_ms->mix(0, _h));
     _random = find<Random>();
 
-    // calculate the bolometric luminosity for each spatial cell by integrating the spectrum over the wavelength grid
+    // calculate the bolometric luminosity for each spatial cell by integrating the spectrum over the wavelength grid,
+    // in the same way as when launching photon packets, so that the luminosity matches the normalized spectrum
     // this can be time-consuming, so we do this in parallel
     int numCells = _ms->numCells();
     _Lv.resize(numCells);
     find<ParallelFactory>()->parallelDistributed()->call(numCells, [this](size_t firstIndex, size_t numIndices) {
-        const Array& dlambdav = _mix->emissionWavelengthGrid()->extdlambdav();
+        auto wavelengthGrid = _mix->emissionWavelengthGrid();
+        const Array& inlambdav = wavelengthGrid->lambdav();
+        Range range = wavelengthGrid->wavelengthRange();
+        Array lambdav, pv, Pv;  // the normalized spectrum is not used here
         for (size_t m = firstIndex; m != firstIndex + numIndices; ++m)
         {
-            _Lv[m] = (_ms->continuumEmissionSpectrum(m, _h) * dlambdav).sum();
+            Array inpv = _ms->continuumEmissionSpectrum(m, _h);
+            _Lv[m] = NR::cdf<NR::interpolateLogLog>(lambdav, pv, Pv, inlambdav, inpv, range);
         }
     });
     ProcessManager::sumToAll(_Lv);
