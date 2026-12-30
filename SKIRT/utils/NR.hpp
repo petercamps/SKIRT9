@@ -340,11 +340,20 @@ public:
         return f1 + log(x / x1) / log(x2 / x1) * (f2 - f1);
     }
 
+    /** This function returns true if the given ratio of two positive values can be used in further
+        calculations. It returns false if the ratio has overflowed to infinity or underflowed to
+        zero, or is close to doing so, because the two values differ by hundreds of orders of
+        magnitude. This happens, for example, for the emission by very cold material at two
+        consecutive wavelengths on the steep side of the spectrum. In that case, the logarithm of
+        the ratio must be calculated as the difference between the logarithms of the two values. */
+    static bool isRegularRatio(double ratio) { return ratio > 1e-300 && ratio < 1e300; }
+
     /** This function computes the interpolated value of a one-dimensional function, given its
         values at the edges of an interval. The coordinates on both axes are interpolated
         logarithmically, and thus all arguments must have positive values. If the function values
         \f$f(x_1)\f$ and/or \f$f(x_2)\f$ are not positive, the function returns zero. The other
-        values are not verified. */
+        values are not verified. The result is correct even if the ratio of the function values is
+        too large or too small to be represented as a floating point number. */
     static double interpolateLogLog(double x, double x1, double x2, double f1, double f2)
     {
         if (f1 <= 0 || f2 <= 0)
@@ -353,7 +362,10 @@ public:
             if (x == x2) return f2;
             return 0;
         }
-        return f1 * exp(log(x / x1) / log(x2 / x1) * (log(f2 / f1)));
+        double t = log(x / x1) / log(x2 / x1);
+        double ratio = f2 / f1;
+        if (isRegularRatio(ratio)) return f1 * exp(t * log(ratio));
+        return exp((1. - t) * log(f1) + t * log(f2));
     }
 
     /** This template function returns the interpolated function value \f$y(x)\f$ given a value
@@ -545,7 +557,12 @@ public:
         \int_{x_i}^{x_{i+1}} p_i \left(\frac{x}{x_i}\right)^{\alpha_i}\mathrm{d}x = p_i x_i
         \;\mathrm{gln}\left(-\alpha_i, \frac{x_{i+1}}{x_i}\right) \f] where \f$\mathrm{gln}(a,x)\f$
         is the generalized logarithm defined in the description of the SpecialFunctions::gln()
-        function. */
+        function.
+
+        If the ratio \f$p_{i+1}/p_i\f$ is too large or too small to be represented as a floating
+        point number (see the isRegularRatio() function), the area is instead calculated as \f[
+        \int_{x_i}^{x_{i+1}} p(x)\,\mathrm{d}x = \frac{p_{i+1}\,x_{i+1}-p_i\,x_i}{\alpha_i+1},
+        \quad\mathrm{with}\; \alpha_i = \frac{\ln p_{i+1}-\ln p_i} {\ln(x_{i+1}/x_i)}. \f] */
     static double cdf2(bool loglog, const Array& xv, Array& pv, Array& Pv);
 };
 

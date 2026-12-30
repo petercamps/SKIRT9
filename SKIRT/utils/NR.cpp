@@ -37,8 +37,18 @@ double NR::cdf2(bool loglog, const Array& xv, Array& pv, Array& Pv)
         }
         else if (pv[i] > 0 && pv[i + 1] > 0)
         {
-            double alpha = log(pv[i + 1] / pv[i]) / log(xv[i + 1] / xv[i]);
-            area = pv[i] * xv[i] * SpecialFunctions::gln(-alpha, xv[i + 1] / xv[i]);
+            double ratio = pv[i + 1] / pv[i];
+            if (isRegularRatio(ratio))
+            {
+                double alpha = log(ratio) / log(xv[i + 1] / xv[i]);
+                area = pv[i] * xv[i] * SpecialFunctions::gln(-alpha, xv[i + 1] / xv[i]);
+            }
+            else
+            {
+                // the value of alpha is far from -1 because the pdf values differ by hundreds of orders of magnitude
+                double alpha = (log(pv[i + 1]) - log(pv[i])) / log(xv[i + 1] / xv[i]);
+                area = (pv[i + 1] * xv[i + 1] - pv[i] * xv[i]) / (alpha + 1.);
+            }
         }
         Pv[i + 1] = Pv[i] + area;
     }

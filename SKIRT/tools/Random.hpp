@@ -161,7 +161,7 @@ public:
         Consider the pdf values \f$p_i\f$ and \f$p_{i+1}\f$ at two consecutive grid points
         \f$x_i\f$ and \f$x_{i+1}\f$. Assuming power-law behavior, the pdf between these two grid
         points can be written as \f[ p(x) = p_i \left(\frac{x}{x_i}\right)^{\alpha_i},
-        \quad\mathrm{with}\; \alpha_i = \frac{\ln p_{i+1}/\ln p_i}{\ln x_{i+1}/\ln x_i} \f]
+        \quad\mathrm{with}\; \alpha_i = \frac{\ln(p_{i+1}/p_i)}{\ln(x_{i+1}/x_i)} \f]
 
         With \f$\mathcal{X}\f$ a random deviate for which \f$P_i\leq\mathcal{X}\leq P_{i+1}\f$
         happens to be true, we thus need to invert the relation \f[ \mathcal{X}-P_i = \int_{x_i}^x
@@ -170,7 +170,15 @@ public:
         \f[x = x_i \;\mathrm{gexp}\left(-\alpha_i, \frac{\mathcal{X}-P_i}{p_i x_i}\right)\f]
         where \f$\mathrm{gln}(a,x)\f$ is the generalized logarithm and \f$\mathrm{gexp}(a,x)\f$ the
         generalized exponential, defined in the description of respectively the
-        SpecialFunctions::gln() and SpecialFunctions::gexp() functions. */
+        SpecialFunctions::gln() and SpecialFunctions::gexp() functions.
+
+        If the ratio \f$p_{i+1}/p_i\f$ is too large or too small to be represented as a floating
+        point number (see the NR::isRegularRatio() function), the function calculates
+        \f$\alpha_i\f$ from the difference between the logarithms of \f$p_{i+1}\f$ and
+        \f$p_i\f$. It then uses \f[x = x_k \left(1 + (\alpha_i+1)
+        \,\frac{\mathcal{X}-P_k}{p_k x_k}\right)^{1/(\alpha_i+1)},\f] where \f$k\f$ is the
+        index of the grid point with the largest pdf value, i.e. \f$k=i\f$ or \f$k=i+1\f$. For
+        \f$k=i\f$, this is the equation given above. */
     double cdfLogLog(const Array& xv, const Array& pv, const Array& Pv);
 
     //=================== Installing a temporary generator ===================

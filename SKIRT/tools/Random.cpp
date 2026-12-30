@@ -211,8 +211,19 @@ double Random::cdfLogLog(const Array& xv, const Array& pv, const Array& Pv)
 {
     double X = uniform();
     int i = NR::locateClip(Pv, X);
-    double alpha = log(pv[i + 1] / pv[i]) / log(xv[i + 1] / xv[i]);
-    return xv[i] * SpecialFunctions::gexp(-alpha, (X - Pv[i]) / (pv[i] * xv[i]));
+    double ratio = pv[i + 1] / pv[i];
+    if (NR::isRegularRatio(ratio))
+    {
+        double alpha = log(ratio) / log(xv[i + 1] / xv[i]);
+        return xv[i] * SpecialFunctions::gexp(-alpha, (X - Pv[i]) / (pv[i] * xv[i]));
+    }
+
+    // start from the grid point with the largest pdf value, because the other value may be zero after normalization;
+    // rounding errors can make the base of the power slightly negative or push the result outside of the interval
+    double q = 1. + (log(pv[i + 1]) - log(pv[i])) / log(xv[i + 1] / xv[i]);
+    int k = q > 0. ? i + 1 : i;
+    double base = max(0., 1. + q * (X - Pv[k]) / (pv[k] * xv[k]));
+    return std::clamp(xv[k] * pow(base, 1. / q), xv[i], xv[i + 1]);
 }
 
 //////////////////////////////////////////////////////////////////////

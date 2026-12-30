@@ -9,8 +9,8 @@
 #include "DisjointWavelengthGrid.hpp"
 #include "Indices.hpp"
 #include "MediumSystem.hpp"
+#include "NR.hpp"
 #include "ProbeFormBridge.hpp"
-#include "SpecialFunctions.hpp"
 #include "StringUtils.hpp"
 #include "Units.hpp"
 
@@ -73,17 +73,10 @@ void SecondaryDustLuminosityProbe::probe()
         // get the emmissivity spectrum for all dust in the cell with arbitrary normalization
         const Array& ev = ms->dustEmissionSpectrum(m);
 
-        // calculate the normalization factor, assuming logarithmic interpolation (see NR::cdf2(...))
-        double norm = 0.;
-        size_t n = ewlg.size() - 1;
-        for (size_t i = 0; i != n; ++i)
-        {
-            if (ev[i] > 0 && ev[i + 1] > 0)
-            {
-                double alpha = log(ev[i + 1] / ev[i]) / log(ewlg[i + 1] / ewlg[i]);
-                norm += ev[i] * ewlg[i] * SpecialFunctions::gln(-alpha, ewlg[i + 1] / ewlg[i]);
-            }
-        }
+        // calculate the normalization factor, assuming logarithmic interpolation
+        Array pv = ev;
+        Array Pv;
+        double norm = NR::cdf2(true, ewlg, pv, Pv);
 
         // determine the total dust luminosity volume density in the cell, adjusted with the normalization factor;
         // a cell without a volume does not emit

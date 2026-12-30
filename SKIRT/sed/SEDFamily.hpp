@@ -47,8 +47,14 @@ public:
         returned by the parameterInfo() function; if not the behavior is undefined.
 
         The resulting wavelength grid is constructed into \em lambdav, the corresponding pdf into
-        \em pv, and the corresponding cdf into \em Yv. The function returns the normalization
-        factor, i.e. the value of Pv[n] before normalization. */
+        \em pv, and the corresponding cdf into \em Pv. The function returns the normalization
+        factor, i.e. the value of Pv[n] before normalization.
+
+        Clients sample random wavelengths from these distributions using the Random::cdfLogLog()
+        function, which assumes that the pdf behaves as a power law between any two wavelength grid
+        points. The cdf must therefore be calculated by integrating that same power law for each
+        interval, for example by calling the NR::cdf2() function with a value of true for its \em
+        loglog argument. */
     virtual double cdf(Array& lambdav, Array& pv, Array& Pv, Range wavelengthRange, const Array& parameters) const = 0;
 };
 
