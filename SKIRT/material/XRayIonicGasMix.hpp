@@ -302,8 +302,10 @@ class PhotonPacket;
     a &= \frac{\lambda_0\,\Gamma}{4\sqrt{2}\,\pi\,v_\mathrm{th}},
     \end{aligned} \f]
     with \f$V(a,x)\f$ the Voigt profile, \f$\lambda_0\f$ the rest-frame transition wavelength,
-    \f$A\f$ the Einstein A coefficient, \f$g=2J_\mathrm{upper}+1\f$ the statistical weight of the
-    upper level, \f$v_\mathrm{th}\f$ the thermal velocity, and \f$\Gamma\f$ the natural line width.
+    \f$A\f$ the Einstein A coefficient,
+    \f$g=(2J_\mathrm{upper}+1)/(2J_\mathrm{lower}+1)\f$ the ratio of the statistical weights of the
+    upper and lower levels, \f$v_\mathrm{th}\f$ the thermal velocity, and \f$\Gamma\f$ the
+    natural line width.
 
     Resonant scattering in an electric-dipole transition is described as a linear
     combination of an isotropic and a dipole M\"{u}ller matrix. The relative weights

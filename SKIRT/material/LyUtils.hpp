@@ -52,8 +52,9 @@ class Random;
     velocity-weighted scattering cross section \f$\sigma(x)\f$ as a function of the dimensionless
     photon frequency \f$x\f$: \f[ \sigma(x) = \sigma_0\,H(a,x) \f] where the cross section at the
     line center \f$\sigma_0\f$ is given by \f[ \sigma_0 = \frac{g\,\lambda_0^3\,A}{8\,\pi^{3/2}\,
-    v_\mathrm{th}}, \f] with \f$g\f$ the statistical weight of the upper level and \f$A\f$ the
-    Einstein A-coefficient of the transition; the Voigt parameter \f$a\f$ is given by \f[ a =
+    v_\mathrm{th}}, \f] with \f$g=g_\mathrm{upper}/g_\mathrm{lower}\f$ the ratio of the statistical
+    weights of the upper and lower levels and \f$A\f$ the Einstein A-coefficient of the
+    transition; the Voigt parameter \f$a\f$ is given by \f[ a =
     \frac{\lambda_0\,\Gamma}{4\pi\,v_\mathrm{th}} \f] with \f$\Gamma\f$ the natural line width; and
     the Voigt function \f$H(a,x)\f$ is defined and evaluated by the VoigtProfile class, which also
     provides the sampling algorithm used below.
@@ -93,12 +94,15 @@ namespace LyUtils
 {
     /** This function returns the resonant scattering cross section \f$\sigma(\lambda)\f$ for a
         single transition, given the photon wavelength \em lambda in the local gas rest frame, the
-        transition's rest-frame central wavelength \em center, Einstein A-coefficient \em A, and
-        upper-level statistical weight \em g, and the Doppler width \em vth and Voigt parameter
-        \em a corresponding to the gas temperature and the mass of the scattering ion, all as
-        defined in the documentation above. The \em vth argument must be the Doppler width
-        \f$\sqrt{2k_\mathrm{B}T/m}\f$, not the thermal velocity \f$\sqrt{k_\mathrm{B}T/m}\f$, and
-        \em a must be constructed using that same \em vth (see the documentation above). */
+        transition's rest-frame central wavelength \em center and Einstein A-coefficient \em A, the
+        ratio \em g of the statistical weights of the upper and lower levels, and the Doppler width
+        \em vth and Voigt parameter \em a corresponding to the gas temperature and the mass of the
+        scattering ion, all as defined in the documentation above. For levels with total angular
+        momentum \f$J\f$, the value of \em g is
+        \f$(2J_\mathrm{upper}+1)/(2J_\mathrm{lower}+1)\f$. The \em vth argument must be the
+        Doppler width \f$\sqrt{2k_\mathrm{B}T/m}\f$, not the thermal velocity
+        \f$\sqrt{k_\mathrm{B}T/m}\f$, and \em a must be constructed using that same \em vth (see
+        the documentation above). */
     double section(double lambda, double center, double vth, double A, double a, double g);
 
     /** This function draws a random ion velocity as seen by an incoming photon resonant with a
