@@ -9,7 +9,6 @@
 #include "DisjointWavelengthGrid.hpp"
 #include "FatalError.hpp"
 #include "GasContinuumEmission.hpp"
-#include "GasLineEmission.hpp"
 #include "HistoryScope.hpp"
 #include "Log.hpp"
 #include "MaterialState.hpp"
@@ -24,35 +23,35 @@
 
 namespace
 {
-    // Minimum ionization parameter for emission: cells with logU <= this get T = _minTEmit
+    // Minimum ionization parameter for emission: cells with logU <= this get T = minTEmit
     // in updateTemperatureFromStab() and are also directly gated in emissionSpectrum().
-    constexpr double _minLogUEmit = -6.50;
+    constexpr double minLogUEmit = -6.50;
 
     // Temperature floor [K] applied to cells below the logU emission gate
-    constexpr double _minTEmit = 300.0;
+    constexpr double minTEmit = 300.0;
 
-    // Log-space floor for logU and logR2..logR5: uninitialised cells sit here, and computed
-    // values are clamped here. "At the floor" is detected with `value <= _logFloor`.
-    constexpr double _logFloor = -99.0;
+    // Log-space floor for logU and logR2..logR5: uninitialized cells sit here, and computed
+    // values are clamped here. "At the floor" is detected with `value <= logFloor`.
+    constexpr double logFloor = -99.0;
 
     // Half-width in logU of the range in which the standard and transition tables are blended, on either side of their
     // common edge; the value belongs to the tables
     constexpr double transitionBlendWidth = 0.3;
 
     // Solar reference metallicity (GASS10).
-    constexpr double _solarZ = 0.014;
+    constexpr double solarZ = 0.014;
 
     // Solar abundances (GASS10) for Z-scaling of metal emission.
     // Order: C, N, O, Ne, Mg, Si, S, Fe.
-    constexpr double _solarAbundances[8] = {2.69e-4, 6.76e-5, 4.90e-4, 8.51e-5, 3.98e-5, 3.24e-5, 1.32e-5, 3.16e-5};
+    constexpr double solarAbundances[8] = {2.69e-4, 6.76e-5, 4.90e-4, 8.51e-5, 3.98e-5, 3.24e-5, 1.32e-5, 3.16e-5};
 
     // Per-element gas-phase depletion factors following Gunasekera et al. (2023): the
     // Jenkins (2009) depletion pattern (Table 4) evaluated at F* = 0.5, with no depletion
-    // applied to sulphur. These multiply the solar abundance pattern in
+    // applied to sulfur. These multiply the solar abundance pattern in
     // buildPerCellAbundances so that the analytical ionization and line-emission step
     // uses the same gas-phase composition that Cloudy used when the temperature and
-    // opacity tables were generated. Order matches _solarAbundances.
-    constexpr double _gunasekeraDepletion[8] = {
+    // opacity tables were generated. Order matches solarAbundances.
+    constexpr double gunasekeraDepletion[8] = {
         0.688023,  // C  : J09 F*=0.5
         0.778037,  // N  : J09 F*=0.5
         0.753442,  // O  : J09 F*=0.5
@@ -102,8 +101,8 @@ namespace
     // ionFracsIndex = -1 means store the electron number density (in SI units) instead.
     struct IonFracDiagEntry
     {
-        int ionFracsIndex;
-        const char* name;
+        int ionFracsIndex{-1};
+        const char* name{nullptr};
     };
     constexpr IonFracDiagEntry ionFracDiagTable[] = {
         {1, "x_HII"},    // H+ fraction
@@ -121,9 +120,9 @@ namespace
     // iteration history. The global mean is then sum(x_ion * n_HII * V) / sum(n_HII * V).
     struct IonFracAggEntry
     {
-        int ionFracsIndex;
-        const char* name;       // the description of the state variable
-        const char* shortName;  // the short name of the state variable
+        int ionFracsIndex{0};
+        const char* name{nullptr};       // the description of the state variable
+        const char* shortName{nullptr};  // the short name of the state variable
     };
     constexpr IonFracAggEntry ionFracAggTable[] = {
         {13, "nHII_weighted_x_NII", "nHII_x_NII"},
@@ -133,8 +132,9 @@ namespace
     constexpr int numIonFracAggs = sizeof(ionFracAggTable) / sizeof(ionFracAggTable[0]);
 
     // ----- Abundance helpers (mass-preserving Gutkin compensation) -----
-    // Element-mass-per-H at solar pattern: m_X * n_X/n_H using GASS10 _solarAbundances values.
-    // Atomic masses (u) for {C, N, O, Ne, Mg, Si, S, Fe}: {12.011, 14.007, 15.999, 20.180, 24.305, 28.085, 32.065, 55.845}.
+    // Element-mass-per-H at solar pattern: m_X * n_X/n_H using GASS10 solarAbundances values.
+    // Atomic masses (u) for {C, N, O, Ne, Mg, Si, S, Fe}:
+    // {12.011, 14.007, 15.999, 20.180, 24.305, 28.085, 32.065, 55.845}.
     // C=12.011*2.69e-4, N=14.007*6.76e-5, ..., Fe=55.845*3.16e-5. Computed once in C++17 constexpr.
     constexpr double mCSol = 12.011 * 2.69e-4;
     constexpr double mNSol = 14.007 * 6.76e-5;
@@ -150,7 +150,7 @@ namespace
     // Gutkin+2016 mass-preserving compensation factor: scales all metals by g so that
     // total Z = solar*Zfrac*mTotSol is preserved when N and C are perturbed by 10^dN, 10^dC.
     // At dN=dC=0, g=1 exactly.
-    inline double gutkinCompensation(double dN, double dC)
+    double gutkinCompensation(double dN, double dC)
     {
         return mTotSol / (mNSol * std::pow(10.0, dN) + mCSol * std::pow(10.0, dC) + mRestSol);
     }
@@ -158,7 +158,7 @@ namespace
     // Gutkin+2016 He enrichment: Y(Z) = 0.2485 + 1.7756 Z; returns n_He/n_H number ratio.
     // Matches the He prescription baked into the multiZ stab generation (see
     // ~/dig_multiZ_stab_pipeline/src/stab_generation/create_stab_compact.py:_he_abundance).
-    inline double gutkinHeliumAbundance(double Z)
+    double gutkinHeliumAbundance(double Z)
     {
         const double Y = 0.2485 + 1.7756 * Z;
         const double X = 1.0 - Y - Z;
@@ -178,13 +178,20 @@ namespace
 
 ////////////////////////////////////////////////////////////////////
 
-// out-of-line definition of the ReemissionData type forward-declared in the header (see there for
-// why): none of its details are needed outside this translation unit
+// out-of-line definitions of the ReemissionData and ReemissionWeights types forward-declared in the header
+// (see there for why): none of their details are needed outside this translation unit
+
 struct DiffuseIonizedGasMix::ReemissionData
 {
-    bool valid = false;
-    double probabilities[numReemissionChannels];
-    double pHabs;  // Probability of H absorption vs He
+    bool valid{false};
+    std::array<double, numReemissionChannels> probabilities{};
+    double pHabs{0.};  // Probability of H absorption vs He
+};
+
+struct DiffuseIonizedGasMix::ReemissionWeights
+{
+    std::array<double, numReemissionChannels> weights{};  // the weight of each channel
+    double total{0.};                                     // the sum of the weights
 };
 
 ////////////////////////////////////////////////////////////////////
@@ -199,7 +206,7 @@ void DiffuseIonizedGasMix::setupSelfBefore()
     _useTabulatedOpacity = useCloudyTemperature() && useCloudyOpacity();
 
     // Load temperature STAB tables if enabled (multiZ: Standard gains a delta_id axis,
-    // Transition stays on the centre slice).
+    // Transition stays on the center slice).
     if (useCloudyTemperature())
     {
         _standardTemperatureTable.open(this, "DiffuseIonizedGas5Bin_Standard_multiZ_Temperature",
@@ -222,7 +229,7 @@ void DiffuseIonizedGasMix::setupSelfBefore()
     }
 
     // Load opacity STAB tables if enabled (tag-subsampled, K tags in lambda axis;
-    // multiZ: Standard carries a delta_id axis, Transition uses only the centre slice).
+    // multiZ: Standard carries a delta_id axis, Transition uses only the center slice).
     if (_useTabulatedOpacity)
     {
         _standardOpacityTable.open(this, "DiffuseIonizedGas5Bin_Standard_multiZ_Opacity",
@@ -234,7 +241,7 @@ void DiffuseIonizedGasMix::setupSelfBefore()
     }
 
     // Load DeltaMap table whenever the multiZ stabs are in use, and build the dN/dC cross
-    // axes for separable bracket+linterp reconstruction. _deltaIdCentre is the delta_id of the
+    // axes for separable bracket+linterp reconstruction. _deltaIdCenter is the delta_id of the
     // (dN=0, dC=0) slice; _dNAxisValues holds the sorted dN grid (with corresponding
     // delta_id indices in _dNAxisDeltaIds), and similarly for dC.
     if (useCloudyTemperature())
@@ -247,7 +254,7 @@ void DiffuseIonizedGasMix::setupSelfBefore()
             throw FATALERROR("DeltaMap table 'DiffuseIonizedGas5Bin_Standard_multiZ_DeltaMap' is empty or has "
                              "mismatched delta_N/delta_C lengths");
 
-        // Treat anything within eps of zero as "exactly on the centre axis". DELTA_SAMPLES
+        // Treat anything within eps of zero as "exactly on the center axis". DELTA_SAMPLES
         // values are written exactly, but floating-point round-trips through PTS storage
         // can introduce sub-ULP noise.
         constexpr double eps = 1e-9;
@@ -257,14 +264,14 @@ void DiffuseIonizedGasMix::setupSelfBefore()
         {
             const double dN = _deltaNMapTable.valueAtIndices(static_cast<size_t>(deltaId));
             const double dC = _deltaCMapTable.valueAtIndices(static_cast<size_t>(deltaId));
-            if (std::abs(dN) < eps && std::abs(dC) < eps) _deltaIdCentre = deltaId;
+            if (std::abs(dN) < eps && std::abs(dC) < eps) _deltaIdCenter = deltaId;
             if (std::abs(dC) < eps) dNcandidates.emplace_back(dN, deltaId);
             if (std::abs(dN) < eps) dCcandidates.emplace_back(dC, deltaId);
         }
 
-        if (_deltaIdCentre < 0)
+        if (_deltaIdCenter < 0)
             throw FATALERROR(
-                "DeltaMap table 'DiffuseIonizedGas5Bin_Standard_multiZ_DeltaMap': no centre entry (dN=0, dC=0) found");
+                "DeltaMap table 'DiffuseIonizedGas5Bin_Standard_multiZ_DeltaMap': no center entry (dN=0, dC=0) found");
         if (dNcandidates.size() < 2)
             throw FATALERROR("DeltaMap table 'DiffuseIonizedGas5Bin_Standard_multiZ_DeltaMap': dN axis has fewer than "
                              "2 grid points");
@@ -295,7 +302,7 @@ void DiffuseIonizedGasMix::setupSelfBefore()
 
         log->info("Stab dN cross: [" + StringUtils::toString(_stabDNmin, 'f', 2) + ", "
                   + StringUtils::toString(_stabDNmax, 'f', 2) + "] dex (" + std::to_string(_dNAxisValues.size())
-                  + " points), centre delta_id = " + std::to_string(_deltaIdCentre));
+                  + " points), center delta_id = " + std::to_string(_deltaIdCenter));
         log->info("Stab dC cross: [" + StringUtils::toString(_stabDCmin, 'f', 2) + ", "
                   + StringUtils::toString(_stabDCmax, 'f', 2) + "] dex (" + std::to_string(_dCAxisValues.size())
                   + " points)");
@@ -366,10 +373,7 @@ void DiffuseIonizedGasMix::setupSelfBefore()
     {
         auto config = find<Configuration>();
         auto* rfWavelengthGrid = config->radiationFieldWLG();
-        Array rfLambdav, rfDlambdav;
-        rfLambdav = rfWavelengthGrid->lambdav();
-        rfDlambdav = rfWavelengthGrid->dlambdav();
-        _emissionSolver.initialize(rfLambdav, rfDlambdav);
+        _emissionSolver.initialize(rfWavelengthGrid->lambdav(), rfWavelengthGrid->dlambdav());
         _emissionSolver.initializeOpacityGrid(_opacityWavelengthGrid);
 
         // Assign each radiation field bin to the energy bin that holds its characteristic wavelength. The stored
@@ -386,9 +390,10 @@ void DiffuseIonizedGasMix::setupSelfBefore()
                    + StringUtils::toString(rfWavelengthGrid->leftBorder(ell) * 1e6, 'g', 7) + "-"
                    + StringUtils::toString(rfWavelengthGrid->rightBorder(ell) * 1e6, 'g', 7) + " micron";
         };
-        const double binLowWl[5] = {_lambdaBin2, _lambdaBin3, _lambdaBin4, _lambdaBin5, _lambdaBin6};
-        const double binHighWl[5] = {_lambdaBin1, _lambdaBin2, _lambdaBin3, _lambdaBin4, _lambdaBin5};
-        const double boundaries[6] = {_lambdaBin1, _lambdaBin2, _lambdaBin3, _lambdaBin4, _lambdaBin5, _lambdaBin6};
+        const std::array<double, 5> binLowWl = {_lambdaBin2, _lambdaBin3, _lambdaBin4, _lambdaBin5, _lambdaBin6};
+        const std::array<double, 5> binHighWl = {_lambdaBin1, _lambdaBin2, _lambdaBin3, _lambdaBin4, _lambdaBin5};
+        const std::array<double, 6> boundaries = {_lambdaBin1, _lambdaBin2, _lambdaBin3,
+                                                  _lambdaBin4, _lambdaBin5, _lambdaBin6};
         static constexpr double boundariesRyd[6] = {energyBin1Ryd, energyBin2Ryd, energyBin3Ryd,
                                                     energyBin4Ryd, energyBin5Ryd, energyBin6Ryd};
         for (int ell = 0; ell < rfWavelengthGrid->numBins(); ell++)
@@ -565,7 +570,7 @@ void DiffuseIonizedGasMix::setupSelfBefore()
                                                  .named(ionFracAggTable[i].shortName)
                                                  .aggregated(FirstIonFraction + i)));
 
-    // Per-cell metal abundance slots (only in PerCell mode). Order matches _solarAbundances
+    // Per-cell metal abundance slots (only in PerCell mode). Order matches solarAbundances
     // and parameterInfo() snapshot columns: C, N, O, Ne, Mg, Si, S, Fe (number ratios n_X/n_H).
     if (abundanceMode() == AbundanceMode::PerCell)
     {
@@ -636,7 +641,7 @@ vector<SnapshotParameter> DiffuseIonizedGasMix::parameterInfo() const
     if (!useCloudyTemperature()) result.push_back(SnapshotParameter::temperature());
     if (abundanceMode() == AbundanceMode::PerCell)
     {
-        // 8 metal number ratios n_X/n_H, dimensionless. Order MUST match _solarAbundances:
+        // 8 metal number ratios n_X/n_H, dimensionless. Order MUST match solarAbundances:
         // C, N, O, Ne, Mg, Si, S, Fe.
         result.push_back(SnapshotParameter::custom("n_C/n_H number ratio"));
         result.push_back(SnapshotParameter::custom("n_N/n_H number ratio"));
@@ -708,11 +713,11 @@ void DiffuseIonizedGasMix::initializeSpecificState(MaterialState* state, const A
             // the stab cross. Outside-cross cells get endpoint-clamped T/kappa silently.
             // Counts are logged once at the first convergence check (see isSpecificStateConverged).
             constexpr double eps = 1e-30;
-            const double Zfrac = Z_cell / _solarZ;
+            const double Zfrac = Z_cell / solarZ;
             const double n_C_imported = _metalAbundances[0](state);
             const double n_N_imported = _metalAbundances[1](state);
-            const double dN_cell = std::log10(std::max(n_N_imported, eps) / std::max(_solarAbundances[1] * Zfrac, eps));
-            const double dC_cell = std::log10(std::max(n_C_imported, eps) / std::max(_solarAbundances[0] * Zfrac, eps));
+            const double dN_cell = std::log10(std::max(n_N_imported, eps) / std::max(solarAbundances[1] * Zfrac, eps));
+            const double dC_cell = std::log10(std::max(n_C_imported, eps) / std::max(solarAbundances[0] * Zfrac, eps));
             if (dN_cell < _stabDNmin || dN_cell > _stabDNmax) ++_numCellsOutOfCrossN;
             if (dC_cell < _stabDCmin || dC_cell > _stabDCmax) ++_numCellsOutOfCrossC;
             ++_numCellsPerCell;
@@ -733,11 +738,11 @@ void DiffuseIonizedGasMix::initializeSpecificState(MaterialState* state, const A
         _nHIonized(state) = n_H_init * (1.0 - minNeutralFraction);
 
         // Initialize radiation field parameters to defaults
-        _ionizationParameter(state) = _logFloor;
-        _logR2(state) = _logFloor;
-        _logR3(state) = _logFloor;
-        _logR4(state) = _logFloor;
-        _logR5(state) = _logFloor;
+        _ionizationParameter(state) = logFloor;
+        _logR2(state) = logFloor;
+        _logR3(state) = logFloor;
+        _logR4(state) = logFloor;
+        _logR5(state) = logFloor;
 
         // Initialize diagnostic ion fractions and aggregates to zero
         for (int i = 0; i < numIonFracDiags; ++i) _ionFracDiag[i](state) = 0.0;
@@ -788,17 +793,15 @@ UpdateStatus DiffuseIonizedGasMix::updateSpecificState(MaterialState* state, con
         constexpr double cm3PerM3 = 1e6;
         double nH_cgs = n_H / cm3PerM3;  // m^-3 -> cm^-3
         double T = _temperature(state);
-        double solverIonFracs[PhotoIonizationSolver::totalStages] = {};
+        PhotoIonizationSolver::IonFractions solverIonFracs{};
         bool hasSolverIonFracs = false;
 
         if (T > 0.)
         {
-            double metalAbundances[8];
-            buildPerCellAbundances(state, metalAbundances);
-
+            auto metalAbundances = buildPerCellAbundances(state);
             auto result =
                 _emissionSolver.solveIonizationAtFixedT(Jv, nH_cgs, He_abundance, metalAbundances, T, nullptr);
-            for (int s = 0; s < PhotoIonizationSolver::totalStages; ++s) solverIonFracs[s] = result.ionFracs[s];
+            solverIonFracs = result.ionFracs;
             hasSolverIonFracs = true;
 
             // H/He neutral fractions from the full solver
@@ -830,17 +833,17 @@ UpdateStatus DiffuseIonizedGasMix::updateSpecificState(MaterialState* state, con
         }
 
         // Pre-compute opacity arrays
-        precomputeOpacityArrays(state, hasSolverIonFracs ? solverIonFracs : nullptr);
+        precomputeOpacityArrays(state, hasSolverIonFracs ? &solverIonFracs : nullptr);
 
         // Update ionized H density for global convergence criterion
         _nHIonized(state) = n_H * (1.0 - _hNeutralFraction(state));
 
-        // Check per-cell convergence: cell fails if either T (relative change) or logU (change in dex) changed too much.
+        // Check per-cell convergence: cell fails if T (relative change) or logU (change in dex) changed too much.
         // Only check logU for cells above the emission floor; cells below have noisy logU
         // from MC noise but contribute zero emission, so their convergence is irrelevant.
         double newT = _temperature(state);
         double changeT = (oldT > 0.) ? std::abs(newT - oldT) / oldT : 0.;
-        bool logURelevant = (newLogU > _minLogUEmit);
+        bool logURelevant = (newLogU > minLogUEmit);
         double changeLogU = logURelevant ? std::abs(newLogU - oldLogU) : 0.;
 
         if (changeT > maxChangeInTemperature() || changeLogU > maxChangeInLogU())
@@ -855,7 +858,7 @@ UpdateStatus DiffuseIonizedGasMix::updateSpecificState(MaterialState* state, con
 ////////////////////////////////////////////////////////////////////
 
 bool DiffuseIonizedGasMix::isSpecificStateConverged(int /*numCells*/, int numUpdated, int numNotConverged,
-                                                    const HistoryScope& history) const
+                                                    HistoryScope history) const
 {
     // Calculate fraction of converged cells (0-1)
     // Use numUpdated instead of numCells to only count cells that contain material; when this
@@ -1178,8 +1181,8 @@ DiffuseIonizedGasMix::TableSelection DiffuseIonizedGasMix::selectTable(double lo
     // The tables share data only at their common edge, _transitionLogUMax (cached during setup), so blend
     // there and nowhere else. Below it Transition applies and clamps at its own
     // floor; Standard would clamp to the shared edge, handing near-neutral gas the
-    // opacity of gas at the ionised-neutral boundary. The opacity path is not gated
-    // by _minLogUEmit.
+    // opacity of gas at the ionized-neutral boundary. The opacity path is not gated
+    // by minLogUEmit.
     if (logU <= _transitionLogUMax - transitionBlendWidth) return TableSelection::Transition;
     if (logU > _transitionLogUMax + transitionBlendWidth) return TableSelection::Standard;
     return TableSelection::Blend;
@@ -1210,7 +1213,7 @@ Array DiffuseIonizedGasMix::emissionSpectrum(const MaterialState* state, const A
     Array emission(numWavelengths);
 
     if (state->numberDensity() <= 0.) return emission;
-    if (_ionizationParameter(state) <= _minLogUEmit) return emission;
+    if (_ionizationParameter(state) <= minLogUEmit) return emission;
 
     // Cell properties in CGS
     double T = _temperature(state);
@@ -1221,8 +1224,7 @@ Array DiffuseIonizedGasMix::emissionSpectrum(const MaterialState* state, const A
     double V_cm3 = state->volume() * 1e6;
 
     // Solve ion fractions from converged Jv + T
-    double metalAbundances[8];
-    buildPerCellAbundances(state, metalAbundances);
+    auto metalAbundances = buildPerCellAbundances(state);
 
     auto result = _emissionSolver.solveIonizationAtFixedT(Jv, nH, yHe, metalAbundances, T, nullptr);
 
@@ -1253,7 +1255,7 @@ Array DiffuseIonizedGasMix::lineEmissionSpectrum(const MaterialState* state, con
     Array luminosities(_numLines);
 
     if (state->numberDensity() <= 0.) return luminosities;
-    if (_ionizationParameter(state) <= _minLogUEmit) return luminosities;
+    if (_ionizationParameter(state) <= minLogUEmit) return luminosities;
 
     // Cell properties in CGS
     double T = _temperature(state);
@@ -1264,8 +1266,7 @@ Array DiffuseIonizedGasMix::lineEmissionSpectrum(const MaterialState* state, con
     double V_cm3 = state->volume() * 1e6;
 
     // Metal abundances per abundanceMode (SolarScaled: solar pattern * Zfrac * g; PerCell: snapshot)
-    double metalAbundances[8];
-    buildPerCellAbundances(state, metalAbundances);
+    auto metalAbundances = buildPerCellAbundances(state);
 
     // Solve ion fractions from converged Jv + T
     auto result = _emissionSolver.solveIonizationAtFixedT(Jv, nH, yHe, metalAbundances, T, nullptr);
@@ -1282,9 +1283,7 @@ Array DiffuseIonizedGasMix::lineEmissionSpectrum(const MaterialState* state, con
 
     // Gamma_HI for the Lyman-alpha P_B form, from the same Jv the solver was called with so that it
     // is consistent with the ion fractions just computed
-    double gamma[PhotoIonizationSolver::totalStages];
-    _emissionSolver.computePhotoionizationRates(Jv, gamma);
-    double gammaHI = gamma[0];
+    double gammaHI = _emissionSolver.computePhotoionizationRates(Jv)[0];
     const auto& registry = _gasLineEmission.lineRegistry();
 
     // collisional lines served by an atomic model: one level-population solve per species,
@@ -1338,34 +1337,32 @@ void DiffuseIonizedGasMix::updateTemperatureFromStab(MaterialState* state) const
     double logR5 = _logR5(state);
 
     // If all R values are invalid (at initial values) or ionization parameter below emission floor,
-    // set temperature to floor. emissionSpectrum() also gates on _minLogUEmit, keeping state consistent.
-    if ((logR2 <= _logFloor && logR3 <= _logFloor && logR4 <= _logFloor && logR5 <= _logFloor) || logU <= _minLogUEmit)
+    // set temperature to floor. emissionSpectrum() also gates on minLogUEmit, keeping state consistent.
+    if ((logR2 <= logFloor && logR3 <= logFloor && logR4 <= logFloor && logR5 <= logFloor) || logU <= minLogUEmit)
     {
-        _temperature(state) = _minTEmit;
+        _temperature(state) = minTEmit;
         return;
     }
 
-    // Determine which table(s) to use
-    TableSelection choice = selectTable(logU);
-    double logT = 0.0;
-
     // Standard temperature is reconstructed via bracket+linterp+separable on the dN/dC cross:
-    //   logT(dN, dC) = logT_dN(dN) + logT_dC(dC) - logT_centre.
-    // The Transition table has no delta_id axis (uses centre slice by construction).
-    const double centreDeltaId = static_cast<double>(_deltaIdCentre);
+    //   logT(dN, dC) = logT_dN(dN) + logT_dC(dC) - logT_center.
+    // The Transition table has no delta_id axis (uses center slice by construction).
+    const double centerDeltaId = static_cast<double>(_deltaIdCenter);
     double dN, dC;
     computeCellDeltas(state, dN, dC);
-    int dNlo, dNhi, dClo, dChi;
-    double wN, wC;
+    int dNlo = _deltaIdCenter, dNhi = _deltaIdCenter;
+    int dClo = _deltaIdCenter, dChi = _deltaIdCenter;
+    double wN = 0., wC = 0.;
     bracketDeltaAxis(dN, _dNAxisValues, _dNAxisDeltaIds, dNlo, dNhi, wN);
     bracketDeltaAxis(dC, _dCAxisValues, _dCAxisDeltaIds, dClo, dChi, wC);
 
-    auto stdTempSeparable = [&]() -> double {
+    auto stdTempSeparable = [this, Z, n_H, logU, logR2, logR3, logR4, logR5, centerDeltaId, dNlo, dNhi, wN, dClo, dChi,
+                             wC]() -> double {
         // each distinct delta_id slice is queried once and zero-weight terms are skipped
-        const double logT_ctr = _standardTemperatureTable(Z, n_H, logU, logR2, logR3, logR4, logR5, centreDeltaId);
-        auto logTAt = [this, Z, n_H, logU, logR2, logR3, logR4, logR5, centreDeltaId, logT_ctr](int id) {
+        const double logT_ctr = _standardTemperatureTable(Z, n_H, logU, logR2, logR3, logR4, logR5, centerDeltaId);
+        auto logTAt = [this, Z, n_H, logU, logR2, logR3, logR4, logR5, centerDeltaId, logT_ctr](int id) {
             const double d = static_cast<double>(id);
-            return d == centreDeltaId ? logT_ctr
+            return d == centerDeltaId ? logT_ctr
                                       : _standardTemperatureTable(Z, n_H, logU, logR2, logR3, logR4, logR5, d);
         };
         auto interpolate = [&logTAt](int lo, int hi, double w) {
@@ -1378,7 +1375,9 @@ void DiffuseIonizedGasMix::updateTemperatureFromStab(MaterialState* state) const
         return logT_dN + logT_dC - logT_ctr;
     };
 
-    switch (choice)
+    // Use the appropriate table(s)
+    double logT = 0.0;
+    switch (selectTable(logU))
     {
         case TableSelection::Standard: logT = stdTempSeparable(); break;
 
@@ -1406,13 +1405,11 @@ void DiffuseIonizedGasMix::updateTemperatureFromStab(MaterialState* state) const
 
 double DiffuseIonizedGasMix::calculateIonizationParameter(const Array& Jv, double nH) const
 {
-    /**
-     * Calculate ionization parameter directly from radiation field:
-     * U = (ionizing photon flux) / (n_H * c)
-     *
-     * Since we use step functions with energy conservation by construction,
-     * we can calculate U directly without Cloudy field reconstruction.
-     */
+    // Calculate ionization parameter directly from radiation field:
+    // U = (ionizing photon flux) / (n_H * c)
+    //
+    // Since we use step functions with energy conservation by construction,
+    // we can calculate U directly without Cloudy field reconstruction.
 
     constexpr double h = Constants::h();
     constexpr double c = Constants::c();
@@ -1437,7 +1434,7 @@ double DiffuseIonizedGasMix::calculateIonizationParameter(const Array& Jv, doubl
     }
 
     // If no ionizing radiation, return the sentinel value
-    if (numIonizingBins == 0) return _logFloor;
+    if (numIonizingBins == 0) return logFloor;
 
     // Calculate ionization parameter: U = phi / (n_H * c)
     if (nH < 1e-20) nH = 1e-20;  // Prevent division by zero
@@ -1447,15 +1444,12 @@ double DiffuseIonizedGasMix::calculateIonizationParameter(const Array& Jv, doubl
 
     // Apply reasonable bounds
     constexpr double maxLogU = 5.0;  // Very high ionization
-    logU = std::clamp(logU, _logFloor, maxLogU);
+    logU = std::clamp(logU, logFloor, maxLogU);
 
     return logU;
 }
 
 ////////////////////////////////////////////////////////////////////
-
-////////////////////////////////////////////////////////////////////
-// Helper functions for the diffuse reemision
 
 void DiffuseIonizedGasMix::interpolateReemissionSpectrum(int spectrumType, double temperature,
                                                          vector<double>& wavelengths,
@@ -1516,19 +1510,19 @@ double DiffuseIonizedGasMix::sampleFromTemperatureDependentSpectrum(int spectrum
 {
     // Cache the last (spectrumType, temperature) CDF so consecutive reemission events at
     // the same temperature reuse it instead of rebuilding it from STAB lookups.
-    thread_local int cachedSpectrumType = -1;
-    thread_local double cachedTemperature = 0.;
-    thread_local vector<double> cachedWavelengths;
-    thread_local vector<double> cachedCumulativeDist;
+    thread_local int t_cachedSpectrumType = -1;
+    thread_local double t_cachedTemperature = 0.;
+    thread_local vector<double> t_cachedWavelengths;
+    thread_local vector<double> t_cachedCumulativeDist;
 
-    if (spectrumType != cachedSpectrumType || temperature != cachedTemperature)
+    if (spectrumType != t_cachedSpectrumType || temperature != t_cachedTemperature)
     {
-        interpolateReemissionSpectrum(spectrumType, temperature, cachedWavelengths, cachedCumulativeDist);
-        cachedSpectrumType = spectrumType;
-        cachedTemperature = temperature;
+        interpolateReemissionSpectrum(spectrumType, temperature, t_cachedWavelengths, t_cachedCumulativeDist);
+        t_cachedSpectrumType = spectrumType;
+        t_cachedTemperature = temperature;
     }
-    const vector<double>& wavelengths = cachedWavelengths;
-    const vector<double>& cumulativeDist = cachedCumulativeDist;
+    const vector<double>& wavelengths = t_cachedWavelengths;
+    const vector<double>& cumulativeDist = t_cachedCumulativeDist;
 
     // Sample using inverse transform method
     double x = random->uniform();
@@ -1669,8 +1663,7 @@ int DiffuseIonizedGasMix::selectReemissionChannel(const MaterialState* state, do
         return -1;  // Absorption (no reemission)
     }
 
-    double weights[numReemissionChannels];
-    double total = reemissionChannelWeights(state, data, weights);
+    const auto [weights, total] = reemissionChannelWeights(state, data);
     if (total <= 0.)
     {
         return -1;  // Absorption (no reemission)
@@ -1694,8 +1687,8 @@ int DiffuseIonizedGasMix::selectReemissionChannel(const MaterialState* state, do
 
 ////////////////////////////////////////////////////////////////////
 
-double DiffuseIonizedGasMix::reemissionChannelWeights(const MaterialState* state, const ReemissionData& data,
-                                                      double weights[]) const
+DiffuseIonizedGasMix::ReemissionWeights DiffuseIonizedGasMix::reemissionChannelWeights(const MaterialState* state,
+                                                                                       const ReemissionData& data) const
 {
     // calculate on-the-spot absorption probability
     const double sqrtT_nH0 = std::sqrt(_temperature(state)) * _hNeutralFraction(state);
@@ -1708,6 +1701,8 @@ double DiffuseIonizedGasMix::reemissionChannelWeights(const MaterialState* state
     const double pLya = data.probabilities[ReemissionChannel::HeliumLyA];
 
     // weight of each channel (helium Lyman alpha photons are converted to hydrogen or two-photon reemission)
+    ReemissionWeights result;
+    auto& [weights, total] = result;
     weights[ReemissionChannel::Hydrogen] = data.pHabs * pH + pHe * pLya * pHots * pH;
     weights[ReemissionChannel::HeliumLyC] = pHe * data.probabilities[ReemissionChannel::HeliumLyC];
     weights[ReemissionChannel::HeliumNpEv] = pHe * data.probabilities[ReemissionChannel::HeliumNpEv];
@@ -1715,16 +1710,15 @@ double DiffuseIonizedGasMix::reemissionChannelWeights(const MaterialState* state
         pHe * (data.probabilities[ReemissionChannel::HeliumTPC] + pLya * (1. - pHots)) * heliumTpcHIonizingFraction;
     weights[ReemissionChannel::HeliumLyA] = 0.;
 
-    double total = 0.;
-    for (int i = 0; i < numReemissionChannels; ++i) total += weights[i];
+    for (double weight : weights) total += weight;
 
     // normalize if roundoff pushes the total above 1
     if (total > 1.)
     {
-        for (int i = 0; i < numReemissionChannels; ++i) weights[i] /= total;
+        for (double& weight : weights) weight /= total;
         total = 1.;
     }
-    return total;
+    return result;
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -1756,8 +1750,6 @@ double DiffuseIonizedGasMix::sampleHeliumTwoPhotonContinuum(double temperature) 
 
 ////////////////////////////////////////////////////////////////////
 
-////////////////////////////////////////////////////////////////////
-
 void DiffuseIonizedGasMix::calculate5BinRatioParameters(const Array& Jv, double& logR2, double& logR3, double& logR4,
                                                         double& logR5) const
 {
@@ -1765,14 +1757,13 @@ void DiffuseIonizedGasMix::calculate5BinRatioParameters(const Array& Jv, double&
     // with J_i the average intensity in bin i
 
     // Initialize ratios to the sentinel value; STAB will clamp valid ratios into bounds.
-    logR2 = _logFloor;
-    logR3 = _logFloor;
-    logR4 = _logFloor;
-    logR5 = _logFloor;
+    logR2 = logFloor;
+    logR3 = logFloor;
+    logR4 = logFloor;
+    logR5 = logFloor;
 
     // Calculate bin averages
-    double binAverages[5];
-    calculateBinAverages(Jv, binAverages);
+    const auto binAverages = calculateBinAverages(Jv);
 
     // Calculate energy content in each bin for validation
     static constexpr double binWidths[5] = {
@@ -1784,7 +1775,7 @@ void DiffuseIonizedGasMix::calculate5BinRatioParameters(const Array& Jv, double&
     };
 
     double totalEnergy = 0.0;
-    double binEnergies[5];
+    std::array<double, 5> binEnergies{};
     for (int i = 0; i < 5; i++)
     {
         binEnergies[i] = binAverages[i] * binWidths[i];
@@ -1796,7 +1787,7 @@ void DiffuseIonizedGasMix::calculate5BinRatioParameters(const Array& Jv, double&
     constexpr double minSignificantIntensity = 1e-99;
 
     // Check if bins are significant
-    bool isSignificantBin[5];
+    std::array<bool, 5> isSignificantBin{};
     for (int i = 0; i < 5; i++)
     {
         double energyFraction = (totalEnergy > 0.0) ? (binEnergies[i] / totalEnergy) : 0.0;
@@ -1842,21 +1833,20 @@ void DiffuseIonizedGasMix::calculate5BinRatioParameters(const Array& Jv, double&
 
 ////////////////////////////////////////////////////////////////////
 
-void DiffuseIonizedGasMix::calculateBinAverages(const Array& Jv, double* binAverages) const
+std::array<double, 5> DiffuseIonizedGasMix::calculateBinAverages(const Array& Jv) const
 {
-    /**
-     * Calculate bin averages for the 5-bin method.
-     * Bin 1: 1.0 - 1.80 Ryd
-     * Bin 2: 1.8 - 2.58 Ryd
-     * Bin 3: 2.58 - 3.52 Ryd
-     * Bin 4: 3.52 - 4.00 Ryd
-     * Bin 5: 4.00 - 6.00 Ryd
-     */
+    // Calculate bin averages for the 5-bin method.
+    // Bin 1: 1.0 - 1.80 Ryd
+    // Bin 2: 1.8 - 2.58 Ryd
+    // Bin 3: 2.58 - 3.52 Ryd
+    // Bin 4: 3.52 - 4.00 Ryd
+    // Bin 5: 4.00 - 6.00 Ryd
 
     // Jv holds the mean intensity over each radiation field bin, so the average over an energy bin is the
     // width-weighted mean over the radiation field bins assigned to it during setup.
     // An energy bin without radiation field bins gets the minimal value.
     auto rfwlg = find<Configuration>()->radiationFieldWLG();
+    std::array<double, 5> binAverages{};
     for (int bin = 0; bin < 5; bin++)
     {
         double sum = 0.;
@@ -1864,6 +1854,7 @@ void DiffuseIonizedGasMix::calculateBinAverages(const Array& Jv, double* binAver
         double average = _energyBinRFWidth[bin] > 0. ? sum / _energyBinRFWidth[bin] : 0.;
         binAverages[bin] = std::max(average, 1e-99);
     }
+    return binAverages;
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -2004,7 +1995,8 @@ void DiffuseIonizedGasMix::initializeOpacityWavelengthGrid()
 
 ////////////////////////////////////////////////////////////////////
 
-void DiffuseIonizedGasMix::precomputeOpacityArrays(MaterialState* state, const double* solverIonFracs) const
+void DiffuseIonizedGasMix::precomputeOpacityArrays(MaterialState* state,
+                                                   const PhotoIonizationSolver::IonFractions* solverIonFracs) const
 {
     // grid points beyond the ionizing range hold zero opacity and are not stored
     const int numWavelengths = _numIonizingOpacityPoints;
@@ -2021,7 +2013,8 @@ void DiffuseIonizedGasMix::precomputeOpacityArrays(MaterialState* state, const d
 
     // Scale down opacity for cells below the table's minimum density
     // to avoid an over-opaque medium at low densities (StoredTable clamps to boundary)
-    // At higher densities, the opacity table is held flat for consistency with the emission tables (see the class docstring).
+    // At higher densities, the opacity table is held flat for consistency with the emission tables
+    // (see the class documentation).
     double densityScalingFactor = 1.0;
     if (_useTabulatedOpacity && n_H < _nHMinOpacity)
     {
@@ -2032,26 +2025,26 @@ void DiffuseIonizedGasMix::precomputeOpacityArrays(MaterialState* state, const d
     // floor value and the lines are switched off), the table lookup would clamp to the edge of the table, which
     // describes partly ionized gas. These cells use the analytical opacity from the ion fractions of the
     // ionization-balance solver instead, as do all cells when the Cloudy opacity is not used.
-    const bool useAnalyticalOpacity = !_useTabulatedOpacity || logU <= _minLogUEmit;
+    const bool useAnalyticalOpacity = !_useTabulatedOpacity || logU <= minLogUEmit;
 
     // The analytical opacity uses the ion fractions of the ionization-balance solution of this state update;
     // without a solution (zero temperature) the opacity stays zero
-    double analyticalAbundances[8] = {};
+    PhotoIonizationSolver::MetalAbundances analyticalAbundances{};
     double nH_cgs_opacity = 0.;
     const bool analyticalOpacityReady = useAnalyticalOpacity && solverIonFracs;
     if (analyticalOpacityReady)
     {
         nH_cgs_opacity = n_H / 1e6;  // m^-3 to cm^-3
         // Per-cell abundances per abundanceMode (SolarScaled: solar * Zfrac * g; PerCell: snapshot).
-        buildPerCellAbundances(state, analyticalAbundances);
+        analyticalAbundances = buildPerCellAbundances(state);
     }
 
     // dN/dC bracket+weights for the Standard opacity reconstruction. Cell-level (independent
     // of wavelength), so cache once outside the loop. Only used when the Standard table is
     // queried (TableSelection::Standard or Blend); the Transition table has no delta_id axis.
-    const double centreDeltaId = static_cast<double>(_deltaIdCentre);
-    int dNlo = _deltaIdCentre, dNhi = _deltaIdCentre;
-    int dClo = _deltaIdCentre, dChi = _deltaIdCentre;
+    const double centerDeltaId = static_cast<double>(_deltaIdCenter);
+    int dNlo = _deltaIdCenter, dNhi = _deltaIdCenter;
+    int dClo = _deltaIdCenter, dChi = _deltaIdCenter;
     double wN = 0., wC = 0.;
     if (!useAnalyticalOpacity)
     {
@@ -2081,8 +2074,7 @@ void DiffuseIonizedGasMix::precomputeOpacityArrays(MaterialState* state, const d
             // if data is invalid, leave probReemission at its 0 default
             if (data.valid)
             {
-                double weights[numReemissionChannels];
-                probReemission = reemissionChannelWeights(state, data, weights);
+                probReemission = reemissionChannelWeights(state, data).total;
             }
         }
 
@@ -2097,18 +2089,18 @@ void DiffuseIonizedGasMix::precomputeOpacityArrays(MaterialState* state, const d
                 double logR5 = _logR5(state);
                 double Z = _metallicity(state);
 
-                TableSelection choice = selectTable(logU);
                 // Standard opacity reconstructed via bracket+linterp+separable on the dN/dC
-                // cross. Linear blend in log-kappa to keep the (smooth in log) opacity behaviour:
-                //   log10(kappa)(dN, dC) = log10(kappa_dN(dN)) + log10(kappa_dC(dC)) - log10(kappa_centre).
-                auto stdOpacitySeparable = [&]() -> double {
+                // cross. Linear blend in log-kappa to keep the (smooth in log) opacity behavior:
+                //   log10(kappa)(dN, dC) = log10(kappa_dN(dN)) + log10(kappa_dC(dC)) - log10(kappa_center).
+                auto stdOpacitySeparable = [this, lambda, logU, logR2, logR3, logR4, logR5, Z, n_H, centerDeltaId,
+                                            dNloD, dNhiD, wN, dCloD, dChiD, wC]() -> double {
                     // each distinct delta_id slice is queried once and zero-weight terms are skipped
                     constexpr double eps = 1e-99;
                     const double logK_ctr = std::log10(std::max(
-                        _standardOpacityTable(lambda, logU, logR2, logR3, logR4, logR5, Z, n_H, centreDeltaId), eps));
-                    auto logK = [this, lambda, logU, logR2, logR3, logR4, logR5, Z, n_H, centreDeltaId, logK_ctr,
+                        _standardOpacityTable(lambda, logU, logR2, logR3, logR4, logR5, Z, n_H, centerDeltaId), eps));
+                    auto logK = [this, lambda, logU, logR2, logR3, logR4, logR5, Z, n_H, centerDeltaId, logK_ctr,
                                  eps](double id) {
-                        return id == centreDeltaId
+                        return id == centerDeltaId
                                    ? logK_ctr
                                    : std::log10(std::max(
                                          _standardOpacityTable(lambda, logU, logR2, logR3, logR4, logR5, Z, n_H, id),
@@ -2124,7 +2116,7 @@ void DiffuseIonizedGasMix::precomputeOpacityArrays(MaterialState* state, const d
                     return std::pow(10.0, logK_dN + logK_dC - logK_ctr);
                 };
 
-                switch (choice)
+                switch (selectTable(logU))
                 {
                     case TableSelection::Standard: opacityValue = stdOpacitySeparable(); break;
                     case TableSelection::Transition:
@@ -2153,7 +2145,7 @@ void DiffuseIonizedGasMix::precomputeOpacityArrays(MaterialState* state, const d
             if (lambda <= _lambdaLow && analyticalOpacityReady)
             {
                 // opacityAbsAtGridPoint returns cm^-1; convert to m^-1
-                totalOpacity = _emissionSolver.opacityAbsAtGridPoint(i, solverIonFracs, nH_cgs_opacity, He_abundance,
+                totalOpacity = _emissionSolver.opacityAbsAtGridPoint(i, *solverIonFracs, nH_cgs_opacity, He_abundance,
                                                                      analyticalAbundances)
                                * 100.0;
             }
@@ -2178,34 +2170,36 @@ double DiffuseIonizedGasMix::convertTotalDensityToHydrogenDensity(double n_total
 
 ////////////////////////////////////////////////////////////////////
 
-void DiffuseIonizedGasMix::buildPerCellAbundances(const MaterialState* state, double abund[8]) const
+PhotoIonizationSolver::MetalAbundances DiffuseIonizedGasMix::buildPerCellAbundances(const MaterialState* state) const
 {
+    PhotoIonizationSolver::MetalAbundances abund{};
     if (abundanceMode() == AbundanceMode::PerCell)
     {
         // Read per-cell metal abundances from snapshot-filled state slots.
-        // Order matches _solarAbundances and parameterInfo(): C, N, O, Ne, Mg, Si, S, Fe.
+        // Order matches solarAbundances and parameterInfo(): C, N, O, Ne, Mg, Si, S, Fe.
         for (int i = 0; i < 8; ++i) abund[i] = _metalAbundances[i](state);
     }
     else
     {
         // SolarScaled mode: mass-preserving Gutkin compensation with N and C scalings.
         // linscale[i] carries the per-element linear scaling on top of solar*Zfrac*g.
-        // Order MUST match _solarAbundances: {C, N, O, Ne, Mg, Si, S, Fe}; only C and N
+        // Order MUST match solarAbundances: {C, N, O, Ne, Mg, Si, S, Fe}; only C and N
         // are user-tunable, the rest follow the solar pattern (factor 1).
-        const double Zfrac = _metallicity(state) / _solarZ;
+        const double Zfrac = _metallicity(state) / solarZ;
         const double dN = std::log10(solarScalingN());
         const double dC = std::log10(solarScalingC());
         const double scaledZfrac = Zfrac * gutkinCompensation(dN, dC);
-        const double linscale[8] = {solarScalingC(), solarScalingN(), 1, 1, 1, 1, 1, 1};
-        for (int i = 0; i < 8; ++i) abund[i] = _solarAbundances[i] * scaledZfrac * linscale[i];
+        const std::array<double, 8> linscale = {solarScalingC(), solarScalingN(), 1, 1, 1, 1, 1, 1};
+        for (int i = 0; i < 8; ++i) abund[i] = solarAbundances[i] * scaledZfrac * linscale[i];
     }
 
     // Apply the Gunasekera (2023) gas-phase depletion factors to bring the
     // analytical ionization and line-emission step into agreement with the
     // composition Cloudy used to generate the temperature and opacity tables.
-    // See class docstring (section "Abundances and gas-phase depletion") for
+    // See class documentation (section "Abundances and gas-phase depletion") for
     // the conventions and the source of the per-element factors.
-    for (int i = 0; i < 8; ++i) abund[i] *= _gunasekeraDepletion[i];
+    for (int i = 0; i < 8; ++i) abund[i] *= gunasekeraDepletion[i];
+    return abund;
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -2227,11 +2221,11 @@ void DiffuseIonizedGasMix::computeCellDeltas(const MaterialState* state, double&
         // cells; for arbitrary cells (MEGATRON), projects onto the (dN, dC) that would
         // reproduce the imported N and C abundances under the recipe family.
         constexpr double eps = 1e-30;
-        const double Zfrac = _metallicity(state) / _solarZ;
+        const double Zfrac = _metallicity(state) / solarZ;
         const double n_C_imported = _metalAbundances[0](state);
         const double n_N_imported = _metalAbundances[1](state);
-        const double a = std::max(n_N_imported, eps) / std::max(_solarAbundances[1] * Zfrac, eps);
-        const double b = std::max(n_C_imported, eps) / std::max(_solarAbundances[0] * Zfrac, eps);
+        const double a = std::max(n_N_imported, eps) / std::max(solarAbundances[1] * Zfrac, eps);
+        const double b = std::max(n_C_imported, eps) / std::max(solarAbundances[0] * Zfrac, eps);
         const double g = (mTotSol - mNSol * a - mCSol * b) / mRestSol;
         if (g > eps)
         {

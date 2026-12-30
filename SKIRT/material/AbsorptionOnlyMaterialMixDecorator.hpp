@@ -146,7 +146,7 @@ public:
         component; the decorator passes it on unchanged. The function returns true if the medium
         state of the decorated material mix is considered to be converged and false if not. */
     bool isSpecificStateConverged(int numCells, int numUpdated, int numNotConverged,
-                                  const HistoryScope& history) const override;
+                                  HistoryScope history) const override;
 
     //======== Low-level material properties =======
 

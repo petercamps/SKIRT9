@@ -6,6 +6,7 @@
 #include "MaterialMix.hpp"
 #include "Configuration.hpp"
 #include "FatalError.hpp"
+#include "HistoryScope.hpp"
 #include "Random.hpp"
 #include "StateVariableList.hpp"
 
@@ -205,7 +206,7 @@ void MaterialMix::endSpecificStateUpdate(const MediumState& /*state*/, int /*h*/
 ////////////////////////////////////////////////////////////////////
 
 bool MaterialMix::isSpecificStateConverged(int /*numCells*/, int /*numUpdated*/, int /*numNotConverged*/,
-                                           const HistoryScope& /*history*/) const
+                                           HistoryScope /*history*/) const
 {
     return true;
 }

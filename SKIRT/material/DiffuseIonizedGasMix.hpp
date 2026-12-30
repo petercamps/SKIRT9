@@ -24,27 +24,27 @@
     <b>Applicability and naming note</b>
 
     The class name "DiffuseIonizedGasMix" reflects the module's original motivating application:
-    modelling the diffuse ionised medium in cosmological galaxy simulations, where dense HII
+    modeling the diffuse ionized medium in cosmological galaxy simulations, where dense HII
     regions are often unresolved and handled by sub-grid prescriptions (Kapoor et al. 2026a; the
     multi-metallicity and per-cell-abundance extensions are presented in Kapoor et al. 2026b).
     The module itself is general-purpose: it operates on the local radiation field and gas
     density in each cell, agnostic to the specific astrophysical context.
 
     The STAB tables extend to n_H = 10^5 cm^-3 and log U from -6.5 to +1.5, making the module
-    applicable across the photoionised-plasma regime, from the diffuse ionised medium
+    applicable across the photoionized-plasma regime, from the diffuse ionized medium
     (n_H << 1 cm^-3) through individual HII regions, planetary nebulae, and dense star-forming
     clumps (n_H up to 10^5 cm^-3).
 
     The STAB tables for temperature and opacity are pre-computed by running Cloudy on a grid of
     5-bin step-function SEDs that are zero above 6 Ryd; the lookup parameters are the
-    ionisation parameter log U (integrated from 1 Ryd over the full simulation wavelength grid)
-    and four spectral-shape ratios R2-R5 covering 1.0-6.0 Ryd. The inline ionisation balance,
+    ionization parameter log U (integrated from 1 Ryd over the full simulation wavelength grid)
+    and four spectral-shape ratios R2-R5 covering 1.0-6.0 Ryd. The inline ionization balance,
     by contrast, is solved by PhotoIonizationSolver directly from the full radiation field
-    using Verner photoionisation cross-sections extending to keV. As a result, the ion balance
+    using Verner photoionization cross-sections extending to keV. As a result, the ion balance
     accommodates any incident SED, but the STAB-based T and opacity ignore any flux above
     6 Ryd. When the radiation-field wavelength grid extends beyond 6 Ryd and the incident SED
     carries significant flux there (e.g. AGN power-law spectra into X-rays), the T and opacity
-    lookups become approximate; the size of the bias scales with the fraction of ionising flux
+    lookups become approximate; the size of the bias scales with the fraction of ionizing flux
     that sits in that regime.
 
     - <b>Temperature and opacity</b> are determined from pre-computed STAB tables based on
@@ -384,7 +384,7 @@
     Cloudy runs in which a fraction of the heavy elements was placed in the dust
     phase following the recipe of Gunasekera et al. (2023), based on the
     Jenkins (2009) depletion pattern at F* = 0.5 with no depletion applied to
-    sulphur. The line-emission and ionization-balance step inside
+    sulfur. The line-emission and ionization-balance step inside
     this mix applies that same gas-phase fraction to the abundance vector before
     it is used, so the analytical step is consistent with the physics in the
     tables. Inputs must therefore be total abundances; subtracting dust before
@@ -601,7 +601,7 @@ public:
         the number of cells affected by the density ceiling and by the limits of the abundance
         tables, as counted by initializeSpecificState(). */
     bool isSpecificStateConverged(int numCells, int numUpdated, int numNotConverged,
-                                  const HistoryScope& history) const override;
+                                  HistoryScope history) const override;
 
     //======== Low-level material properties =======
 
@@ -660,38 +660,121 @@ public:
     //======== 5-Bin Radiation Field Characterization =======
 
 private:
-    // update temperature from STAB table if enabled
+    /** Updates the temperature of a cell from the STAB tables, or sets it to a floor value if the
+        radiation field is too weak. */
     void updateTemperatureFromStab(MaterialState* state) const;
 
-    // Calculate 5-bin ratio parameters R2, R3, R4, and R5 from radiation field
+    /** Calculates the 5-bin ratio parameters R2, R3, R4, and R5 from the radiation field. */
     void calculate5BinRatioParameters(const Array& Jv, double& logR2, double& logR3, double& logR4,
                                       double& logR5) const;
 
-    // Calculate average intensity in energy bins
-    void calculateBinAverages(const Array& Jv, double* binAverages) const;
+    /** Returns the average intensity in each of the five energy bins. */
+    std::array<double, 5> calculateBinAverages(const Array& Jv) const;
 
-    // Convert Rydberg energy to wavelength in metres
+    /** Converts an energy in Rydberg to a wavelength in meters. */
     double rydbergToWavelength(double energy_ryd) const;
 
-    // Per-channel reemission probabilities for a cell/wavelength; defined in the .cpp along with the
-    // channel enumeration and the probabilities array size, none of which is needed outside this
-    // class's own translation unit
+    //======== Reemission =======
+
+    /** This data type holds the per-channel reemission probabilities for a cell and wavelength. It
+        is defined in the implementation file along with the channel enumeration and the number of
+        channels, none of which is needed outside this class's own translation unit. */
     struct ReemissionData;
 
-    // Reemission calculation methods (adapted from CMACIONIZE)
+    /** This data type holds the weight of each reemission channel and the sum of these weights. It
+        is defined in the implementation file for the same reason as ReemissionData. */
+    struct ReemissionWeights;
+
+    /** Calculates the reemission probabilities for a cell and wavelength (adapted from CMACIONIZE).
+        The results are marked as invalid if there is no reemission. */
     void calculateReemissionProbabilities(const MaterialState* state, double lambda, ReemissionData& data) const;
+
+    /** Randomly selects a reemission channel for a cell and wavelength, and returns its index, or
+        -1 if the photon packet is absorbed without reemission. */
     int selectReemissionChannel(const MaterialState* state, double lambda, const PhotonPacket* pp) const;
-    double reemissionChannelWeights(const MaterialState* state, const ReemissionData& data, double weights[]) const;
+
+    /** Returns the weight of each reemission channel for the given probabilities. The sum of the
+        weights, which does not exceed one, is the total reemission probability. */
+    ReemissionWeights reemissionChannelWeights(const MaterialState* state, const ReemissionData& data) const;
+
+    /** Returns a random wavelength sampled from the tabulated reemission spectrum of the given type
+        at the given temperature. */
     double sampleFromTemperatureDependentSpectrum(int spectrumType, double temperature, Random* random) const;
+
+    /** Interpolates the tabulated reemission spectrum of the given type at the given temperature,
+        and stores the wavelengths and the normalized cumulative distribution. */
     void interpolateReemissionSpectrum(int spectrumType, double temperature, vector<double>& wavelengths,
                                        vector<double>& cumulativeDist) const;
+
+    /** Returns a random wavelength sampled from the hydrogen Lyman continuum. */
     double sampleHydrogenLymanContinuum(double temperature) const;
+
+    /** Returns a random wavelength sampled from the helium Lyman continuum. */
     double sampleHeliumLymanContinuum(double temperature) const;
+
+    /** Returns a random wavelength sampled from the helium two-photon continuum. */
     double sampleHeliumTwoPhotonContinuum(double temperature) const;
 
-    // Hydrogen and Helium photoionization cross-section using Verner+ 96
+    /** Returns the hydrogen photoionization cross section (in m2) from Verner+ 96. */
     double getHydrogenCrossSection(double frequency) const;
+
+    /** Returns the helium photoionization cross section (in m2) from Verner+ 96. */
     double getHeliumCrossSection(double frequency) const;
+
+    //======== Opacity =======
+
+    /** Pre-computes the opacity arrays of a cell for the radiation field wavelength grid. The ion
+        fractions argument can be the null pointer if there is no solution of the ionization
+        balance. */
+    void precomputeOpacityArrays(MaterialState* state, const PhotoIonizationSolver::IonFractions* solverIonFracs) const;
+
+    /** Returns the opacity interpolated from the pre-computed state variables. The value of \em
+        opacityType is 0 for absorption, 1 for scattering, and 2 for extinction. */
+    double interpolateOpacityFromState(double lambda, const MaterialState* state, int opacityType) const;
+
+    /** Initializes the opacity wavelength grid from the radiation field wavelength grid. This
+        function is called during setup. */
+    void initializeOpacityWavelengthGrid();
+
+    //======== Cell properties =======
+
+    /** Returns the logarithm of the ionization parameter for the given radiation field and hydrogen
+        number density. */
+    double calculateIonizationParameter(const Array& Jv, double nH) const;
+
+    /** Converts a total number density to a hydrogen number density. */
+    double convertTotalDensityToHydrogenDensity(double n_total, double He_abundance) const;
+
+    /** Returns the 8-element metal abundance vector of a cell, {n_C, n_N, n_O, n_Ne, n_Mg, n_Si,
+        n_S, n_Fe} (number ratios n_X/n_H), for the analytical PIO/emission solver. In SolarScaled
+        mode the vector is computed analytically from solar pattern * Zfrac * g * scalings; in
+        PerCell mode it is read from custom state slots that were filled at init from snapshot
+        params. In both modes, the gas-phase depletion factors are applied. */
+    PhotoIonizationSolver::MetalAbundances buildPerCellAbundances(const MaterialState* state) const;
+
+    /** Resolves a cell's (dN, dC) abundance perturbation relative to solar*Zfrac. SolarScaled mode
+        returns log10 of solarScalingN/C; PerCell mode derives from the imported (n_N, n_C / n_H)
+        and the cell metallicity. */
+    void computeCellDeltas(const MaterialState* state, double& dN, double& dC) const;
+
+    /** Brackets a query value on a sorted delta-axis (axis_values, axis_deltaIds). Endpoint-clamps
+        outside the cross. Returns the two delta_id indices into the stab and the linear weight w
+        such that reconstructed(value) = (1-w)*tab(deltaIdLo) + w*tab(deltaIdHi). */
+    void bracketDeltaAxis(double value, const vector<double>& axis_values, const vector<int>& axis_deltaIds,
+                          int& deltaIdLo, int& deltaIdHi, double& w) const;
+
+    //======== Dual-table system =======
+
+    /** The table or tables to be used for a given ionization parameter. */
+    enum class TableSelection { Standard, Transition, Blend };
+
+    /** Selects which table to use based on the ionization parameter. */
+    TableSelection selectTable(double logU) const;
+
+    /** Returns the weight for the transition table (0-1). */
+    double getBlendingWeight(double logU) const;
+
+    //======================== Data Members ========================
 
     // Each cell stores the extinction opacity at the ionizing grid points (all other grid points hold zero opacity by
     // construction) and the effective re-emission fraction at the grid points of the re-emission range, as array
@@ -704,45 +787,7 @@ private:
     Array _opacityWavelengthGrid;       // Cached wavelength grid for opacity calculations
     double _opacityMinWavelength = 0.;  // left border of the first radiation field bin
 
-    // Pre-compute opacity arrays for the radiation field wavelength grid
-    void precomputeOpacityArrays(MaterialState* state, const double* solverIonFracs) const;
-
-    // Get the interpolated opacity from pre-computed state variables
-    // opacityType: 0=absorption, 1=scattering, 2=extinction
-    double interpolateOpacityFromState(double lambda, const MaterialState* state, int opacityType) const;
-
-    // Initialize the opacity wavelength grid from the radiation field (called during setup)
-    void initializeOpacityWavelengthGrid();
-
-    // Radiation field characterization
-    double calculateIonizationParameter(const Array& Jv, double nH) const;
-
-    // convert total to Hydrogen number density
-    double convertTotalDensityToHydrogenDensity(double n_total, double He_abundance) const;
-
-    // Build the per-cell 8-element metal abundance vector {n_C, n_N, n_O, n_Ne, n_Mg, n_Si, n_S, n_Fe}
-    // (number ratios n_X/n_H) for the analytical PIO/emission solver. In SolarScaled mode the vector
-    // is computed analytically from solar pattern * Zfrac * g * scalings; in PerCell mode it is
-    // read from custom state slots that were filled at init from snapshot params.
-    void buildPerCellAbundances(const MaterialState* state, double abund[8]) const;
-
-    // Resolve a cell's (dN, dC) abundance perturbation relative to solar*Zfrac. SolarScaled mode
-    // returns log10 of solarScalingN/C; PerCell mode derives from the imported (n_N, n_C / n_H)
-    // and the cell metallicity.
-    void computeCellDeltas(const MaterialState* state, double& dN, double& dC) const;
-
-    // Bracket a query value on a sorted delta-axis (axis_values, axis_deltaIds). Endpoint-clamps
-    // outside the cross. Returns the two delta_id indices into the stab and the linear weight w
-    // such that  reconstructed(value) = (1-w)*tab(deltaIdLo) + w*tab(deltaIdHi).
-    void bracketDeltaAxis(double value, const vector<double>& axis_values, const vector<int>& axis_deltaIds,
-                          int& deltaIdLo, int& deltaIdHi, double& w) const;
-
-    // Dual-table system helpers
-    enum class TableSelection { Standard, Transition, Blend };
-    TableSelection selectTable(double logU) const;  // Selects which table to use based on logU
-    double getBlendingWeight(double logU) const;    // Returns weight for transition table (0-1)
-
-    // Data members - Dual tables for Standard and Transition regions (multiZ axes).
+    // Dual tables for Standard and Transition regions (multiZ axes).
     StoredTable<8> _standardTemperatureTable;    // 8D Standard temperature: Z,n_H,logU,logR2..5,delta_id
     StoredTable<7> _transitionTemperatureTable;  // 7D Transition temperature: Z,n_H,logU,logR2..5
     StoredTable<9> _standardOpacityTable;        // 9D Standard opacity: lambda,logU,logR2..5,Z,n_H,delta_id
@@ -759,7 +804,7 @@ private:
     vector<int> _dNAxisDeltaIds;
     vector<double> _dCAxisValues;
     vector<int> _dCAxisDeltaIds;
-    int _deltaIdCentre = -1;  // delta_id of the (dN=0, dC=0) centre slice
+    int _deltaIdCenter = -1;  // delta_id of the (dN=0, dC=0) center slice
     double _stabDNmin = 0.;
     double _stabDNmax = 0.;
     double _stabDCmin = 0.;

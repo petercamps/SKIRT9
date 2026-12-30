@@ -5,6 +5,7 @@
 
 #include "AbsorptionOnlyMaterialMixDecorator.hpp"
 #include "FatalError.hpp"
+#include "HistoryScope.hpp"
 
 ////////////////////////////////////////////////////////////////////
 
@@ -114,7 +115,7 @@ void AbsorptionOnlyMaterialMixDecorator::endSpecificStateUpdate(const MediumStat
 ////////////////////////////////////////////////////////////////////
 
 bool AbsorptionOnlyMaterialMixDecorator::isSpecificStateConverged(int numCells, int numUpdated, int numNotConverged,
-                                                                  const HistoryScope& history) const
+                                                                  HistoryScope history) const
 {
     return materialMix()->isSpecificStateConverged(numCells, numUpdated, numNotConverged, history);
 }

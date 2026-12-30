@@ -486,7 +486,7 @@ public:
         true if the medium state is considered to be converged and false if not. The default
         implementation in this base class always returns true. */
     virtual bool isSpecificStateConverged(int numCells, int numUpdated, int numNotConverged,
-                                          const HistoryScope& history) const;
+                                          HistoryScope history) const;
 
     //======== Low-level material properties =======
 

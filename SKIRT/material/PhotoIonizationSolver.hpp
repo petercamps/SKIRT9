@@ -7,6 +7,7 @@
 #define PHOTOIONIZATIONSOLVER_HPP
 
 #include "Array.hpp"
+#include <array>
 
 //////////////////////////////////////////////////////////////////////
 
@@ -38,9 +39,12 @@ public:
     /** Number of elements tracked by the solver. */
     static constexpr int numElements = 10;
 
+    /** The type of an array with a number of ionization stages for each element. */
+    using StageCounts = std::array<int, numElements>;
+
     /** Number of ionization stages per element (includes fully ionized stage). */
-    static constexpr int numStages[] = {2, 3, 7, 8, 9, 9, 11, 13, 5, 17};
-    //                                  H  He  C   N   O  Ne  Mg  Si  S  Fe
+    static constexpr StageCounts numStages = {2, 3, 7, 8, 9, 9, 11, 13, 5, 17};
+    //                                        H  He  C   N   O  Ne  Mg  Si  S  Fe
 
     /** Total number of ion fractions stored (sum of numStages). */
     static constexpr int totalStages = 2 + 3 + 7 + 8 + 9 + 9 + 11 + 13 + 5 + 17;  // = 84
@@ -48,16 +52,34 @@ public:
     /** Index of first ionization stage for each element in the ion fraction array. */
     static constexpr int stageOffset[] = {0, 2, 5, 12, 20, 29, 38, 49, 62, 67};
 
+    /** Total number of ions with a photoionization cross section, i.e. all ionization stages except
+        for the fully ionized stage of each element. */
+    static constexpr int numIons = totalStages - numElements;  // = 74
+
+    //======== Array types =======
+
+    /** The type of an array with the ion fractions for all ionization stages of all elements, in
+        the order defined by stageOffset. */
+    using IonFractions = std::array<double, totalStages>;
+
+    /** The type of an array with a value for each ion that has a photoionization cross section, in
+        the order used by the VernerCrossSections class. */
+    using IonValues = std::array<double, numIons>;
+
+    /** The type of an array with the number abundances relative to H for the metals, i.e. {C, N, O,
+        Ne, Mg, Si, S, Fe}. */
+    using MetalAbundances = std::array<double, numElements - 2>;
+
     //======== Result structure =======
 
     /** Result of solving the ionization and thermal equilibrium for a single cell. */
     struct CellResult
     {
-        double Teq = 1e4;                // equilibrium temperature [K]
-        double ne = 0.;                  // electron number density [cm^-3]
-        double heatingRate = 0.;         // photoheating rate [erg s^-1 cm^-3]
-        double coolingRate = 0.;         // cooling rate [erg s^-1 cm^-3]
-        double ionFracs[totalStages]{};  // ion fractions for all species (sum per element = 1)
+        double Teq = 1e4;         // equilibrium temperature [K]
+        double ne = 0.;           // electron number density [cm^-3]
+        double heatingRate = 0.;  // photoheating rate [erg s^-1 cm^-3]
+        double coolingRate = 0.;  // cooling rate [erg s^-1 cm^-3]
+        IonFractions ionFracs{};  // ion fractions for all species (sum per element = 1)
     };
 
     //======== Construction =======
@@ -80,9 +102,10 @@ public:
         \param metalAbundances number abundances relative to H for {C, N, O, Ne, Mg, Si, S, Fe}
         \param Tprior prior temperature estimate [K]
         \param ionFracsPrior prior ion fractions (can be nullptr for default initialization)
-        \param TdampFactor maximum factor by which T can change per iteration (0 or <=1 = no damping) */
-    CellResult solve(const Array& Jv, double nH, double yHe, const double metalAbundances[8], double Tprior,
-                     const double* ionFracsPrior, double TdampFactor = 0.) const;
+        \param TdampFactor maximum factor by which T can change per iteration (0 or <=1 = no
+               damping) */
+    CellResult solve(const Array& Jv, double nH, double yHe, const MetalAbundances& metalAbundances, double Tprior,
+                     const IonFractions* ionFracsPrior, double TdampFactor = 0.) const;
 
     /** Solves the ionization balance at a fixed temperature. The temperature is kept
         fixed; only the ionization balance is solved (no T bisection). Photoionization rates
@@ -97,8 +120,9 @@ public:
         \param ionFracsPrior prior ion fractions (can be nullptr for default initialization)
         \param useEffectiveStages if true, use maxIonizationEnergy-capped stages (for sign-flip
                re-solve consistency); if false, use full stages (for CIE cells) */
-    CellResult solveIonizationAtFixedT(const Array& Jv, double nH, double yHe, const double metalAbundances[8],
-                                       double T, const double* ionFracsPrior, bool useEffectiveStages = false) const;
+    CellResult solveIonizationAtFixedT(const Array& Jv, double nH, double yHe, const MetalAbundances& metalAbundances,
+                                       double T, const IonFractions* ionFracsPrior,
+                                       bool useEffectiveStages = false) const;
 
     //======== Opacity interface =======
 
@@ -108,12 +132,12 @@ public:
 
     /** Returns the absorption opacity [cm^-1] at the wavelength with index i of the grid passed to
         initializeOpacityGrid(), given the ion fractions and hydrogen number density. */
-    double opacityAbsAtGridPoint(int i, const double ionFracs[totalStages], double nH, double yHe,
-                                 const double metalAbundances[8]) const;
+    double opacityAbsAtGridPoint(int i, const IonFractions& ionFracs, double nH, double yHe,
+                                 const MetalAbundances& metalAbundances) const;
 
     /** Initializes ion fractions to a default state (fully ionized for H/He, singly ionized
         for metals). */
-    void initializeIonFractions(double ionFracs[]) const;
+    void initializeIonFractions(IonFractions& ionFracs) const;
 
     /** Sets the maximum ionization energy threshold [eV]. Ion stages with ionization potential
         above this threshold are excluded from the PIO solve (capped). CIE mode always uses
@@ -135,31 +159,32 @@ public:
     /** Returns the number of wavelength bins in the solver's grid. */
     int numBins() const { return _numBins; }
 
-    /** Computes photoionization rates [s^-1] for all ions by integrating 4*pi*J_nu*sigma(nu)/(h*nu)
-        over the wavelength grid. Results stored in gamma[]. */
-    void computePhotoionizationRates(const Array& Jv, double gamma[]) const;
+    /** Computes and returns the photoionization rates [s^-1] for all ions by integrating
+        4*pi*J_nu*sigma(nu)/(h*nu) over the wavelength grid. */
+    IonValues computePhotoionizationRates(const Array& Jv) const;
 
 private:
     //======== Internal methods =======
 
     /** Computes the photoheating rate [erg s^-1 cm^-3] from the radiation field and ion fractions.
         Integrates 4*pi*J_nu*sigma(nu)*(h*nu - IP)/(h*nu) over the wavelength grid, weighted by
-        ion number densities n_ion. The effNS[] array specifies effective stages per element. */
-    double computeHeatingRate(const Array& Jv, const double ionFracs[], double nH, double yHe,
-                              const double metalAbundances[8], double ne, const int effNS[]) const;
+        ion number densities n_ion. The effNS array specifies effective stages per element. */
+    double computeHeatingRate(const Array& Jv, const IonFractions& ionFracs, double nH, double yHe,
+                              const MetalAbundances& metalAbundances, double ne, const StageCounts& effNS) const;
 
     /** Computes the total cooling rate [erg s^-1 cm^-3] from analytic H/He cooling channels
         (recombination, free-free, collisional ionization, collisional excitation) plus metal
-        line cooling. The effNS[] array specifies effective stages per element. */
-    double computeCoolingRate(double T, const double ionFracs[], double nH, double yHe, const double metalAbundances[8],
-                              double ne, const int effNS[]) const;
+        line cooling. The effNS array specifies effective stages per element. */
+    double computeCoolingRate(double T, const IonFractions& ionFracs, double nH, double yHe,
+                              const MetalAbundances& metalAbundances, double ne, const StageCounts& effNS) const;
 
     /** Solves the ionization balance for all species at temperature T and electron density ne,
-        given photoionization rates gamma[]. Uses the Katz+ (1996) recursion for metals and
-        iterative solution for H/He. Updates ionFracs[] and returns the new electron density.
-        The effNS[] array specifies effective stages per element. */
-    double solveIonizationBalance(double T, double ne, const double gamma[], double nH, double yHe,
-                                  const double metalAbundances[8], double ionFracs[], const int effNS[]) const;
+        given photoionization rates gamma. Uses the Katz+ (1996) recursion for metals and
+        iterative solution for H/He. Updates ionFracs and returns the new electron density.
+        The effNS array specifies effective stages per element. */
+    double solveIonizationBalance(double T, double ne, const IonValues& gamma, double nH, double yHe,
+                                  const MetalAbundances& metalAbundances, IonFractions& ionFracs,
+                                  const StageCounts& effNS) const;
 
     /** Loads the CHIANTI metal line cooling table from file.
         Parses ion names to build the mapping from ionFracs index to table quantity index. */
@@ -182,12 +207,12 @@ private:
 
     //======== Effective stage counts (may be capped by maxIonizationEnergy) =======
 
-    int _nStagesEff[numElements] = {2, 3, 7, 8, 9, 9, 11, 13, 5, 17};  // effective stages per element (default = full)
+    StageCounts _nStagesEff = numStages;  // effective stages per element (default = full)
 
     //======== Metal cooling table data =======
 
     static constexpr int _metalOffset = 5;                            // first metal ionFracs index (CI)
-    static constexpr int _numMetalIons = totalStages - _metalOffset;  // 55 metal ion stages
+    static constexpr int _numMetalIons = totalStages - _metalOffset;  // 79 metal ion stages
 
     bool _hasCoolingTable = false;  // whether a cooling table is loaded
     int _coolNT = 0;                // number of T grid points

@@ -32,8 +32,8 @@ class SimulationItem;
       DiffuseIonizedGasMix.
 
     Clients should construct a GasLineEmission instance as data member and call initialize()
-    before calling any other functions on the instance. All initilization must be performed
-    during setup in the master thread. Once the instance is initialized, all other functions\
+    before calling any other functions on the instance. All initialization must be performed
+    during setup in the master thread. Once the instance is initialized, all other functions
     are thread-safe.
 */
 class GasLineEmission final
@@ -99,21 +99,21 @@ public:
         flags. */
     struct LineDef
     {
-        double wavelength;    // rest-frame wavelength [m]
-        double mass;          // particle mass for Doppler broadening [kg]
-        int carrierIonIndex;  // PhotoIonizationSolver ion stage index, -1 for recombination lines
-        int elementIndex;     // abundance element index (0=C..7=Fe), -1 for recombination lines
-        bool isHeIRecomb;     // He I recombination line (recombining ion He II)
-        bool isHeIIRecomb;    // He II recombination line (recombining ion He III)
+        double wavelength{0.};     // rest-frame wavelength [m]
+        double mass{0.};           // particle mass for Doppler broadening [kg]
+        int carrierIonIndex{-1};   // PhotoIonizationSolver ion stage index, -1 for recombination lines
+        int elementIndex{-1};      // abundance element index (0=C..7=Fe), -1 for recombination lines
+        bool isHeIRecomb{false};   // He I recombination line (recombining ion He II)
+        bool isHeIIRecomb{false};  // He II recombination line (recombining ion He III)
     };
 
     /** Record representing one atomic species for the extended inventory: resource base name (e.g.
         "N_II") plus the consumer's carrier indices. */
     struct SpeciesSpec
     {
-        string name;          // atomic data file base name
-        int carrierIonIndex;  // ion stage index in the consumer's ion fraction array
-        int elementIndex;     // abundance element index
+        string name;              // atomic data file base name
+        int carrierIonIndex{-1};  // ion stage index in the consumer's ion fraction array
+        int elementIndex{-1};     // abundance element index
     };
 
     /** Record holding collisional transition data for one collision partner. */
@@ -258,10 +258,10 @@ private:
         // transition metadata read from each species' line index map (index is 1-based, matching the cube line axis)
         struct MapRow
         {
-            int index;
-            int upper;
-            int lower;
-            double wav_m;
+            int index{0};
+            int upper{0};
+            int lower{0};
+            double wav_m{0.};
         };
         std::array<vector<MapRow>, 3> map;
 

@@ -116,7 +116,7 @@ namespace
     // log10(T) values computed at compile time from the actual temperatures
     // T = {500, 1000, 3000, 5000, 7500, 10000, 12500, 15000, 20000, 30000}
     // n_e = {1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8}
-    inline double logT_SH95(int i)
+    double logT_SH95(int i)
     {
         static constexpr double v[pbNumT] = {2.69897000, 3.0,        3.47712125, 3.69897000, 3.87506126,
                                              4.0,        4.09691001, 4.17609126, 4.30103000, 4.47712125};
@@ -137,10 +137,10 @@ namespace
         {0.65534642, 0.72080463, 0.89823705, 0.98497224, 0.99798854, 0.99881330, 0.99929092},
         {0.63566376, 0.69600394, 0.87952243, 0.98121463, 0.99716593, 0.99896144, 0.99905958}};
 
-    /** Bilinear interpolation of P_B(T, n_e) from a Storey & Hummer (1995) table.
-        Returns probability of emitting the line photon per Case B recombination.
-        T in K, ne in cm^-3. */
-    inline double interpolate_PB(const double (&Ptab)[pbNumT][pbNumNe], double T, double ne)
+    // Bilinear interpolation of P_B(T, n_e) from a Storey & Hummer (1995) table.
+    // Returns probability of emitting the line photon per Case B recombination.
+    // T in K, ne in cm^-3.
+    double interpolate_PB(const double (&Ptab)[pbNumT][pbNumNe], double T, double ne)
     {
         // Temperature interpolation indices (log space, non-uniform grid)
         int iT = 8;
@@ -194,10 +194,10 @@ namespace
     // Case B table exists for Lyman-alpha, which uses the P_B form.
     struct LineFile
     {
-        int lineIdx;
-        int cubeId;
-        int upper;
-        int lower;
+        int lineIdx{0};
+        int cubeId{0};
+        int upper{0};
+        int lower{0};
     };
     constexpr LineFile recombLineFiles[] = {
         {GasLineEmission::Ha, 0, 3, 2},        {GasLineEmission::Hb, 0, 4, 2},
@@ -281,14 +281,14 @@ namespace
     // the line family (used for the carrier mass and the H I / He I / He II flags)
     struct RecombSet
     {
-        int cubeId;
-        bool isHeI;
-        bool isHeII;
-        double mass;
+        int cubeId{0};
+        bool isHeI{false};
+        bool isHeII{false};
+        double mass{0.};
     };
-    constexpr double _protonMass = 1.67262192e-27;
-    constexpr RecombSet _recombSets[] = {
-        {0, false, false, _protonMass}, {1, true, false, 4.0 * _protonMass}, {2, false, true, 4.0 * _protonMass}};
+    constexpr double protonMass = 1.67262192e-27;
+    constexpr RecombSet recombSets[] = {
+        {0, false, false, protonMass}, {1, true, false, 4.0 * protonMass}, {2, false, true, 4.0 * protonMass}};
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -467,7 +467,7 @@ void GasLineEmission::initializeExtendedLineRegistry(const vector<SpeciesSpec>& 
     int numModelsLoaded = 0;
 
     // recombination inventory: every line in each species' cube, enumerated from its index map
-    for (auto set : _recombSets)
+    for (auto set : recombSets)
     {
         for (auto row : _recombRegistry.map[set.cubeId])
         {

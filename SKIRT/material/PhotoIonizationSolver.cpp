@@ -8,8 +8,12 @@
 #include "FatalError.hpp"
 #include "PhotoIonizationRates.hpp"
 #include "VernerCrossSections.hpp"
-#include <array>
 #include <cstring>
+
+//////////////////////////////////////////////////////////////////////
+
+// verify that the number of ions in the header matches the cross section tables
+static_assert(PhotoIonizationSolver::numIons == VernerCrossSections::numIons, "Mismatch in number of ions");
 
 //////////////////////////////////////////////////////////////////////
 
@@ -37,12 +41,11 @@ namespace
     constexpr int maxTIterations = 100;
     constexpr double Ttolerance = 1e-3;  // relative tolerance on T
 
-    // number of ionization stages per element (including fully ionized)
+    // number of elements; the number of ionization stages per element (including fully ionized) is listed in the header
     // H: HI, HII (2); He: HeI, HeII, HeIII (3); C: CI-CVII (7); N: NI-NVIII (8);
     // O: OI-OIX (9); Ne: NeI-NeIX (9); Mg: MgI-MgXI (11); Si: SiI-SiXIII (13);
     // S: SI-SV (5); Fe: FeI-FeXVII (17)
-    constexpr int nStages[] = {2, 3, 7, 8, 9, 9, 11, 13, 5, 17};
-    constexpr int nElements = 10;
+    constexpr int nElements = PhotoIonizationSolver::numElements;
 
     // offset of first ionization stage in the ion fraction array, for each element
     constexpr int offset[] = {0, 2, 5, 12, 20, 29, 38, 49, 62, 67};
@@ -127,7 +130,7 @@ void PhotoIonizationSolver::initialize(const Array& lambdav, const Array& dlambd
     if (coolingTable) loadCoolingTable();
 
     // default: effective stages = full stages
-    for (int e = 0; e < nElements; e++) _nStagesEff[e] = nStages[e];
+    _nStagesEff = numStages;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -147,7 +150,7 @@ void PhotoIonizationSolver::setMaxIonizationEnergy(double maxEV)
     {
         if (maxEV < 0.)
         {
-            _nStagesEff[e] = nStages[e];
+            _nStagesEff[e] = numStages[e];
             continue;
         }
         int voff = vernerOffset[e];
@@ -158,7 +161,7 @@ void PhotoIonizationSolver::setMaxIonizationEnergy(double maxEV)
             if (VernerCrossSections::ionizationPotential(voff + s) <= maxEV) lastAllowed = s;
         }
         // stages 0..lastAllowed + the sink at lastAllowed+1; ensure at least 2
-        _nStagesEff[e] = std::clamp(lastAllowed + 2, 2, nStages[e]);
+        _nStagesEff[e] = std::clamp(lastAllowed + 2, 2, numStages[e]);
     }
 }
 
@@ -172,10 +175,10 @@ void PhotoIonizationSolver::setCosmicRayHeating(bool enabled, double scaleFactor
 
 //////////////////////////////////////////////////////////////////////
 
-void PhotoIonizationSolver::initializeIonFractions(double ionFracs[]) const
+void PhotoIonizationSolver::initializeIonFractions(IonFractions& ionFracs) const
 {
     // zero all stages first (ensures unused capped stages are clean)
-    for (int i = 0; i < totalStages; i++) ionFracs[i] = 0.;
+    ionFracs.fill(0.);
 
     // H: mostly ionized
     ionFracs[0] = 1e-4;       // HI
@@ -192,10 +195,10 @@ void PhotoIonizationSolver::initializeIonFractions(double ionFracs[]) const
 
 //////////////////////////////////////////////////////////////////////
 
-void PhotoIonizationSolver::computePhotoionizationRates(const Array& Jv, double gamma[]) const
+PhotoIonizationSolver::IonValues PhotoIonizationSolver::computePhotoionizationRates(const Array& Jv) const
 {
     // initialize to zero
-    for (int ion = 0; ion < VernerCrossSections::numIons; ion++) gamma[ion] = 0.;
+    IonValues gamma{};
 
     // integrate 4*pi * J_lambda * sigma(E) / (h*nu) * dlambda for each ion
     // J_lambda [W m^-3 sr^-1], convert to J_nu [erg s^-1 cm^-2 Hz^-1 sr^-1]:
@@ -229,14 +232,16 @@ void PhotoIonizationSolver::computePhotoionizationRates(const Array& Jv, double 
             if (sig > 0.) gamma[ion] += factor * sig;
         }
     }
+    return gamma;
 }
 
 //////////////////////////////////////////////////////////////////////
 
-double PhotoIonizationSolver::computeHeatingRate(const Array& Jv, const double ionFracs[], double nH, double yHe,
-                                                 const double metalAbundances[8], double ne, const int effNS[]) const
+double PhotoIonizationSolver::computeHeatingRate(const Array& Jv, const IonFractions& ionFracs, double nH, double yHe,
+                                                 const MetalAbundances& metalAbundances, double /*ne*/,
+                                                 const StageCounts& effNS) const
 {
-    (void)ne;  // reserved for future Compton heating term
+    // the electron density argument is reserved for a future Compton heating term
 
     // heating = sum over ions of n_ion * integral{ 4pi * J_nu * sigma(nu) * (h*nu - IP) / (h*nu) dnu }
     // = sum over ions of n_ion * integral{ 4pi * J_lambda * sigma(E) * (E - IP) / E * dlambda * lambda / (hc) }
@@ -246,8 +251,7 @@ double PhotoIonizationSolver::computeHeatingRate(const Array& Jv, const double i
     double heating = 0.;
 
     // precompute number densities for each ion with XS
-    double nIon[VernerCrossSections::numIons];
-    for (int i = 0; i < VernerCrossSections::numIons; i++) nIon[i] = 0.;
+    IonValues nIon{};
     // H
     nIon[0] = nH * ionFracs[0];  // n_HI
     // He
@@ -368,8 +372,7 @@ double PhotoIonizationSolver::interpolateMetalCooling(int ionFracsIdx, double T,
     double logNe = std::log10(std::max(ne, 1e-30));
 
     // Clamp to grid boundaries
-    logT = std::max(logT, _coolLogT.front());
-    logT = std::min(logT, _coolLogT.back());
+    logT = std::clamp(logT, _coolLogT.front(), _coolLogT.back());
 
     // Below the ne grid minimum, cooling per ion scales linearly with ne
     // (all lines are sub-critical, coronal approximation is exact)
@@ -446,8 +449,9 @@ double PhotoIonizationSolver::interpolateMetalCooling(int ionFracsIdx, double T,
 
 //////////////////////////////////////////////////////////////////////
 
-double PhotoIonizationSolver::computeCoolingRate(double T, const double ionFracs[], double nH, double yHe,
-                                                 const double metalAbundances[8], double ne, const int effNS[]) const
+double PhotoIonizationSolver::computeCoolingRate(double T, const IonFractions& ionFracs, double nH, double yHe,
+                                                 const MetalAbundances& metalAbundances, double ne,
+                                                 const StageCounts& effNS) const
 {
     double cooling = 0.;
 
@@ -633,9 +637,9 @@ double PhotoIonizationSolver::computeCoolingRate(double T, const double ionFracs
 
 //////////////////////////////////////////////////////////////////////
 
-double PhotoIonizationSolver::solveIonizationBalance(double T, double ne, const double gamma[], double nH, double yHe,
-                                                     const double metalAbundances[8], double ionFracs[],
-                                                     const int effNS[]) const
+double PhotoIonizationSolver::solveIonizationBalance(double T, double ne, const IonValues& gamma, double nH, double yHe,
+                                                     const MetalAbundances& metalAbundances, IonFractions& ionFracs,
+                                                     const StageCounts& effNS) const
 {
     // At fixed T, all of these coefficients are independent of ne and the
     // iterated ion fractions. Compute only the active stages, once per solve.
@@ -716,7 +720,7 @@ double PhotoIonizationSolver::solveIonizationBalance(double T, double ne, const 
             // compute c_m for each ionization stage m (from highest to lowest)
             // c_m = (beta + chi_HII*HIIe + chi_HeII*HeIIe + gamma/ne) / (alpha + xi_HI*HIe + xi_HeI*HeIe)
             // Verner index voff+s corresponds to stage s (0=neutral); alpha/xi refer to stage s+1
-            double c[20];  // max stages per element
+            std::array<double, 20> c{};  // max stages per element
             for (int s = nxs - 1; s >= 0; s--)
             {
                 int vi = voff + s;  // Verner index for this ion stage
@@ -779,15 +783,16 @@ double PhotoIonizationSolver::solveIonizationBalance(double T, double ne, const 
 //////////////////////////////////////////////////////////////////////
 
 PhotoIonizationSolver::CellResult PhotoIonizationSolver::solve(const Array& Jv, double nH, double yHe,
-                                                               const double metalAbundances[8], double Tprior,
-                                                               const double* ionFracsPrior, double TdampFactor) const
+                                                               const MetalAbundances& metalAbundances, double Tprior,
+                                                               const IonFractions* ionFracsPrior,
+                                                               double TdampFactor) const
 {
     CellResult result;
 
     // initialize ion fractions
     if (ionFracsPrior)
     {
-        for (int i = 0; i < totalStages; i++) result.ionFracs[i] = ionFracsPrior[i];
+        result.ionFracs = *ionFracsPrior;
     }
     else
     {
@@ -795,8 +800,7 @@ PhotoIonizationSolver::CellResult PhotoIonizationSolver::solve(const Array& Jv, 
     }
 
     // compute photoionization rates from J_nu
-    double gamma[VernerCrossSections::numIons];
-    computePhotoionizationRates(Jv, gamma);
+    const IonValues gamma = computePhotoionizationRates(Jv);
 
     // initial electron density: always start fully ionized (xe=1)
     double ne = nH;
@@ -870,18 +874,19 @@ PhotoIonizationSolver::CellResult PhotoIonizationSolver::solve(const Array& Jv, 
 //////////////////////////////////////////////////////////////////////
 
 PhotoIonizationSolver::CellResult PhotoIonizationSolver::solveIonizationAtFixedT(const Array& Jv, double nH, double yHe,
-                                                                                 const double metalAbundances[8],
-                                                                                 double T, const double* ionFracsPrior,
+                                                                                 const MetalAbundances& metalAbundances,
+                                                                                 double T,
+                                                                                 const IonFractions* ionFracsPrior,
                                                                                  bool useEffectiveStages) const
 {
-    const int* effNS = useEffectiveStages ? _nStagesEff : nStages;
+    const StageCounts& effNS = useEffectiveStages ? _nStagesEff : numStages;
 
     CellResult result;
 
     // initialize ion fractions
     if (ionFracsPrior)
     {
-        for (int i = 0; i < totalStages; i++) result.ionFracs[i] = ionFracsPrior[i];
+        result.ionFracs = *ionFracsPrior;
     }
     else
     {
@@ -889,8 +894,7 @@ PhotoIonizationSolver::CellResult PhotoIonizationSolver::solveIonizationAtFixedT
     }
 
     // compute photoionization rates from J_lambda (included even in CIE mode)
-    double gamma[VernerCrossSections::numIons];
-    computePhotoionizationRates(Jv, gamma);
+    const IonValues gamma = computePhotoionizationRates(Jv);
 
     // initial electron density: always start fully ionized (xe=1)
     double ne = nH;
@@ -923,8 +927,8 @@ void PhotoIonizationSolver::initializeOpacityGrid(const Array& lambdav)
 
 //////////////////////////////////////////////////////////////////////
 
-double PhotoIonizationSolver::opacityAbsAtGridPoint(int i, const double ionFracs[totalStages], double nH, double yHe,
-                                                    const double metalAbundances[8]) const
+double PhotoIonizationSolver::opacityAbsAtGridPoint(int i, const IonFractions& ionFracs, double nH, double yHe,
+                                                    const MetalAbundances& metalAbundances) const
 {
     const double* sigma = &_opacitySigma[static_cast<size_t>(i) * VernerCrossSections::numIons];
 

@@ -692,7 +692,7 @@ public:
         information on the convergence criteria, see the corresponding section in the class
         header. */
     bool isSpecificStateConverged(int numCells, int numUpdated, int numNotConverged,
-                                  const HistoryScope& history) const override;
+                                  HistoryScope history) const override;
 
     //======== Low-level material properties =======
 

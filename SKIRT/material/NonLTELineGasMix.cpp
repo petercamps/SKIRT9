@@ -879,7 +879,7 @@ double NonLTELineGasMix::solveLevelPopulations(MaterialState* state, const Array
 ////////////////////////////////////////////////////////////////////
 
 bool NonLTELineGasMix::isSpecificStateConverged(int numCells, int /*numUpdated*/, int numNotConverged,
-                                                const HistoryScope& history) const
+                                                HistoryScope history) const
 {
     if (updateDynamicStatesFlag() == false)
     {
