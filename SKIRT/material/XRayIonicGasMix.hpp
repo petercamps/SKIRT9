@@ -62,6 +62,14 @@ class PhotonPacket;
     with them. For this class, this is limited to the K\f$_{\alpha_1}\f$ and K\f$_{\alpha_2}\f$
     lines for the Fe ions.
 
+    Photo-absorption in the K shell of a lithium-like ion cannot be followed by regular
+    fluorescence, because the ion has no electrons beyond the 2s subshell. Instead, it leaves a
+    helium-like ion in an excited state. This class assumes that the upper level of the \f$z\f$
+    line of the helium-like ion is populated with a probability of 3/4, corresponding to the
+    statistical weights of the 1s2s \f$^3S_1\f$ and \f$^1S_0\f$ levels, and implements the
+    resulting line emission in the same way as fluorescence. This does not require the helium-like
+    ion to be included in the material mix.
+
     Because fluorescence only occurs as the result of a photo-absorption event, this class
     implements fluorescence as a form of scattering (where the wavelength of the photon being
     scattered changes) as opposed to emission. This allows both photo-absorption and fluorescence

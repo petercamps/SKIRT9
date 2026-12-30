@@ -368,18 +368,29 @@ void XRayIonicGasMix::setupSelfBefore()
     }
 
     // Li-like II -> He-like z.
-    for (const auto& lineRes : lineResources)
+    // Inner-shell photo-absorption by a Li-like ion leaves a He-like ion that can emit a z line photon.
+    // We thus model this line as fluorescence of the Li-like ion as well. The line data are listed for
+    // the He-like ion, which is not necessarily present in the mix, so we load these data separately.
+    std::unordered_set<int> heLikeSet;
+    for (const auto& ion : _ionParamv)
     {
-        // Li-like and z lines only
-        if (lineRes.N != 3 || lineRes.lineIndex != 0) continue;
+        if (ion.N == 3) heLikeSet.insert(AtomUtils::ionIndex(ion.Z, 2));
+    }
+    if (!heLikeSet.empty())
+    {
+        for (const auto& lineRes :
+             loadPresent<LineResource, 8>(this, "Ionic_LN.txt", "resonant line data for the z line", heLikeSet))
+        {
+            // z lines only
+            if (lineRes.lineIndex != 0) continue;
 
-        double Z = lineRes.Z;
-        double N = lineRes.N;
-        double E = wavelengthToFromEnergy(lineRes.lam);
-        constexpr double omega = 0.75;  // inner-shell ionization of Li-like populates upper level of z with 3/4
+            double Z = lineRes.Z;
+            double E = wavelengthToFromEnergy(lineRes.lam);
+            constexpr double omega = 0.75;  // inner-shell ionization of Li-like populates upper level of z with 3/4
 
-        Array params = {Z, N, 1., 0., omega, E, 0.};
-        fluoResources.emplace_back(params);
+            Array params = {Z, 3., 1., 0., omega, E, 0.};
+            fluoResources.emplace_back(params);
+        }
     }
 
     // ------------ postprocess resources ------------
