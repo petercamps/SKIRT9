@@ -486,8 +486,8 @@ void MediumSystem::setupSelfAfter()
                                         if (_state.numberDensity(m, h) > 0) v = sampler.bulkVelocity(h);
                                         break;
                                     }
-                                    break;
                                 }
+                                break;
                         }
                         _state.setBulkVelocity(m, v);
                     }
@@ -793,13 +793,19 @@ double MediumSystem::opacityExt(double lambda, int m, const PhotonPacket* pp) co
 
 ////////////////////////////////////////////////////////////////////
 
+double MediumSystem::perceivedWavelengthInCell(const PhotonPacket* pp, int m, double distance) const
+{
+    return pp->perceivedWavelength(_state.bulkVelocity(m), _config->hubbleExpansionRate() * distance);
+}
+
+////////////////////////////////////////////////////////////////////
+
 double MediumSystem::perceivedWavelengthForScattering(const PhotonPacket* pp) const
 {
-    if (_config->hasMovingMedia())
-        return pp->perceivedWavelength(_state.bulkVelocity(pp->interactionCellIndex()),
-                                       _config->hubbleExpansionRate() * pp->interactionDistance());
-    else
+    if (_config->hasConstantPerceivedWavelength())
         return pp->wavelength();
+    else
+        return perceivedWavelengthInCell(pp, pp->interactionCellIndex(), pp->interactionDistance());
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -1020,8 +1026,7 @@ void MediumSystem::setExtinctionOpticalDepths(PhotonPacket* pp) const
         {
             if (segment.m() >= 0)
             {
-                double lambda = pp->perceivedWavelength(_state.bulkVelocity(segment.m()),
-                                                        _config->hubbleExpansionRate() * segment.s());
+                double lambda = perceivedWavelengthInCell(pp, segment.m(), segment.s() - 0.5 * segment.ds());
                 tau += opacityExt(lambda, segment.m(), pp) * segment.ds();
             }
             segment.setOpticalDepth(tau);
@@ -1092,8 +1097,7 @@ void MediumSystem::setScatteringAndAbsorptionOpticalDepths(PhotonPacket* pp) con
         {
             if (segment.m() >= 0)
             {
-                double lambda = pp->perceivedWavelength(_state.bulkVelocity(segment.m()),
-                                                        _config->hubbleExpansionRate() * segment.s());
+                double lambda = perceivedWavelengthInCell(pp, segment.m(), segment.s() - 0.5 * segment.ds());
                 tauSca += opacitySca(lambda, segment.m(), pp) * segment.ds();
                 tauAbs += opacityAbs(lambda, segment.m(), pp) * segment.ds();
             }
@@ -1181,7 +1185,7 @@ bool MediumSystem::setInteractionPointUsingExtinction(PhotonPacket* pp, double t
             int m = generator->m();
             if (m >= 0)
             {
-                double lambda = pp->perceivedWavelength(_state.bulkVelocity(m), _config->hubbleExpansionRate() * s);
+                double lambda = perceivedWavelengthInCell(pp, m, s + 0.5 * ds);
                 tau += opacityExt(lambda, m, pp) * ds;
             }
             s += ds;
@@ -1300,7 +1304,7 @@ bool MediumSystem::setInteractionPointUsingScatteringAndAbsorption(PhotonPacket*
             int m = generator->m();
             if (m >= 0)
             {
-                double lambda = pp->perceivedWavelength(_state.bulkVelocity(m), _config->hubbleExpansionRate() * s);
+                double lambda = perceivedWavelengthInCell(pp, m, s + 0.5 * ds);
                 tauSca += opacitySca(lambda, m, pp) * ds;
                 tauAbs += opacityAbs(lambda, m, pp) * ds;
             }
@@ -1381,7 +1385,7 @@ double MediumSystem::getExtinctionOpticalDepth(const PhotonPacket* pp, double di
             int m = generator->m();
             if (m >= 0)
             {
-                double lambda = pp->perceivedWavelength(_state.bulkVelocity(m), _config->hubbleExpansionRate() * s);
+                double lambda = perceivedWavelengthInCell(pp, m, s + 0.5 * ds);
                 tau += opacityExt(lambda, m, pp) * ds;
                 if (tau >= taumax) return std::numeric_limits<double>::infinity();
             }
@@ -1564,8 +1568,7 @@ void MediumSystem::storeRadiationField(bool primary, const PhotonPacket* pp)
             int m = segment.m();
             if (m >= 0)
             {
-                double lambda =
-                    pp->perceivedWavelength(_state.bulkVelocity(m), _config->hubbleExpansionRate() * segment.s());
+                double lambda = perceivedWavelengthInCell(pp, m, segment.s() - 0.5 * segment.ds());
                 int ell = _wavelengthGrid->bin(lambda);
                 DustAbsorptionOpacity dust(this, lambda, pp);
                 if (ell >= 0 || dust.active())

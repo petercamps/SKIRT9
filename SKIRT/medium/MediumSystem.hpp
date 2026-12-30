@@ -421,6 +421,13 @@ private:
         photon packet (for example, its polarization state). */
     double opacityExt(double lambda, int m, const PhotonPacket* pp) const;
 
+    /** This function returns the wavelength of the specified photon packet as perceived by the
+        medium in the spatial cell with index \f$m\f$ at the specified distance from the start of
+        the packet's current path, taking into account the bulk velocity in that cell and the
+        Hubble expansion velocity at that distance. To obtain a single wavelength for a complete
+        path segment, specify the distance to the middle of the segment. */
+    double perceivedWavelengthInCell(const PhotonPacket* pp, int m, double distance) const;
+
 public:
     /** This function returns the perceived wavelength of the photon packet at the scattering
         interaction distance, taking into account the bulk velocity and Hubble expansion velocity
@@ -524,9 +531,9 @@ public:
         \f$k_{m,h}^\text{ext}\f$ is the extinction opacity corresponding to the \f$h\f$'th medium
         component in the cell with index \f$m\f$ and the sum over \f$h\f$ runs over all medium
         components. The opacities \f$k_{m,h}^\text{ext}\f$ are calculated at the wavelength
-        perceived by the medium in cell \f$m\f$ taking into account the bulk velocity and Hubble
-        expansion velocity in that cell, and taking into account any relevant properties of the
-        incoming photon packet such as the polarization state.
+        perceived by the medium in cell \f$m\f$ taking into account the bulk velocity in that cell
+        and the Hubble expansion velocity at the middle of the segment, and taking into account any
+        relevant properties of the incoming photon packet such as the polarization state.
 
         Using these optical depth values per segment, the function determines the cumulative
         optical depths at the segment exit boundaries and stores them into the specified photon
@@ -561,9 +568,9 @@ public:
         absorption opacities corresponding to the \f$h\f$'th medium component in the cell with
         index \f$m\f$ and the sum over \f$h\f$ runs over all medium components. The opacities
         \f$k_{m,h}^\text{sca,abs}\f$ are calculated at the wavelength perceived by the medium in
-        cell \f$m\f$ taking into account the bulk velocity and Hubble expansion velocity in that
-        cell, and taking into account any relevant properties of the incoming photon packet such as
-        the polarization state.
+        cell \f$m\f$ taking into account the bulk velocity in that cell and the Hubble expansion
+        velocity at the middle of the segment, and taking into account any relevant properties of
+        the incoming photon packet such as the polarization state.
 
         Using these optical depth values per segment, the function determines the cumulative
         optical depths at the segment exit boundaries and stores them into the specified photon
@@ -701,7 +708,7 @@ public:
         appropriate spatial bin is trivial because each segment in the photon packet's path stores
         the index of the cell being crossed. The wavelength bin is derived from the photon packet's
         perceived wavelength in the cell under consideration, taking into account the velocity of
-        the medium in that cell.
+        the medium in that cell and the Hubble expansion velocity at the middle of the segment.
 
         For each segment \f$n\f$ in the photon packet's path, this function first determines the
         corresponding spatial/wavelength bin as described above. To the contents of that bin, the

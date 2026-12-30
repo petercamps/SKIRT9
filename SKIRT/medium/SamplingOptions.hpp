@@ -29,11 +29,14 @@
     aggregated using one of three possible policies, as requested by the user through the \em
     aggregateVelocity property:
 
-    - Average: use the density-weighted average; missing values are taken to be zero.
+    - Average: use the density-weighted average; missing values are taken to be zero. If only some
+    of the medium components specify a bulk velocity, the other components thus slow down the
+    material in each cell. In this case, the simulation issues a warning.
 
     - Maximum: use the velocity vector with largest magnitude; missing values are taken to be zero.
 
-    - First: use the vector of the first medium component for which one is available.
+    - First: use the vector of the first medium component that specifies a bulk velocity, or zero in
+    cells where that component has no material.
 
     Similarly, the medium system maintains at most a single magnetic field vector per spatial cell.
     However, because the configuration can contain at most one medium component that specifies a

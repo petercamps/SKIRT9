@@ -551,6 +551,20 @@ void ConfigurationSetup::setupSelfAfter()
         }
     }
 
+    // --- log bulk velocity issues ---
+
+    // the average velocity in a cell includes the media without a velocity
+    if (_hasMovingMedia)
+    {
+        auto ms = find<MediumSystem>(false);
+        bool isAverage = ms->samplingOptions()->aggregateVelocity() == SamplingOptions::AggregatePolicy::Average;
+        const auto& media = ms->media();
+        if (isAverage
+            && std::any_of(media.cbegin(), media.cend(), [](Medium* medium) { return !medium->hasVelocity(); }))
+            log->warning("  Media without a velocity count as being at rest when averaging the velocity in each cell "
+                         "(see aggregateVelocity)");
+    }
+
     // --- log magnetic field issues ---
 
     // if there is a magnetic field, there usually should be spheroidal particles
