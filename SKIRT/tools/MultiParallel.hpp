@@ -85,10 +85,11 @@ private:
 
     //========= Functions to be implemented by subclasses ==========
 
-    /** The function to do the actual work; called from within run(). The function should perform
-        some limited amount of work and then return true if more work might be available for this
-        cycle, and false if not. */
-    virtual bool doSomeWork() = 0;
+    /** The function to do the actual work; called from within run() with the index of the calling
+        child thread, ranging from zero to the number of child threads minus one. The function
+        should perform some limited amount of work and then return true if more work might be
+        available for this cycle, and false if not. */
+    virtual bool doSomeWork(int threadIndex) = 0;
 
     //======================== Data Members ========================
 

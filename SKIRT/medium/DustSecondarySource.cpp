@@ -10,8 +10,11 @@
 #include "Log.hpp"
 #include "MediumSystem.hpp"
 #include "NR.hpp"
+#include "Parallel.hpp"
+#include "ParallelFactory.hpp"
 #include "PhotonPacket.hpp"
 #include "PolarizationProfileInterface.hpp"
+#include "ProcessManager.hpp"
 #include "Random.hpp"
 #include "StringUtils.hpp"
 #include "Units.hpp"
@@ -82,6 +85,11 @@ double DustSecondarySource::prepareLuminosities()
     for (int m = 0; m != numCells; ++m)
         if (_nv[m] >= 0) mapped[_nv[m]]++;
 
+    // determine the range of consecutive cells for each library entry; any cells that have not been mapped come first
+    _pv.resize(numEntries + 1);
+    _pv[0] = numCells - std::accumulate(mapped.cbegin(), mapped.cend(), 0);
+    for (int n = 0; n != numEntries; ++n) _pv[n + 1] = _pv[n] + mapped[n];
+
     int usedEntries = 0;     // number of library entries that have at least one mapped cell
     int maxMappedCells = 0;  // largest number of cells mapped to a library entry
     int totMappedCells = 0;  // total number of cells mapped to a library entry
@@ -140,6 +148,122 @@ void DustSecondarySource::preparePacketMap(size_t firstIndex, size_t numIndices)
         _Iv[p] = firstIndex + min(numIndices, static_cast<size_t>(std::round(W * numIndices)));
     }
     _Iv[numCells] = firstIndex + numIndices;
+
+    // --------- spectra ---------
+
+    precalculateEmissivitySpectra();
+}
+
+////////////////////////////////////////////////////////////////////
+
+vector<Array> DustSecondarySource::emissivitySpectra(int n) const
+{
+    // if the spectra have not been calculated in advance, do it now
+    if (_sv.empty() || _sv[n] < 0) return calculateEmissivitySpectra(n);
+
+    // otherwise copy the spectra from the table; there is a single spectrum if there is a single cell
+    size_t numWavelengths = _evv.size(1);
+    size_t numSpectra = _pv[n + 1] - _pv[n] == 1 ? 1 : _ms->dustMediumIndices().size();
+    vector<Array> evv(numSpectra, Array(numWavelengths));
+    for (size_t s = 0; s != numSpectra; ++s)
+        for (size_t ell = 0; ell != numWavelengths; ++ell) evv[s][ell] = _evv(_sv[n] + s, ell);
+    return evv;
+}
+
+////////////////////////////////////////////////////////////////////
+
+vector<Array> DustSecondarySource::calculateEmissivitySpectra(int n) const
+{
+    // get the range of cells mapped to this library entry; the entry has at least one cell
+    int firstp = _pv[n];
+    int numMappedCells = _pv[n + 1] - firstp;
+    int m = _mv[firstp];
+
+    // if only a single cell maps to the library entry, we can simply calculate its emission
+    if (numMappedCells == 1) return {_ms->dustEmissionSpectrum(m)};
+
+    // if multiple cells map to the library entry, we use the average radiation field for these cells
+    Array Jv = _ms->meanIntensity(m);
+    for (int i = 1; i != numMappedCells; ++i) Jv += _ms->meanIntensity(_mv[firstp + i]);
+    Jv /= numMappedCells;
+
+    // calculate the emissivity spectrum for each dust medium, assuming that there are no variable dust mixes
+    vector<Array> evv;
+    for (int h : _ms->dustMediumIndices()) evv.push_back(_ms->mix(m, h)->emissivity(Jv));
+    return evv;
+}
+
+////////////////////////////////////////////////////////////////////
+
+namespace
+{
+    // the maximum number of emissivity values to be calculated in advance, corresponding to 80 MB of memory
+    constexpr size_t maxStoredValues = 10 * 1000 * 1000;
+
+    // the maximum number of library entries processed between two invocations of infoIfElapsed()
+    constexpr size_t logProgressChunkSize = 10;
+}
+
+////////////////////////////////////////////////////////////////////
+
+void DustSecondarySource::precalculateEmissivitySpectra()
+{
+    // forget the spectra for an earlier launch preparation
+    _sv.clear();
+    _evv.resize(0, 0);
+
+    // determine the library entries for which photon packets will be launched, and the number of spectra needed
+    int numEntries = static_cast<int>(_pv.size()) - 1;
+    size_t numDustMedia = _ms->dustMediumIndices().size();
+    vector<int> nv;
+    size_t numSpectra = 0;
+    for (int n = 0; n != numEntries; ++n)
+    {
+        if (_Iv[_pv[n + 1]] != _Iv[_pv[n]])
+        {
+            nv.push_back(n);
+            numSpectra += _pv[n + 1] - _pv[n] == 1 ? 1 : numDustMedia;
+        }
+    }
+
+    // if there are no spectra, or if storing them would require too much memory, we're done
+    size_t numWavelengths = _config->dustEmissionWLG()->extlambdav().size();
+    if (!numSpectra || numSpectra * numWavelengths > maxStoredValues) return;
+
+    // assign an index range in the table of spectra to each library entry
+    _evv.resize(numSpectra, numWavelengths);
+    _sv.assign(numEntries, -1);
+    int nextSpectrum = 0;
+    for (int n : nv)
+    {
+        _sv[n] = nextSpectrum;
+        nextSpectrum += _pv[n + 1] - _pv[n] == 1 ? 1 : numDustMedia;
+    }
+
+    // calculate the spectra
+    auto log = find<Log>();
+    log->info("  Calculating emission spectra for " + std::to_string(nv.size()) + " library entries...");
+    log->infoSetElapsed(nv.size());
+    find<ParallelFactory>()->parallelDistributed()->call(
+        nv.size(), [this, log, numWavelengths, &nv](size_t firstIndex, size_t numIndices) {
+            while (numIndices)
+            {
+                size_t currentChunkSize = min(logProgressChunkSize, numIndices);
+                for (size_t i = firstIndex; i != firstIndex + currentChunkSize; ++i)
+                {
+                    int s = _sv[nv[i]];
+                    for (const Array& ev : calculateEmissivitySpectra(nv[i]))
+                    {
+                        for (size_t ell = 0; ell != numWavelengths; ++ell) _evv(s, ell) = ev[ell];
+                        s++;
+                    }
+                }
+                log->infoIfElapsed("  Calculated emission spectra: ", currentChunkSize);
+                firstIndex += currentChunkSize;
+                numIndices -= currentChunkSize;
+            }
+        });
+    ProcessManager::sumToAll(_evv.data());
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -149,7 +273,7 @@ namespace
     // An instance of this class obtains and/or calculates the information needed to launch photon packets
     // from the dust in a given cell in the spatial grid, and remembers the information for fast retrieval.
     // This information includes the normalized regular and cumulative dust emission spectra, calculated from
-    // the stored radiation field and the dust properties using the configured emission calculator, and
+    // the emissivity spectra for the corresponding library entry as provided by the secondary source, and
     // the average bulk velocity of the material in the cell, obtained from the medium system.
     class DustCellEmission : public VelocityInterface
     {
@@ -159,14 +283,12 @@ namespace
         MediumSystem* _ms{nullptr};  // the medium system
         Array _wavelengthGrid;       // the dust emission wavelength grid
         Range _wavelengthRange;      // the range of the dust emission wavelength grid
-        int _numWavelengths{0};      // the number of wavelengths in the dust emission wavelength grid
         vector<int> _hv;             // a list of the media indices for the media containing dust
-        int _numMedia{0};            // the number of dust media in the system (and thus the size of hv)
 
         // information on a particular spatial cell, initialized by calculateIfNeeded()
-        int _p{-1};                // spatial cell launch-order index
+        int _m{-1};                // spatial cell index
         int _n{-1};                // library entry index
-        vector<Array> _evv;        // emissivity spectrum for each medium component, if applicable
+        vector<Array> _evv;        // emissivity spectra for the library entry
         Array _lambdav, _pv, _Pv;  // normalized emission spectrum
         Vec _bfv;                  // bulk velocity
 
@@ -176,14 +298,14 @@ namespace
         DustCellEmission() {}
 
         // calculates the emission information for the given cell if it is different from what's already stored
-        //   p:  launch-order cell index (cells mapped to a given library entry have consecutive p indices)
-        //   mv: map from launch-order cell index p to regular cell index m
-        //   nv: map from regular cell index m to library entry index n
+        //   m:  spatial cell index
+        //   n:  library entry index
+        //   source: the secondary source, which provides the emissivity spectra for the library entry
         //   ms: medium system
         //   config: configuration object
         //   preparation: the launch preparation number of the source
-        void calculateIfNeeded(int p, const vector<int>& mv, const vector<int>& nv, MediumSystem* ms,
-                               Configuration* config, size_t preparation)
+        void calculateIfNeeded(int m, int n, const DustSecondarySource* source, MediumSystem* ms, Configuration* config,
+                               size_t preparation)
         {
             // when called for the first time for a given launch preparation, cache some info; the information on
             // the cells is never reused from an earlier preparation, because the radiation field or even the number
@@ -191,82 +313,45 @@ namespace
             if (_preparation != preparation)
             {
                 _preparation = preparation;
-                _p = -1;
+                _m = -1;
                 _n = -1;
                 _ms = ms;
                 auto wavelengthGrid = config->dustEmissionWLG();
                 _wavelengthGrid = wavelengthGrid->extlambdav();
                 _wavelengthRange = wavelengthGrid->wavelengthRange();
-                _numWavelengths = _wavelengthGrid.size();
                 _hv = ms->dustMediumIndices();
-                _numMedia = _hv.size();
-                _evv.resize(ms->numMedia());
             }
 
             // if this photon packet is launched from the same cell as the previous one, we don't need to do anything
-            if (p == _p) return;
+            if (m == _m) return;
 
-            // remember the new cell index and map to the other indices
-            _p = p;
-            int m = mv[p];
-            int n = nv[m];
+            // remember the new cell index
+            _m = m;
 
-            // if this new cell maps to a new library entry, we need to process the library entry
-            if (n != _n)
+            // if this new cell maps to a new library entry, get the emissivity spectra for the entry
+            bool newEntry = n != _n;
+            if (newEntry)
             {
-                // remember the new library entry index
                 _n = n;
-
-                // determine the number of cells mapped to this library entry (they are consecutive in p)
-                int numCells = static_cast<int>(mv.size());
-                int pp = p + 1;
-                for (; pp != numCells; ++pp)
-                    if (nv[mv[pp]] != n) break;
-                int numMappedCells = pp - p;
-
-                // if only a single cell maps to the library entry, we can simply calculate its emission
-                if (numMappedCells == 1)
-                {
-                    calculateSingleSpectrum(m);
-                }
-
-                // if multiple cells map to the library entry, we use the average radiation field for these cells
-                else
-                {
-                    Array Jv = _ms->meanIntensity(m);
-                    for (int i = 1; i != numMappedCells; ++i) Jv += _ms->meanIntensity(mv[p + i]);
-                    Jv /= numMappedCells;
-
-                    // if there is a single dust medium (and assuming that there are no variable dust mixes),
-                    // we can use a single emission spectrum for all cells mapped to the library entry, calculated
-                    // using the average radiation field, because the cells differ only in dust density, which is
-                    // irrelevant because the emission spectrum is normalized anyway
-                    if (_numMedia == 1)
-                    {
-                        calculateSingleSpectrum(Jv, m);
-                    }
-
-                    // otherwise, we need to calculate and remember the emission spectrum for each medium component
-                    // (still using the average radiation field and assuming that there are no variable dust mixes)
-                    // so that we can apply the relative density weights for each cell later on
-                    else
-                    {
-                        calculateEmissivityPerMedium(Jv, m);
-                        calculateWeightedSpectrum(m);
-                    }
-                }
+                _evv = source->emissivitySpectra(n);
             }
 
-            // if this new cell maps to the same library entry, we can use its cached info
+            // if there is a single emissivity spectrum, either because a single cell maps to the library entry or
+            // because there is a single dust medium, we can use the same emission spectrum for all cells mapped to the
+            // entry; in the latter case, the cells differ only in dust density, which is irrelevant because the
+            // emission spectrum is normalized anyway
+            if (_evv.size() == 1)
+            {
+                if (newEntry) calculateNormalizedSpectrum(_evv[0]);
+            }
+
+            // otherwise, we need to accumulate the emissivity spectra for all dust media, weighted by the densities in
+            // this cell
             else
             {
-                // if there is a single dust medium we can use the already calculated emission spectrum;
-                // otherwise, we need to apply the relative density weights for this cell to the calculated
-                // emission spectra for each dust medium, and renormalize the resulting spectrum
-                if (_numMedia != 1)
-                {
-                    calculateWeightedSpectrum(m);
-                }
+                Array ev(_wavelengthGrid.size());
+                for (size_t i = 0; i != _hv.size(); ++i) ev += _ms->numberDensity(m, _hv[i]) * _evv[i];
+                calculateNormalizedSpectrum(ev);
             }
 
             // remember the average bulk velocity for this cell
@@ -274,46 +359,10 @@ namespace
         }
 
     private:
-        // calculate the emission spectrum for the dust mixes of the specified cell,
+        // calculate the normalized plain and cumulative distributions for the specified emissivity spectrum,
         // and store the result in the data members _lambdav, _pv, _Pv
-        void calculateSingleSpectrum(int m)
+        void calculateNormalizedSpectrum(const Array& ev)
         {
-            // get the emmissivity spectrum for all dust medium components in the cell
-            const Array& ev = _ms->dustEmissionSpectrum(m);
-
-            // calculate the normalized plain and cumulative distributions
-            NR::cdf<NR::interpolateLogLog>(_lambdav, _pv, _Pv, _wavelengthGrid, ev, _wavelengthRange);
-        }
-
-        // calculate the emission spectrum for the specified radiation field and the dust mixes of the specified cell,
-        // and store the result in the data members _lambdav, _pv, _Pv
-        void calculateSingleSpectrum(const Array& Jv, int m)
-        {
-            // accumulate the emmissivity spectrum for all dust medium components in the cell, weighted by density
-            Array ev(_numWavelengths);
-            for (int h : _hv) ev += _ms->numberDensity(m, h) * _ms->mix(m, h)->emissivity(Jv);
-
-            // calculate the normalized plain and cumulative distributions
-            NR::cdf<NR::interpolateLogLog>(_lambdav, _pv, _Pv, _wavelengthGrid, ev, _wavelengthRange);
-        }
-
-        // calculate the emmissivity spectra for the specified radiation field and the dust mixes of the specified cell,
-        // and store the individual spectra in the data members _evv
-        void calculateEmissivityPerMedium(const Array& Jv, int m)
-        {
-            for (int h : _hv) _evv[h] = _ms->mix(m, h)->emissivity(Jv);
-        }
-
-        // calculate the emission spectrum for the specified cell, weighted across multiple media by density,
-        // given the precalculated emissivity spectra _evv for each medium,
-        // and store the result in the data members _lambdav, _pv, _Pv
-        void calculateWeightedSpectrum(int m)
-        {
-            // accumulate the emmissivity spectrum for all dust medium components in the cell, weighed by density
-            Array ev(_numWavelengths);
-            for (int h : _hv) ev += _ms->numberDensity(m, h) * _evv[h];
-
-            // calculate the normalized plain and cumulative distributions
             NR::cdf<NR::interpolateLogLog>(_lambdav, _pv, _Pv, _wavelengthGrid, ev, _wavelengthRange);
         }
 
@@ -523,7 +572,7 @@ void DustSecondarySource::launch(PhotonPacket* pp, size_t historyIndex, double L
     double ws = _Wv[m] > 0. ? _Lv[m] / _Wv[m] : 0.;
 
     // calculate the emission spectrum and bulk velocity for this cell, if not already available
-    t_dustcell.calculateIfNeeded(p, _mv, _nv, _ms, _config, preparation());
+    t_dustcell.calculateIfNeeded(m, _nv[m], this, _ms, _config, preparation());
 
     // generate a random wavelength from the emission spectrum for the cell and/or from the bias distribution
     double lambda, w;

@@ -96,26 +96,37 @@ public:
 
     //======== Master-slave communication  ===========
 
+    /** This structure represents a request for one or more chunks of parallel tasks, as received by
+        the root process. */
+    struct ChunkRequest
+    {
+        int rank{0};              // the rank of the requesting process
+        int numChunks{0};         // the number of chunks requested
+        size_t preferredSize{0};  // the preferred number of indices in each chunk
+    };
+
     /** This function is part of the mechanism for dynamically allocating chunks of parallel
-        tasks across multiple processes. It requests the next available chunk from the root process
-        and waits for a response. When successful, the function places a chunk index range in its
-        arguments and returns true. If no more chunks are available, the function returns false
-        (and the output arguments are both set to zero). If there is only one process, or if the
-        function is invoked from the root process, a fatal error is thrown. */
-    static bool requestChunk(size_t& firstIndex, size_t& numIndices);
+        tasks across multiple processes. It requests the specified number of chunks, each with the
+        specified preferred number of indices, from the root process and waits for a response. A
+        process can thus obtain chunks for several of its threads with a single request. The
+        function returns the first index and the number of indices of a single range for all of
+        these chunks. The number of indices may be smaller than requested. If no more chunks are
+        available, both returned values are zero. If there is only one process, or if the function
+        is invoked from the root process, a fatal error is thrown. */
+    static std::pair<size_t, size_t> requestChunks(int numChunks, size_t preferredSize);
 
     /** This function is part of the mechanism for dynamically allocating chunks of parallel
         tasks across multiple processes. It waits for a chunk request from any of the processes in
-        the MPI group and returns the rank of the requesting process. While waiting, the function
-        checks for a request every millisecond, so that it consumes hardly any CPU time. If there
-        is only one process, or if the function is invoked from any process other than the root
-        process, a fatal error is thrown. */
-    static int waitForChunkRequest();
+        the MPI group and returns the information in the request. While waiting, the function
+        checks for a request ten times per millisecond, so that it consumes little CPU time. If
+        there is only one process, or if the function is invoked from any process other than the
+        root process, a fatal error is thrown. */
+    static ChunkRequest waitForChunkRequest();
 
     /** This function is part of the mechanism for dynamically allocating chunks of parallel
-        tasks across multiple processes. It communicates the index range of the next available
-        chunk request to the process in the MPI group with the specified rank. If there is only one
-        process, or if the function is invoked from any process other than the root process, a
+        tasks across multiple processes. It communicates the specified index range, in response to
+        a chunk request, to the process in the MPI group with the specified rank. If there is only
+        one process, or if the function is invoked from any process other than the root process, a
         fatal error is thrown. */
     static void serveChunkRequest(int rank, size_t firstIndex, size_t numIndices);
 

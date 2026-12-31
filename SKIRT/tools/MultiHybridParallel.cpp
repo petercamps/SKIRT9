@@ -27,32 +27,24 @@ void MultiHybridParallel::call(size_t maxIndex, const std::function<void(size_t,
     // Copy the target function so it can be invoked from the child threads
     _target = target;
 
+    // Initialize the chunk maker
+    _chunkMaker.initialize(maxIndex, numThreads(), ProcessManager::size());
+
     // In the root process, the parent thread serves chunks to other processes
     if (ProcessManager::isRoot())
     {
-        // Initialize the chunk maker
-        _chunkMaker.initialize(maxIndex, numThreads(), ProcessManager::size());
-
         // Activate child threads
         activateThreads();
 
-        // Serve chunks to other processes
-        int rank = 0;
-        while (true)
+        // Serve chunks to other processes until each of them has received an empty chunk as a terminating signal
+        int numActive = ProcessManager::size() - 1;
+        while (numActive)
         {
-            rank = ProcessManager::waitForChunkRequest();
+            auto request = ProcessManager::waitForChunkRequest();
             if (hasException()) waitForThreads();  // throws the exception reported by the child thread
-            size_t firstIndex, numIndices;
-            if (!_chunkMaker.next(firstIndex, numIndices)) break;
-            ProcessManager::serveChunkRequest(rank, firstIndex, numIndices);
-        }
-
-        // Serve each non-root process an empty chunk as a terminating signal
-        ProcessManager::serveChunkRequest(rank, 0, 0);
-        for (int i = 2; i != ProcessManager::size(); ++i)
-        {
-            rank = ProcessManager::waitForChunkRequest();
-            ProcessManager::serveChunkRequest(rank, 0, 0);
+            auto [firstIndex, numIndices] = _chunkMaker.next(request.preferredSize, request.numChunks);
+            ProcessManager::serveChunkRequest(request.rank, firstIndex, numIndices);
+            if (!numIndices) numActive--;
         }
 
         // wait for our child threads to finish as well
@@ -63,8 +55,8 @@ void MultiHybridParallel::call(size_t maxIndex, const std::function<void(size_t,
     else
     {
         // Initialize the variables used to synchronize chunk requests with the child threads
-        _requests = 0;
-        _ready = false;
+        _requests.clear();
+        _chunks.assign(numThreads(), Chunk());
         _error = false;
         _done = false;
 
@@ -72,13 +64,13 @@ void MultiHybridParallel::call(size_t maxIndex, const std::function<void(size_t,
         activateThreads();
 
         // Serve chunks to the child threads upon their request
-        bool success = true;
-        while (success)
+        while (true)
         {
-            // Wait for new chunk request, or for an exception in one of the child threads
+            // Wait for one or more new chunk requests, or for an exception in one of the child threads
+            vector<Request> requests;
             {
                 std::unique_lock<std::mutex> lock(_mutex);
-                while (!_error && (!_requests || _ready)) _conditionParent.wait(lock);
+                while (!_error && _requests.empty()) _conditionParent.wait(lock);
 
                 // After an exception, release any child threads that are waiting for a chunk;
                 // the exception is thrown when we wait for our child threads to finish below
@@ -88,23 +80,37 @@ void MultiHybridParallel::call(size_t maxIndex, const std::function<void(size_t,
                     _conditionChildren.notify_all();
                     break;
                 }
+
+                // Handle all outstanding requests at once
+                std::swap(requests, _requests);
             }
 
-            // Request a new chunk from the root process
-            size_t firstIndex, numIndices;
-            success = ProcessManager::requestChunk(firstIndex, numIndices);
+            // Determine the preferred chunk size corresponding to the average time per index for these threads;
+            // because the time per index is inversely proportional to the preferred size, this is a harmonic mean
+            size_t numChunks = requests.size();
+            double sum = 0.;
+            for (const auto& request : requests) sum += 1. / request.preferredSize;
+            size_t preferredSize = max(static_cast<size_t>(1), static_cast<size_t>(numChunks / sum));
 
-            // Serve the chunk to one of our child threads, or tell our child threads that there are no more chunks
+            // Request the chunks from the root process as a single index range
+            auto [firstIndex, numIndices] = ProcessManager::requestChunks(numChunks, preferredSize);
+
+            // Divide the range among the child threads, or tell our child threads that there are no more chunks
             {
                 std::unique_lock<std::mutex> lock(_mutex);
-                _firstIndex = firstIndex;
-                _numIndices = numIndices;
-                if (success)
-                    _ready = true;
-                else
-                    _done = true;
+                _done = !numIndices;
+                for (size_t i = 0; i != numChunks; ++i)
+                {
+                    size_t begin = i * numIndices / numChunks;
+                    size_t end = (i + 1) * numIndices / numChunks;
+                    if (end > begin)
+                        _chunks[requests[i].threadIndex] = {firstIndex + begin, end - begin};
+                    else
+                        _requests.push_back(requests[i]);  // there are fewer indices than threads
+                }
             }
             _conditionChildren.notify_all();
+            if (!numIndices) break;
         }
 
         // wait for our child threads to finish as well
@@ -118,12 +124,12 @@ void MultiHybridParallel::call(size_t maxIndex, const std::function<void(size_t,
 
 ////////////////////////////////////////////////////////////////////
 
-bool MultiHybridParallel::doSomeWork()
+bool MultiHybridParallel::doSomeWork(int threadIndex)
 {
     // In the root process, we share the chunk maker with the parent thread
     if (ProcessManager::isRoot())
     {
-        return _chunkMaker.callForNext(_target);
+        return _chunkMaker.callForNext(threadIndex, _target);
     }
 
     // In non-root processes, we ask the parent thread to request a chunk from the root process
@@ -133,29 +139,25 @@ bool MultiHybridParallel::doSomeWork()
         {
             std::unique_lock<std::mutex> lock(_mutex);
             if (_done) return false;  // exit if there are no more chunks
-            _requests++;
+            _requests.push_back({threadIndex, _chunkMaker.preferredSize(threadIndex)});
         }
         _conditionParent.notify_all();
 
         // Get the new chunk
-        size_t firstIndex, numIndices;
+        Chunk chunk;
         {
             std::unique_lock<std::mutex> lock(_mutex);
-            while (!_ready && !_done) _conditionChildren.wait(lock);
+            while (!_chunks[threadIndex].numIndices && !_done) _conditionChildren.wait(lock);
 
-            if (_done) return false;  // exit if there are no more chunks
-            firstIndex = _firstIndex;
-            numIndices = _numIndices;
-            _ready = false;
-            _requests--;
+            std::swap(chunk, _chunks[threadIndex]);
+            if (!chunk.numIndices) return false;  // exit if there are no more chunks
         }
-        _conditionParent.notify_all();
 
         // Invoke the target function; after an exception, this thread no longer requests chunks,
         // so tell the parent thread to stop waiting for such a request
         try
         {
-            _target(firstIndex, numIndices);
+            _chunkMaker.call(threadIndex, _target, chunk.firstIndex, chunk.numIndices);
         }
         catch (...)
         {

@@ -94,22 +94,21 @@ class SecondarySource;
     Supporting the library mechanism complicates the procedure described below for distributing
     photon packets over cells. After obtaining the mapping from spatial cells to library entries,
     the prepareForLaunch() function sorts the cells so that all cells mapped to the same library
-    entry are consecutive. This allows the launch() function, in turn, to calculate and cache
-    information relevant for each library entry and reuse that information for subsequent cells as
-    long as they map to the same library entry.
+    entry are consecutive. This allows the launch() function, in turn, to cache information
+    relevant for each library entry and reuse that information for subsequent cells as long as they
+    map to the same library entry.
 
-    The launch() function allocates a private DustCellEmission object for each execution thread.
-    When presented with a new library entry, this object first determines the average radiation
-    field for all spatial cells mapped to the entry. Then, it calls on the DustEmissivity object
-    held by the media system to actually calculate the emissivities corresponding to the library
-    entry. If the medium system contains multiple dust components \f$h\f$, each with its own
-    material mix, the emissivity \f$\varepsilon_{n,h,\ell}\f$ is calculated for each medium
-    component \f$h\f$ seperately, and the results are combined into the complete emission spectrum
-    for a spatial cell \f$m\f$ through \f[ j_{m,\ell} = \sum_{h=0}^{N_{\text{comp}}-1} \rho_{m,h}
-    \, \varepsilon_{n,h,\ell} \f] where \f$\ell\f$ is the wavelength index. Finally, this spectrum
-    is normalized to unity. Since the densities \f$\rho_{m,h}\f$ differ for each spatial cell, the
-    result must be calculated and stored for each cell separately. If the medium system has only a
-    single dust component, the above formula reduces to \f$j_{m,\ell} =\rho_m\,
+    The emissivities corresponding to a library entry are calculated from the average radiation
+    field for all spatial cells mapped to the entry. This happens in advance, i.e. before launching
+    any photon packets, unless storing the result would require too much memory; see the
+    DustSecondarySource class. If the medium system contains multiple dust components \f$h\f$, each
+    with its own material mix, the emissivity \f$\varepsilon_{n,h,\ell}\f$ is calculated for each
+    medium component \f$h\f$ seperately, and the results are combined into the complete emission
+    spectrum for a spatial cell \f$m\f$ through \f[ j_{m,\ell} = \sum_{h=0}^{N_{\text{comp}}-1}
+    \rho_{m,h} \, \varepsilon_{n,h,\ell} \f] where \f$\ell\f$ is the wavelength index. Finally, this
+    spectrum is normalized to unity. Since the densities \f$\rho_{m,h}\f$ differ for each spatial
+    cell, the result must be calculated and stored for each cell separately. If the medium system
+    has only a single dust component, the above formula reduces to \f$j_{m,\ell} =\rho_m\,
     \varepsilon_{n,\ell}\f$, so that the normalized emission spectrum is identical for all spatial
     cells that map to a certain library entry.
 

@@ -109,31 +109,30 @@ namespace
 
 //////////////////////////////////////////////////////////////////////
 
-bool ProcessManager::requestChunk(size_t& firstIndex, size_t& numIndices)
+std::pair<size_t, size_t> ProcessManager::requestChunks(int numChunks, size_t preferredSize)
 {
 #ifdef BUILD_WITH_MPI
     if (isRoot()) throwInvalidChunkInvocation();
 
-    if (_logger) _logger("MPI BEGIN: request chunk");
-    std::array<int, 1> sendbuf{{_rank}};  // we pass our rank so that the receiver can ignore MPI status
+    if (_logger) _logger("MPI BEGIN: request " + std::to_string(numChunks) + " chunks");
+    // we pass our rank so that the receiver can ignore MPI status
+    std::array<size_t, 3> sendbuf{{static_cast<size_t>(_rank), static_cast<size_t>(numChunks), preferredSize}};
     std::array<size_t, 2> recvbuf{{0, 0}};
-    MPI_Sendrecv(sendbuf.begin(), sendbuf.size(), MPI_INT, 0, 1, recvbuf.begin(), recvbuf.size(), MPI_UNSIGNED_LONG, 0,
-                 1, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-    firstIndex = recvbuf[0];
-    numIndices = recvbuf[1];
-    if (_logger) _logger("MPI END: received chunk " + std::to_string(firstIndex) + ", " + std::to_string(numIndices));
-    return numIndices > 0;
+    MPI_Sendrecv(sendbuf.begin(), sendbuf.size(), MPI_UNSIGNED_LONG, 0, 1, recvbuf.begin(), recvbuf.size(),
+                 MPI_UNSIGNED_LONG, 0, 1, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+    if (_logger) _logger("MPI END: received range " + std::to_string(recvbuf[0]) + ", " + std::to_string(recvbuf[1]));
+    return {recvbuf[0], recvbuf[1]};
 #else
-    (void)firstIndex;
-    (void)numIndices;
+    (void)numChunks;
+    (void)preferredSize;
     throwInvalidChunkInvocation();
-    return false;
+    return {0, 0};
 #endif
 }
 
 //////////////////////////////////////////////////////////////////////
 
-int ProcessManager::waitForChunkRequest()
+ProcessManager::ChunkRequest ProcessManager::waitForChunkRequest()
 {
 #ifdef BUILD_WITH_MPI
     if (!isMultiProc() || !isRoot()) throwInvalidChunkInvocation();
@@ -146,15 +145,17 @@ int ProcessManager::waitForChunkRequest()
         int flag;
         MPI_Iprobe(MPI_ANY_SOURCE, 1, MPI_COMM_WORLD, &flag, MPI_STATUS_IGNORE);
         if (flag) break;
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        std::this_thread::sleep_for(std::chrono::microseconds(100));
     }
-    std::array<int, 1> recvbuf{{0}};
-    MPI_Recv(recvbuf.begin(), recvbuf.size(), MPI_INT, MPI_ANY_SOURCE, 1, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-    if (_logger) _logger("MPI END: received chunk request from process " + std::to_string(recvbuf[0]));
-    return recvbuf[0];
+    std::array<size_t, 3> recvbuf{{0, 0, 0}};
+    MPI_Recv(recvbuf.begin(), recvbuf.size(), MPI_UNSIGNED_LONG, MPI_ANY_SOURCE, 1, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+    if (_logger)
+        _logger("MPI END: received request for " + std::to_string(recvbuf[1]) + " chunks from process "
+                + std::to_string(recvbuf[0]));
+    return {static_cast<int>(recvbuf[0]), static_cast<int>(recvbuf[1]), recvbuf[2]};
 #else
     throwInvalidChunkInvocation();
-    return 0;
+    return {};
 #endif
 }
 
@@ -166,11 +167,11 @@ void ProcessManager::serveChunkRequest(int rank, size_t firstIndex, size_t numIn
     if (!isMultiProc() || !isRoot()) throwInvalidChunkInvocation();
 
     if (_logger)
-        _logger("MPI BEGIN: serve chunk " + std::to_string(firstIndex) + ", " + std::to_string(numIndices)
+        _logger("MPI BEGIN: serve range " + std::to_string(firstIndex) + ", " + std::to_string(numIndices)
                 + " to process " + std::to_string(rank));
     std::array<size_t, 2> sendbuf{{firstIndex, numIndices}};
     MPI_Send(sendbuf.begin(), sendbuf.size(), MPI_UNSIGNED_LONG, rank, 1, MPI_COMM_WORLD);
-    if (_logger) _logger("MPI END: served chunk");
+    if (_logger) _logger("MPI END: served range");
 #else
     (void)rank;
     (void)firstIndex;

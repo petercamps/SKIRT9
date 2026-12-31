@@ -19,6 +19,7 @@
 #include "SpatialGridPlotFile.hpp"
 #include "StringUtils.hpp"
 #include "Table.hpp"
+#include "ThreadLocalMember.hpp"
 #include <unordered_set>
 #include "container.hh"
 
@@ -466,7 +467,7 @@ VoronoiMeshSnapshot::VoronoiMeshSnapshot(const SimulationItem* item, const Box& 
 namespace
 {
     // maximum number of Voronoi sites processed between two invocations of infoIfElapsed()
-    constexpr int logProgressChunkSize = 1000;
+    constexpr size_t logProgressChunkSize = 1000;
 
     // maximum number of Voronoi grid construction iterations
     constexpr int maxConstructionIterations = 5;
@@ -487,6 +488,32 @@ namespace
         }
         v.erase(to, v.end());
         return v.size();
+    }
+
+    // the type of the object that calculates Voronoi cells for the sites in a container; constructing such an object
+    // takes a time proportional to the number of blocks in the container
+    using CellCalculator = voro::voro_compute<voro::container>;
+
+    // the location of a site in a Voronoi container
+    struct ContainerSite
+    {
+        int m{0};      // the ID of the site, i.e. the index of the corresponding cell
+        int block{0};  // the index of the block that contains the site
+        int index{0};  // the index of the site in the block
+    };
+
+    // returns the location of all sites in a Voronoi container, so that parallel threads can directly access the sites
+    // in their chunk; the sites are listed block by block, so that consecutive sites are near to each other and the
+    // calculation of their cells uses mostly the same data
+    vector<ContainerSite> containerSites(voro::container& vcon, int numSites)
+    {
+        vector<ContainerSite> sites;
+        sites.reserve(numSites);
+        voro::c_loop_all vloop(vcon);
+        if (vloop.start()) do
+                sites.push_back({vloop.pid(), vloop.ijk, vloop.q});
+            while (vloop.inc());
+        return sites;
     }
 }
 
@@ -571,33 +598,33 @@ void VoronoiMeshSnapshot::buildMesh(bool relax)
         // and store the cell's centroid (relative to the site position) as the relaxation offset
         log()->info("Relaxing Voronoi tessellation with " + std::to_string(numCells) + " cells");
         log()->infoSetElapsed(numCells);
+        auto sites = containerSites(vcon, numCells);
+        ThreadLocalMember<std::unique_ptr<CellCalculator>> calculators;
         auto parallel = log()->find<ParallelFactory>()->parallelDistributed();
-        parallel->call(numCells, [this, &vcon, &offsets](size_t firstIndex, size_t numIndices) {
-            // allocate a separate cell calculator for each thread to avoid conflicts
-            voro::voro_compute<voro::container> vcompute(vcon, _nb, _nb, _nb);
-            // allocate space for the resulting cell info
-            voro::voronoicell vcell;
+        parallel->call(
+            sites.size(), [this, &vcon, &sites, &calculators, &offsets](size_t firstIndex, size_t numIndices) {
+                // use a separate cell calculator for each thread to avoid conflicts
+                auto& calculator = *calculators.local();
+                if (!calculator) calculator = std::make_unique<CellCalculator>(vcon, _nb, _nb, _nb);
+                // allocate space for the resulting cell info
+                voro::voronoicell vcell;
 
-            // loop over all cells and work on the ones that have a particle index in our dedicated range
-            // (we cannot access cells in the container based on cell index m without building an extra data structure)
-            int numDone = 0;
-            voro::c_loop_all vloop(vcon);
-            if (vloop.start()) do
+                while (numIndices)
                 {
-                    size_t m = vloop.pid();
-                    if (m >= firstIndex && m < firstIndex + numIndices)
+                    size_t currentChunkSize = min(logProgressChunkSize, numIndices);
+                    for (size_t i = firstIndex; i != firstIndex + currentChunkSize; ++i)
                     {
                         // compute the cell and store its centroid as relaxation offset
-                        bool ok = vcompute.compute_cell(vcell, vloop.ijk, vloop.q, vloop.i, vloop.j, vloop.k);
+                        auto [m, block, index] = sites[i];
+                        bool ok =
+                            calculator->compute_cell(vcell, block, index, block % _nb, block / _nb % _nb, block / _nb2);
                         if (ok) vcell.centroid(offsets(m, 0), offsets(m, 1), offsets(m, 2));
-
-                        // log message if the minimum time has elapsed
-                        numDone = (numDone + 1) % logProgressChunkSize;
-                        if (numDone == 0) log()->infoIfElapsed("Computed Voronoi cells: ", logProgressChunkSize);
                     }
-                } while (vloop.inc());
-            if (numDone > 0) log()->infoIfElapsed("Computed Voronoi cells: ", numDone);
-        });
+                    log()->infoIfElapsed("Computed Voronoi cells: ", currentChunkSize);
+                    firstIndex += currentChunkSize;
+                    numIndices -= currentChunkSize;
+                }
+            });
 
         // communicate the calculated offsets between parallel processes, if needed, and apply them to the cells
         ProcessManager::sumToAll(offsets.data());
@@ -624,32 +651,31 @@ void VoronoiMeshSnapshot::buildMesh(bool relax)
         //   - extract and copy the relevant information to the cell object with the corresponding index in our vector
         log()->info("Constructing Voronoi tessellation with " + std::to_string(numCells) + " cells");
         log()->infoSetElapsed(numCells);
+        auto sites = containerSites(vcon, numCells);
+        ThreadLocalMember<std::unique_ptr<CellCalculator>> calculators;
         auto parallel = log()->find<ParallelFactory>()->parallelDistributed();
-        parallel->call(numCells, [this, &vcon](size_t firstIndex, size_t numIndices) {
-            // allocate a separate cell calculator for each thread to avoid conflicts
-            voro::voro_compute<voro::container> vcompute(vcon, _nb, _nb, _nb);
+        parallel->call(sites.size(), [this, &vcon, &sites, &calculators](size_t firstIndex, size_t numIndices) {
+            // use a separate cell calculator for each thread to avoid conflicts
+            auto& calculator = *calculators.local();
+            if (!calculator) calculator = std::make_unique<CellCalculator>(vcon, _nb, _nb, _nb);
             // allocate space for the resulting cell info
             voro::voronoicell_neighbor vcell;
 
-            // loop over all cells and work on the ones that have a particle index in our dedicated range
-            // (we cannot access cells in the container based on cell index m without building an extra data structure)
-            int numDone = 0;
-            voro::c_loop_all vloop(vcon);
-            if (vloop.start()) do
+            while (numIndices)
+            {
+                size_t currentChunkSize = min(logProgressChunkSize, numIndices);
+                for (size_t i = firstIndex; i != firstIndex + currentChunkSize; ++i)
                 {
-                    size_t m = vloop.pid();
-                    if (m >= firstIndex && m < firstIndex + numIndices)
-                    {
-                        // compute the cell and copy all relevant information to the cell object that will stay around
-                        bool ok = vcompute.compute_cell(vcell, vloop.ijk, vloop.q, vloop.i, vloop.j, vloop.k);
-                        if (ok) _cells[m]->init(vcell);
-
-                        // log message if the minimum time has elapsed
-                        numDone = (numDone + 1) % logProgressChunkSize;
-                        if (numDone == 0) log()->infoIfElapsed("Computed Voronoi cells: ", logProgressChunkSize);
-                    }
-                } while (vloop.inc());
-            if (numDone > 0) log()->infoIfElapsed("Computed Voronoi cells: ", numDone);
+                    // compute the cell and copy all relevant information to the cell object that will stay around
+                    auto [m, block, index] = sites[i];
+                    bool ok =
+                        calculator->compute_cell(vcell, block, index, block % _nb, block / _nb % _nb, block / _nb2);
+                    if (ok) _cells[m]->init(vcell);
+                }
+                log()->infoIfElapsed("Computed Voronoi cells: ", currentChunkSize);
+                firstIndex += currentChunkSize;
+                numIndices -= currentChunkSize;
+            }
         });
 
         // communicate the calculated cell information between parallel processes, if needed

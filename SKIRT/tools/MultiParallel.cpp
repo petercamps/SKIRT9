@@ -94,7 +94,7 @@ void MultiParallel::run(int threadIndex)
         // Do work as long as some is available for this cycle, and handle exceptions
         try
         {
-            while (!_terminate && !_failed && doSomeWork())
+            while (!_terminate && !_failed && doSomeWork(threadIndex))
 
                 ;
         }

@@ -20,6 +20,13 @@
     in each process is not counted towards the number of threads specified by the user because the
     communication does not consume significant resources.
 
+    A request to the root process takes much longer than obtaining a chunk within the same process.
+    While the parent thread in a non-root process waits for the response, several child threads may
+    finish their chunk. The parent thread therefore handles all outstanding child threads with a
+    single request, and divides the resulting index range among them. Because the consecutive
+    indices in this range are likely to take a similar amount of time, each thread gets the same
+    number of indices, based on the average time per index for the previous chunks of these threads.
+
     This class uses the facilities offered by the MultiParallel base class. */
 class MultiHybridParallel : public MultiParallel
 {
@@ -60,27 +67,37 @@ public:
 
 private:
     /** The function to do the actual work, one chunk at a time. */
-    bool doSomeWork() override;
+    bool doSomeWork(int threadIndex) override;
 
     //======================== Data Members ========================
 
 private:
-    // used in all processes
-    std::function<void(size_t, size_t)> _target;  // the target function to be called
+    // a request for a chunk by one of the child threads in a non-root process
+    struct Request
+    {
+        int threadIndex{0};       // the index of the child thread
+        size_t preferredSize{0};  // the preferred number of indices in the chunk
+    };
 
-    // used only in the root process; shared between threads
-    ChunkMaker _chunkMaker;  // the chunk maker
+    // a chunk served to one of the child threads in a non-root process
+    struct Chunk
+    {
+        size_t firstIndex{0};  // the first index
+        size_t numIndices{0};  // the number of indices, or zero if there is no chunk
+    };
+
+    // used in all processes; shared between threads
+    std::function<void(size_t, size_t)> _target;  // the target function to be called
+    ChunkMaker _chunkMaker;                       // the chunk maker, which hands out chunks only in the root process
 
     // used only in non-root processes; shared between threads
     std::mutex _mutex;                           // the mutex to synchronize the threads
     std::condition_variable _conditionChildren;  // the wait condition used by the child threads
     std::condition_variable _conditionParent;    // the wait condition used by the parent thread
-    int _requests{0};                            // the number of outstanding chunk requests from child threads
-    bool _ready{false};                          // true if firstIndex/numIndices represent a valid, unconsumed chunk
+    vector<Request> _requests;                   // the outstanding chunk requests from child threads
+    vector<Chunk> _chunks;                       // the new chunk being served to each child thread, if any
     bool _error{false};                          // true if a child thread has thrown an exception
     bool _done{false};                           // true if there are no more chunks to be served
-    size_t _firstIndex{0};                       // the first index of the new chunk being served
-    size_t _numIndices{0};                       // the number of indices of the new chunk being served
 };
 
 ////////////////////////////////////////////////////////////////////

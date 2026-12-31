@@ -36,9 +36,9 @@ void MultiThreadParallel::call(size_t maxIndex, const std::function<void(size_t,
 
 ////////////////////////////////////////////////////////////////////
 
-bool MultiThreadParallel::doSomeWork()
+bool MultiThreadParallel::doSomeWork(int threadIndex)
 {
-    return _chunkMaker.callForNext(_target);
+    return _chunkMaker.callForNext(threadIndex, _target);
 }
 
 ////////////////////////////////////////////////////////////////////
