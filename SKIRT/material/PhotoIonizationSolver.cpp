@@ -175,6 +175,13 @@ void PhotoIonizationSolver::setCosmicRayHeating(bool enabled, double scaleFactor
 
 //////////////////////////////////////////////////////////////////////
 
+void PhotoIonizationSolver::setDiffuseRadiation(bool included)
+{
+    _diffuseRadiation = included;
+}
+
+//////////////////////////////////////////////////////////////////////
+
 void PhotoIonizationSolver::initializeIonFractions(IonFractions& ionFracs) const
 {
     // zero all stages first (ensures unused capped stages are clean)
@@ -465,10 +472,12 @@ double PhotoIonizationSolver::computeCoolingRate(double T, const IonFractions& i
 
     // -- Hydrogen cooling --
 
-    // Recombination cooling (Case B): Hui & Gnedin (1997) fitted form
+    // Recombination cooling (Case A or Case B): Hui & Gnedin (1997) fitted forms
     {
         double lambda = 315614. / T;  // 2 * T_HI / T
-        cooling += T * 3.435e-30 * pow(lambda, 1.970) / pow(1. + pow(lambda / 2.250, 0.376), 3.720) * ne * nHII;
+        double rate = _diffuseRadiation ? 1.778e-29 * pow(lambda, 1.965) / pow(1. + pow(lambda / 0.541, 0.502), 2.697)
+                                        : 3.435e-30 * pow(lambda, 1.970) / pow(1. + pow(lambda / 2.250, 0.376), 3.720);
+        cooling += T * rate * ne * nHII;
     }
 
     // Collisional ionization cooling: beta * IP * ne * nHI
@@ -516,7 +525,8 @@ double PhotoIonizationSolver::computeCoolingRate(double T, const IonFractions& i
     // -- Helium cooling --
 
     // HeII recombination cooling
-    cooling += PhotoIonizationRates::alphaBHeII(T) * kB_cgs * T * ne * nHeII;
+    double alphaHeII = _diffuseRadiation ? PhotoIonizationRates::alphaAHeII(T) : PhotoIonizationRates::alphaBHeII(T);
+    cooling += alphaHeII * kB_cgs * T * ne * nHeII;
 
     // HeII dielectronic recombination cooling (0.75 * alpha_DR * T_HeI * kB)
     cooling += 0.75 * PhotoIonizationRates::alphaDRHeII(T) * 631515. * kB_cgs * ne * nHeII;
@@ -643,9 +653,11 @@ double PhotoIonizationSolver::solveIonizationBalance(double T, double ne, const 
 {
     // At fixed T, all of these coefficients are independent of ne and the
     // iterated ion fractions. Compute only the active stages, once per solve.
-    const double aHII = PhotoIonizationRates::alphaBHII(T);
+    // If the radiation field includes the diffuse radiation, count the recombinations to the ground state as well.
+    const double aHII = _diffuseRadiation ? PhotoIonizationRates::alphaAHII(T) : PhotoIonizationRates::alphaBHII(T);
     const double bHI = PhotoIonizationRates::betaHI(T);
-    const double aHeII = PhotoIonizationRates::alphaBHeII(T) + PhotoIonizationRates::alphaDRHeII(T);
+    const double aHeII = (_diffuseRadiation ? PhotoIonizationRates::alphaAHeII(T) : PhotoIonizationRates::alphaBHeII(T))
+                         + PhotoIonizationRates::alphaDRHeII(T);
     const double bHeI = PhotoIonizationRates::betaHeI(T);
     const double eHeII = PhotoIonizationRates::xiHIHeII(T);
     const double aHeIII = PhotoIonizationRates::alphaBHeIII(T);

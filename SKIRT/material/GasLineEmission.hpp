@@ -187,7 +187,9 @@ public:
     const vector<LineDef>& lineRegistry() const;
 
     /** Returns the Lyman-alpha luminosity [W] in the P_B form: h nu P_B(T, n_e) gammaHI nHI V,
-        with P_B the Case B probability that a recombination emits a Lyman-alpha photon.
+        with P_B the Case B probability that a recombination emits a Lyman-alpha photon. The
+        photoionization rate must thus exclude the ionizations that balance the recombinations to
+        the ground state, i.e. those caused by the diffuse radiation emitted by the gas, if any.
         Densities in cm^-3, volume in cm^3. */
     double hydrogenLineLuminosity(double T, double ne, double gammaHI, double nHI, double V_cm3) const;
 

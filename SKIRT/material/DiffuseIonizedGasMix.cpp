@@ -12,6 +12,7 @@
 #include "HistoryScope.hpp"
 #include "Log.hpp"
 #include "MaterialState.hpp"
+#include "PhotoIonizationRates.hpp"
 #include "PhotonPacket.hpp"
 #include "ProcessManager.hpp"
 #include "Random.hpp"
@@ -375,6 +376,7 @@ void DiffuseIonizedGasMix::setupSelfBefore()
         auto* rfWavelengthGrid = config->radiationFieldWLG();
         _emissionSolver.initialize(rfWavelengthGrid->lambdav(), rfWavelengthGrid->dlambdav());
         _emissionSolver.initializeOpacityGrid(_opacityWavelengthGrid);
+        _emissionSolver.setDiffuseRadiation(includeDiffuseReemission());
 
         // Assign each radiation field bin to the energy bin that holds its characteristic wavelength. The stored
         // field per bin is the mean intensity over the bin, so the width-weighted mean over the assigned bins is the
@@ -1284,6 +1286,11 @@ Array DiffuseIonizedGasMix::lineEmissionSpectrum(const MaterialState* state, con
     // Gamma_HI for the Lyman-alpha P_B form, from the same Jv the solver was called with so that it
     // is consistent with the ion fractions just computed
     double gammaHI = _emissionSolver.computePhotoionizationRates(Jv)[0];
+
+    // if the radiation field includes the diffuse radiation, leave out the ionizations that balance the recombinations
+    // to the ground state, because these recombinations do not produce any Lyman-alpha photons
+    if (includeDiffuseReemission()) gammaHI *= PhotoIonizationRates::alphaBHII(T) / PhotoIonizationRates::alphaAHII(T);
+
     const auto& registry = _gasLineEmission.lineRegistry();
 
     // collisional lines served by an atomic model: one level-population solve per species,
@@ -1577,20 +1584,18 @@ void DiffuseIonizedGasMix::calculateReemissionProbabilities(const MaterialState*
     const double T = _temperature(state);
     const double T4 = T * 1e-4;  // Temperature in units of 10^4 K
 
-    // Hydrogen reemission probability
-    // Wood, Mathis & Ercolano (2004), equation (24)
-    const double alpha_1_H = 1.58e-13 * std::pow(T4, -0.53);
-    const double alpha_total = 4.18e-13 * std::pow(T4, -0.7);  // value used in CMACIONIZE
-    const double prob_H = alpha_1_H / alpha_total;
+    // Hydrogen reemission probability: the fraction of the recombinations that end up in the ground state; use the same
+    // coefficients as the ionization balance, so that the net number of recombinations corresponds to Case B
+    const double prob_H = PhotoIonizationRates::alpha1HII(T) / PhotoIonizationRates::alphaAHII(T);
 
     // Helium reemission probabilities
     // Wood, Mathis & Ercolano (2004), equation (25)
     // The published values differ from the values used in CMACIONIZE;
     // the CMACIONIZE values are adopted here.
-    const double alpha_1_He = 1.54e-13 * std::pow(T4, -0.486);   // He Lyman continuum
-    const double alpha_e_2tS = 2.1e-13 * std::pow(T4, -0.381);   // 23S
-    const double alpha_e_2sS = 2.06e-14 * std::pow(T4, -0.451);  // 21S
-    const double alpha_e_2sP = 4.17e-14 * std::pow(T4, -0.695);  // 21P
+    const double alpha_1_He = PhotoIonizationRates::alpha1HeII(T);  // He Lyman continuum
+    const double alpha_e_2tS = 2.1e-13 * std::pow(T4, -0.381);      // 23S
+    const double alpha_e_2sS = 2.06e-14 * std::pow(T4, -0.451);     // 21S
+    const double alpha_e_2sP = 4.17e-14 * std::pow(T4, -0.695);     // 21P
 
     const double alphaHe_total = alpha_1_He + alpha_e_2tS + alpha_e_2sS + alpha_e_2sP;
 

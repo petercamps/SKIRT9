@@ -12,9 +12,10 @@
 
 /** The PhotoIonizationRates class provides rate coefficients for recombination (radiative and
     dielectronic), collisional ionization, and charge exchange for all ions of H, He, C, N, O, Ne,
-    Mg, Si, S, and Fe. Sources: Case B recombination from Hui & Gnedin (1997), radiative
-    recombination from Badnell (2006), dielectronic recombination from Badnell (2006), collisional
-    ionization from Voronov (1997), charge exchange from Kingdon & Ferland (1996).
+    Mg, Si, S, and Fe. Sources: Case B recombination from Hui & Gnedin (1997), recombination of H
+    and He to the ground state from Wood, Mathis & Ercolano (2004), radiative recombination from
+    Badnell (2006), dielectronic recombination from Badnell (2006), collisional ionization from
+    Voronov (1997), charge exchange from Kingdon & Ferland (1996).
     All rates in cm^3/s, temperature T in K.
 
     The individual per-ion rate functions and their fitting coefficients are file-local to the
@@ -69,6 +70,28 @@ public:
 
     /** Case B recombination coefficient for HeIII [cm^3/s]. Hui & Gnedin (1997). */
     static double alphaBHeIII(double T);
+
+    /** Coefficient for the recombination of HII to the ground state [cm^3/s]. This is equation (24)
+        of Wood, Mathis & Ercolano (2004), limited to the difference between the Case A and Case B
+        fits by Hui & Gnedin (1997). The limit matters for hot gas only, because the equation is
+        too high above 50000 K. For the temperature of a nebula, the equation is more accurate than
+        the difference between the two fits, which magnifies the error on each fit. */
+    static double alpha1HII(double T);
+
+    /** Coefficient for the recombination of HeII to the ground state [cm^3/s]. This is the fit
+        used in the CMACIONIZE code, which differs from equation (25) of Wood, Mathis & Ercolano
+        (2004). */
+    static double alpha1HeII(double T);
+
+    /** Case A recombination coefficient for HII [cm^3/s], i.e. for recombination to all levels.
+        This is the sum of the Case B coefficient and the coefficient for the ground state, so that
+        the three coefficients are consistent with each other at any temperature. The result agrees
+        with the Case A fit by Hui & Gnedin (1997) within 3 % for temperatures above 3000 K. */
+    static double alphaAHII(double T);
+
+    /** Case A recombination coefficient for HeII [cm^3/s], i.e. for radiative recombination to
+        all levels, calculated as described for alphaAHII(). */
+    static double alphaAHeII(double T);
 
     /** Dielectronic recombination rate for HeII [cm^3/s]. Aldrovandi & Pequignot (1973). */
     static double alphaDRHeII(double T);

@@ -73,7 +73,15 @@
       of 2.98.
     - <b>Diffuse reemission</b> of absorbed ionizing photons follows Wood, Mathis & Ercolano (2004),
       with pre-tabulated temperature-dependent spectra for H/He Lyman continuum and He two-photon.
-      It can be turned off with the \em includeDiffuseReemission option.
+      It can be turned off with the \em includeDiffuseReemission option. With reemission, the
+      ionization balance of H and He counts the recombinations to all levels (Case A), because the
+      photons emitted by recombinations to the ground state are part of the radiation field. Without
+      reemission, it excludes the recombinations to the ground state (Case B), which corresponds to
+      the assumption that these photons are absorbed close to their point of emission. The
+      tabulated opacity, however, always corresponds to a radiation field that includes these
+      photons. Turning off reemission while using the tabulated opacity therefore loses about one
+      third of the ionizing photons, so that the ionized region becomes too small. Turn off
+      reemission only if \em useCloudyOpacity or \em useCloudyTemperature is turned off as well.
 
     <b>5-Bin Radiation Field Characterization</b>
 
@@ -101,6 +109,11 @@
 
     The appropriate table is automatically selected based on log U. Because the tables meet at log
     U = -4, the values are blended smoothly within 0.3 dex on either side of this common edge.
+
+    Shape ratios outside the range of the tables are clamped to this range. The smallest value of
+    log10(R4) is -3.1, which corresponds to a black body of about 31000 K. For the softer radiation
+    of a cooler star, the tables yield a temperature that is too high and an opacity that is not
+    correct, so that the ionized region becomes too small.
 
     <b>Cloudy tables versus calculated values</b>
 

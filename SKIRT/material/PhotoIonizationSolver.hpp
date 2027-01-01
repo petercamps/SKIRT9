@@ -150,6 +150,16 @@ public:
         The default CR ionization rate is zeta_CR = 2e-16 s^-1 (Indriolo+ 2007). */
     void setCosmicRayHeating(bool enabled, double scaleFactor = 1.0);
 
+    /** Specifies whether the radiation field handed to the solver includes the diffuse ionizing
+        radiation, i.e. the photons emitted by the recombination of HII and HeII to the ground
+        state. If so, the solver uses the recombination coefficients for all levels (Case A),
+        because the ionizations caused by the diffuse radiation are already counted in the
+        photoionization rates. If not, which is the default, the solver assumes that each of these
+        photons is absorbed close to its point of emission (the on-the-spot approximation), and
+        uses the coefficients that exclude the ground state (Case B). Recombination of HeIII and of
+        the metals is not affected. */
+    void setDiffuseRadiation(bool included);
+
     /** Returns the total number of effective (active) ion stages across all elements. */
     int totalEffectiveStages() const;
 
@@ -226,6 +236,10 @@ private:
 
     bool _cosmicRayHeating = false;  // whether to include CR background heating
     double _cosmicRayScale = 1.0;    // multiplicative scale factor for CR heating rate
+
+    //======== Diffuse ionizing radiation =======
+
+    bool _diffuseRadiation = false;  // whether the radiation field includes the diffuse ionizing radiation
 };
 
 //////////////////////////////////////////////////////////////////////

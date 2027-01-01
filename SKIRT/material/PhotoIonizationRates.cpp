@@ -24,6 +24,15 @@ namespace
         return 2.753e-14 * pow(lambda, 1.5) / pow(1. + pow(lambda / 2.74, 0.407), 2.242);
     }
 
+    // Coefficient for the recombination of HII to the ground state [cm^3/s]. Wood, Mathis & Ercolano (2004), eq. (24),
+    // which is too high for hot gas, limited to the difference between the Case A and Case B fits by Hui & Gnedin (1997).
+    double alpha1HII(double T)
+    {
+        double lambda = 315614. / T;
+        double alphaA = 1.269e-13 * pow(lambda, 1.503) / pow(1. + pow(lambda / 0.522, 0.470), 1.923);
+        return min(1.58e-13 * pow(1e-4 * T, -0.53), alphaA - alphaBHII(T));
+    }
+
     // HI collisional ionization rate [cm^3/s]. Voronov (1997).
     double betaHI(double T)
     {
@@ -40,6 +49,12 @@ namespace
     {
         double lambda = 570670. / T;
         return 1.26e-14 * pow(lambda, 0.75);
+    }
+
+    // Coefficient for the recombination of HeII to the ground state [cm^3/s]. Value used in CMACIONIZE.
+    double alpha1HeII(double T)
+    {
+        return 1.54e-13 * pow(1e-4 * T, -0.486);
     }
 
     // Dielectronic recombination coefficient for HeII [cm^3/s].
@@ -2018,6 +2033,34 @@ double PhotoIonizationRates::alphaBHeII(double T)
 double PhotoIonizationRates::alphaBHeIII(double T)
 {
     return ::alphaBHeIII(T);
+}
+
+//////////////////////////////////////////////////////////////////////
+
+double PhotoIonizationRates::alpha1HII(double T)
+{
+    return ::alpha1HII(T);
+}
+
+//////////////////////////////////////////////////////////////////////
+
+double PhotoIonizationRates::alpha1HeII(double T)
+{
+    return ::alpha1HeII(T);
+}
+
+//////////////////////////////////////////////////////////////////////
+
+double PhotoIonizationRates::alphaAHII(double T)
+{
+    return ::alphaBHII(T) + ::alpha1HII(T);
+}
+
+//////////////////////////////////////////////////////////////////////
+
+double PhotoIonizationRates::alphaAHeII(double T)
+{
+    return ::alphaBHeII(T) + ::alpha1HeII(T);
 }
 
 //////////////////////////////////////////////////////////////////////
