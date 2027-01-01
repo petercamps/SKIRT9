@@ -79,9 +79,11 @@ namespace
     // Define Rydberg energy (1 Rydberg = 13.6057 eV)
     constexpr double rydbergEnergyEv = 13.6057;
 
-    // Wavelength of the H I ionization edge as used by the ion solver
+    // Wavelengths of the H I and He I ionization edges as used by the ion solver
     constexpr double lambdaEdgeHI =
         Constants::h() * Constants::c() / (VernerCrossSections::HI_eV * Constants::Qelectron());
+    constexpr double lambdaEdgeHeI =
+        Constants::h() * Constants::c() / (VernerCrossSections::HeI_eV * Constants::Qelectron());
 
     // Numerical safety thresholds
     constexpr double minDivisionSafe = 1.e-12;
@@ -1932,6 +1934,11 @@ double DiffuseIonizedGasMix::interpolateOpacityFromState(double lambda, const Ma
     // H I edge of the ion solver cross the gas unabsorbed, so these photons get the opacity of the last
     // ionizing grid point instead
     if (y2 <= 0. && y1 > 0. && x2 > _lambdaLow && lambda <= lambdaEdgeHI) return y1;
+
+    // do not interpolate across the He I edge, where the opacity jumps; photons just below the edge, including those
+    // emitted by recombinations to the ground state, would otherwise see an opacity that is lower than the one implied
+    // by the ion solver, so that they would ionize too many helium atoms
+    if (x1 <= lambdaEdgeHeI && lambdaEdgeHeI < x2) return lambda <= lambdaEdgeHeI ? y1 : y2;
 
     return NR::interpolateLogLog(lambda, x1, x2, y1, y2);
 }

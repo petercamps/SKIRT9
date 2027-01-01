@@ -742,7 +742,8 @@ private:
     void precomputeOpacityArrays(MaterialState* state, const PhotoIonizationSolver::IonFractions* solverIonFracs) const;
 
     /** Returns the opacity interpolated from the pre-computed state variables. The value of \em
-        opacityType is 0 for absorption, 1 for scattering, and 2 for extinction. */
+        opacityType is 0 for absorption, 1 for scattering, and 2 for extinction. The function does
+        not interpolate across the ionization edges of H I and He I, where the opacity jumps. */
     double interpolateOpacityFromState(double lambda, const MaterialState* state, int opacityType) const;
 
     /** Initializes the opacity wavelength grid from the radiation field wavelength grid. This
